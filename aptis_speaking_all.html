@@ -83,6 +83,7 @@
     font-family:inherit;margin-left:8px;
   }
   .stop-btn:hover{border-color:var(--accent)}
+  .stop-btn.on{border-color:var(--accent);color:var(--accent);background:#fff4ef}
 
   .sentences{margin-top:18px;display:flex;flex-direction:column;gap:10px}
   .sentence{
@@ -574,6 +575,7 @@
   <div id="picBox"></div>
   <button class="play-all" id="playAll">▶ Nghe cả đoạn</button>
   <button class="stop-btn" id="stopBtn">■ Dừng</button>
+  <button class="stop-btn" id="loopBtn" title="Bật để đoạn mẫu tự đọc lại liên tục cho tới khi bấm Dừng">🔁 Lặp: tắt</button>
   <button class="stop-btn" id="azOpenBtn" title="Luyện phát âm từng câu với Azure: nghe giọng Anh mẫu, thu âm, chấm từng âm (IPA), từ thiếu/thừa, ngữ điệu">🎯 Luyện phát âm</button>
 
   <div class="sentences" id="sentences"></div>
@@ -1832,6 +1834,7 @@ function playAll(){
   qIndex = 0;
   const rows = document.querySelectorAll('.sentence');
   function next(){
+    if(playing && loopOn && qIndex >= d.sentences.length){ qIndex = 0; clearHighlights(); setTimeout(next, LOOP_GAP_MS); return; }
     if(!playing || qIndex >= d.sentences.length){ playing=false; clearHighlights(); return; }
     const i = qIndex;
     const text = plainText(d.sentences[i]);
@@ -1850,6 +1853,20 @@ function stopAll(){
 
 document.getElementById('playAll').onclick = playAll;
 document.getElementById('stopBtn').onclick = stopAll;
+// Lặp lại cả đoạn: nghỉ LOOP_GAP_MS giữa hai lượt, nhớ lựa chọn giữa các lần mở trang
+const LOOP_GAP_MS = 1500;
+let loopOn = localStorage.getItem('speakLoop') === '1';
+function showLoop(){
+  const b = document.getElementById('loopBtn');
+  b.classList.toggle('on', loopOn);
+  b.textContent = loopOn ? '🔁 Lặp: bật' : '🔁 Lặp: tắt';
+}
+document.getElementById('loopBtn').onclick = function(){
+  loopOn = !loopOn;
+  localStorage.setItem('speakLoop', loopOn ? '1' : '0');
+  showLoop();
+};
+showLoop();
 document.getElementById('viToggle').onclick = function(){
   const t = document.getElementById('viText');
   const on = t.classList.toggle('show');
