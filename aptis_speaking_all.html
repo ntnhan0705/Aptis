@@ -435,6 +435,7 @@
   .az-btn{background:#fff;border:1px solid var(--line);border-radius:10px;padding:9px 14px;font:inherit;font-size:14px;font-weight:600;cursor:pointer;color:var(--ink)}
   .az-btn:hover:not(:disabled){border-color:var(--accent);color:var(--accent)}
   .az-btn:disabled{opacity:.45;cursor:default}
+  .az-btn.on{border-color:var(--accent);color:var(--accent);background:#fff4ef}
   .az-btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
   .az-btn.primary:hover:not(:disabled){background:#c8431f;color:#fff}
   .az-btn.primary.recording{background:#b23a26;border-color:#b23a26;animation:pulse 1.1s infinite}
@@ -870,6 +871,8 @@
   <div class="az-sent" id="azSent"></div>
   <div class="az-ctl">
     <button class="az-btn" id="azListen">🔊 Nghe mẫu</button>
+    <button class="az-btn" id="azLoop" title="Bật để giọng mẫu tự đọc lại liên tục. Tắt, chuyển câu hoặc bấm Thu &amp; chấm thì dừng.">🔁 Lặp: tắt</button>
+    <label class="az-rate" title="Khoảng nghỉ giữa hai lượt đọc để bạn nhại lại. Chọn &quot;bằng độ dài đoạn + 2 giây&quot; thì nghỉ bằng thời gian giọng mẫu vừa đọc, cộng thêm 2 giây.">Nghỉ <select id="azGap"><option value="len">bằng độ dài đoạn + 2 giây</option><option value="1">1 giây</option><option value="1.5">1,5 giây</option><option value="2">2 giây</option><option value="3">3 giây</option><option value="5">5 giây</option><option value="8">8 giây</option><option value="10">10 giây</option><option value="15">15 giây</option><option value="20">20 giây</option><option value="30">30 giây</option><option value="45">45 giây</option><option value="60">60 giây</option></select></label>
     <label class="az-rate">Tốc độ <input type="range" id="azRate" min="0.7" max="1" step="0.05" value="0.9"><span id="azRateVal">0.9×</span></label>
     <button class="az-btn primary" id="azRecBtn">🎙 Thu &amp; chấm</button>
     <button class="az-btn" id="azMine" disabled>🔁 Nghe lại giọng mình</button>
@@ -1024,8 +1027,46 @@ function azReadForm(){
 function azSaveField(name, val){ var s=azSettings(); s[name]=val; azSaveSettings(s); }
 
 // ---- nghe mẫu (Azure TTS en-GB, lưu tạm theo giọng|tốc độ|câu) ----
-function azStopAudio(){ if(AZ.audio){ try{ AZ.audio.pause(); }catch(e){} } }
+// Mỗi lần dừng thì tăng loopTok, nên vòng lặp cũ (đang chờ nghỉ giữa hai lượt) tự bỏ.
+var AZ_LOOP_KEY='aptis_az_loop', AZ_GAP_KEY='aptis_az_gap', AZ_GAP_DEFAULT='2', AZ_GAP_EXTRA_MS=2000;
+// Khoảng nghỉ: số giây cố định, hoặc 'len' = thời gian giọng mẫu vừa đọc + 2 giây (để nhại lại cả đoạn).
+function azGapMs(readMs){ var v=localStorage.getItem(AZ_GAP_KEY)||AZ_GAP_DEFAULT;
+  if(v==='len') return Math.round(readMs||0)+AZ_GAP_EXTRA_MS;
+  var sec=parseFloat(v); return isFinite(sec)&&sec>0 ? sec*1000 : 2000; }
+AZ.loop=localStorage.getItem(AZ_LOOP_KEY)==='1'; AZ.loopTok=0; AZ.loopTimer=null;
+function azStopAudio(){
+  AZ.loopTok++; clearTimeout(AZ.loopTimer);
+  if(AZ.audio){ try{ AZ.audio.pause(); }catch(e){} }
+  try{ window.speechSynthesis.cancel(); }catch(e){}
+}
 function azPlayURL(url){ azStopAudio(); AZ.audio=new Audio(url); AZ.audio.play().catch(function(){}); }
+function azLoopAlive(tok){ return AZ.loop&&tok===AZ.loopTok; }
+function azPlayModel(url, canLoop){
+  azPlayURL(url);
+  var a=AZ.audio, tok=canLoop?AZ.loopTok:-1, t0=Date.now();
+  a.onplaying=function(){ t0=Date.now(); };
+  a.onended=function(){
+    if(!azLoopAlive(tok)) return;
+    var readMs=isFinite(a.duration)&&a.duration>0 ? a.duration*1000 : Date.now()-t0;   // blob MP3 có thể báo duration = Infinity
+    AZ.loopTimer=setTimeout(function(){ if(azLoopAlive(tok)){ a.currentTime=0; a.play().catch(function(){}); } },azGapMs(readMs));
+  };
+}
+function azSayBrowser(text, tok){
+  var u=makeUtterance(text), t0=Date.now(); u.rate=+azSettings().rate||0.9;
+  u.onstart=function(){ t0=Date.now(); };
+  u.onend=function(){
+    if(!azLoopAlive(tok)) return;
+    AZ.loopTimer=setTimeout(function(){ if(azLoopAlive(tok)) azSayBrowser(text,tok); },azGapMs(Date.now()-t0));
+  };
+  synth.speak(u);
+}
+function azShowLoop(){ var b=azEl('azLoop'); b.classList.toggle('on',AZ.loop); b.textContent=AZ.loop?'🔁 Lặp: bật':'🔁 Lặp: tắt'; }
+function azToggleLoop(){
+  AZ.loop=!AZ.loop;
+  try{ localStorage.setItem(AZ_LOOP_KEY,AZ.loop?'1':'0'); }catch(e){}
+  if(!AZ.loop) azStopAudio();
+  azShowLoop();
+}
 function azTtsURL(text){
   var s=azSettings(), rate=+s.rate||0.9, k=s.voice+'|'+rate+'|'+text;
   if(_azTts[k]) return _azTts[k];
@@ -1045,14 +1086,14 @@ function azTtsURL(text){
   _azTts[k]=p; p.catch(function(){ delete _azTts[k]; });
   return p;
 }
-function azSpeak(text){
+function azSpeak(text, canLoop){
   if(!azReady()){
-    try{ var u=makeUtterance(text); u.rate=+azSettings().rate||0.9; synth.cancel(); synth.speak(u); }catch(e){}
+    try{ azStopAudio(); azSayBrowser(text,canLoop?AZ.loopTok:-1); }catch(e){}
     azStatus('🔈 Đang dùng giọng của trình duyệt. Nhập key Azure trong ⚙️ Cài đặt để nghe giọng Anh (en-GB) chuẩn.','warn');
     return;
   }
   azStatus('⏳ Đang tải giọng mẫu…');
-  azTtsURL(text).then(function(url){ azPlayURL(url); azStatus(''); })
+  azTtsURL(text).then(function(url){ azPlayModel(url,canLoop); azStatus(''); })
     .catch(function(e){ azStatus(azErrMsg(e.message),'err'); });
 }
 
@@ -1297,7 +1338,10 @@ function azRenderHist(){
   azEl('azPrev').onclick=function(){ azGo(-1); };
   azEl('azNext').onclick=function(){ azGo(1); };
   azEl('azWhole').onclick=azToggleWhole;
-  azEl('azListen').onclick=function(){ var it=azItem(); if(it) azSpeak(azText(it)); };
+  azEl('azListen').onclick=function(){ var it=azItem(); if(it) azSpeak(azText(it),true); };
+  azEl('azLoop').onclick=azToggleLoop; azShowLoop();
+  azEl('azGap').value=localStorage.getItem(AZ_GAP_KEY)||AZ_GAP_DEFAULT;
+  azEl('azGap').onchange=function(e){ try{ localStorage.setItem(AZ_GAP_KEY,e.target.value); }catch(err){} };
   azEl('azRecBtn').onclick=azRecord;
   azEl('azMine').onclick=function(){ if(AZ.mineURL) azPlayURL(AZ.mineURL); };
   azEl('azRate').oninput=function(e){ azSaveField('rate',+e.target.value); azEl('azRateVal').textContent=azRateTxt(e.target.value); };
