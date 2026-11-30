@@ -445,6 +445,7 @@
   .az-text{font-size:19px;line-height:1.6}
   .az-ipa{font-family:'Times New Roman','Doulos SIL',Georgia,serif;font-size:15px;color:#7030a0;margin-top:6px}
   .az-vi{font-size:13.5px;color:var(--muted);margin-top:6px}
+  .az-ctx{font-size:13.5px;color:var(--muted);margin-top:8px;padding-top:8px;border-top:1px dashed var(--line)}
   .az-mid{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:center}
   .az-all .az-text{font-size:16px;line-height:1.55;margin:0 0 6px}
   .az-all .az-text:last-child{margin-bottom:0}
@@ -865,7 +866,7 @@
 
   <div class="az-nav">
     <button class="az-btn" id="azPrev">◀ Câu trước</button>
-    <span class="az-mid"><span class="az-pos" id="azPos"></span><button class="az-btn" id="azWhole" title="Chuyển giữa chấm từng câu và đọc cả câu trả lời một lượt">📜 Cả câu trả lời</button></span>
+    <span class="az-mid"><span class="az-pos" id="azPos"></span><button class="az-btn" id="azWhole" title="Chuyển giữa chấm từng câu và đọc cả câu trả lời một lượt">📜 Cả câu trả lời</button><button class="az-btn" id="azChunk" title="Tách mỗi câu thành cụm ngắn theo dấu phẩy để nghe và nói theo từng cụm">✂️ Tách cụm: tắt</button></span>
     <button class="az-btn" id="azNext">Câu sau ▶</button>
   </div>
   <div class="az-sent" id="azSent"></div>
@@ -955,14 +956,50 @@ function azStatus(html, kind){ var el=azEl('azStatus'); if(!el) return; el.class
 function azSetMsg(html, kind){ var el=azEl('azSetMsg'); el.className=kind||''; el.innerHTML=html||''; }
 
 // ---- mở / đóng / chuyển câu ----
+// ---- tách câu thành cụm: cắt sau dấu phẩy; cụm dưới AZ_CHUNK_MIN_WORDS từ thì gộp vào cụm sau ----
+var AZ_CHUNK_KEY='aptis_az_chunk', AZ_CHUNK_MIN_WORDS=3;
+AZ.chunk=localStorage.getItem(AZ_CHUNK_KEY)==='1';
+function azWordCount(t){ return String(t).trim().split(/\s+/).filter(Boolean).length; }
+function azSegsText(segs){ return segs.map(function(x){ return x[0]; }).join(''); }
+function azChunks(sent){
+  var raw=[[]];
+  sent.forEach(function(seg){ String(seg[0]).split(/(?<=,)/).forEach(function(p){
+    if(!p) return; raw[raw.length-1].push([p,seg[1]]); if(/,\s*$/.test(p)) raw.push([]); }); });
+  var out=[];
+  raw.forEach(function(c){ if(!c.length) return;
+    var last=out[out.length-1];
+    if(last&&azWordCount(azSegsText(last))<AZ_CHUNK_MIN_WORDS) out[out.length-1]=last.concat(c); else out.push(c); });
+  if(out.length>1&&azWordCount(azSegsText(out[out.length-1]))<AZ_CHUNK_MIN_WORDS){ var tail=out.pop(); out[out.length-1]=out[out.length-1].concat(tail); }
+  return out.map(function(c){ return c.map(function(x,j){ return j===0?[String(x[0]).replace(/^\s+/,''),x[1]]:x; }); });
+}
 function azBuildList(){
   var L=[]; (DATA||[]).forEach(function(q,qi){ if(!q||q.isVocab||!q.sentences) return;
-    q.sentences.forEach(function(s,si){ L.push({qi:qi,si:si,q:q}); });
+    q.sentences.forEach(function(s,si){
+      var cs=AZ.chunk?azChunks(s):[];
+      if(cs.length<2){ L.push({qi:qi,si:si,q:q}); return; }
+      var w0=0;
+      cs.forEach(function(c,ci){ var n=azWordCount(azSegsText(c)); L.push({qi:qi,si:si,q:q,ci:ci,nc:cs.length,segs:c,w0:w0,w1:w0+n}); w0+=n; });
+    });
     if(q.sentences.length>1) L.push({qi:qi,si:-1,q:q,all:true}); });
   return L;
 }
 function azItem(){ return AZ.list[AZ.i]; }
-function azText(it){ return it.all?it.q.sentences.map(plainText).join(' '):plainText(it.q.sentences[it.si]); }
+function azText(it){ return it.all?it.q.sentences.map(plainText).join(' '):plainText(it.segs||it.q.sentences[it.si]); }
+// IPA của một cụm: cắt theo vị trí từ nếu số từ IPA khớp số từ của câu, không thì trả về null
+function azChunkIpa(it){
+  var ipa=it.q.ipa&&it.q.ipa[it.si]; if(!ipa) return null;
+  var iw=ipa.replace(/^\s*\/|\/\s*$/g,'').trim().split(/\s+/);
+  if(iw.length!==azWordCount(azSegsText(it.q.sentences[it.si]))) return null;
+  return '/'+iw.slice(it.w0,it.w1).join(' ')+'/';
+}
+function azShowChunk(){ var b=azEl('azChunk'); b.classList.toggle('on',AZ.chunk); b.textContent=AZ.chunk?'✂️ Tách cụm: bật':'✂️ Tách cụm: tắt'; }
+function azToggleChunk(){
+  var it=azItem(); AZ.chunk=!AZ.chunk;
+  try{ localStorage.setItem(AZ_CHUNK_KEY,AZ.chunk?'1':'0'); }catch(e){}
+  AZ.list=azBuildList();
+  var k=it?AZ.list.findIndex(function(x){ return x.qi===it.qi&&(it.all?!!x.all:x.si===it.si); }):0;
+  azCancel(); azStopAudio(); AZ.i=k<0?0:k; azRender();
+}
 function azSegs(sent){ return sent.map(function(seg){ var t=azEsc(seg[0]);
   return seg[1]===1?'<span class="hl">'+t+'</span>':seg[1]===2?'<span class="vhl">'+t+'</span>':t; }).join(''); }
 // nút 📜: từ 1 câu sang "cả câu trả lời" của cùng câu hỏi, và ngược lại (về câu 1)
@@ -989,14 +1026,21 @@ function azGo(d){ var n=AZ.i+d; if(n<0||n>=AZ.list.length) return; azCancel(); a
 function azRender(){
   var it=azItem(), q=it.q;
   var lab=(typeof DATALAB!=='undefined'&&DATALAB[it.qi])||q.badge;
-  azEl('azWhere').textContent=lab+(it.all?' · cả câu trả lời ('+q.sentences.length+' câu)':' · câu '+(it.si+1)+'/'+q.sentences.length);
+  azEl('azWhere').textContent=lab+(it.all?' · cả câu trả lời ('+q.sentences.length+' câu)':' · câu '+(it.si+1)+'/'+q.sentences.length+(it.segs?' · cụm '+(it.ci+1)+'/'+it.nc:''));
   azEl('azTitle').textContent=q.q||'';
-  azEl('azSent').innerHTML=it.all
+  var cIpa=it.segs?azChunkIpa(it):null;
+  azEl('azSent').innerHTML=it.segs
+    ? '<div class="s-text az-text">'+azSegs(it.segs)+'</div>'
+      +(cIpa?'<div class="az-ipa">'+azEsc(cIpa)+'</div>':'')
+      +'<div class="az-ctx">Cả câu: '+azEsc(plainText(q.sentences[it.si]))
+      +(q.vi_each&&q.vi_each[it.si]?'<br>🇻🇳 '+azEsc(q.vi_each[it.si]):'')+'</div>'
+    : it.all
     ? '<div class="az-all">'+q.sentences.map(function(s){ return '<p class="s-text az-text">'+azSegs(s)+'</p>'; }).join('')+'</div>'
     : '<div class="s-text az-text">'+azSegs(q.sentences[it.si])+'</div>'
       +(q.ipa&&q.ipa[it.si]?'<div class="az-ipa">'+azEsc(q.ipa[it.si])+'</div>':'')
       +(q.vi_each&&q.vi_each[it.si]?'<div class="az-vi">🇻🇳 '+azEsc(q.vi_each[it.si])+'</div>':'');
   azEl('azPos').textContent=(AZ.i+1)+' / '+AZ.list.length;
+  azShowChunk();
   var wb=azEl('azWhole'); wb.hidden=q.sentences.length<2; wb.textContent=it.all?'✏️ Từng câu':'📜 Cả câu trả lời';
   azRecUI(false);
   azEl('azPrev').disabled=AZ.i===0; azEl('azNext').disabled=AZ.i>=AZ.list.length-1;
@@ -1338,6 +1382,7 @@ function azRenderHist(){
   azEl('azPrev').onclick=function(){ azGo(-1); };
   azEl('azNext').onclick=function(){ azGo(1); };
   azEl('azWhole').onclick=azToggleWhole;
+  azEl('azChunk').onclick=azToggleChunk;
   azEl('azListen').onclick=function(){ var it=azItem(); if(it) azSpeak(azText(it),true); };
   azEl('azLoop').onclick=azToggleLoop; azShowLoop();
   azEl('azGap').value=localStorage.getItem(AZ_GAP_KEY)||AZ_GAP_DEFAULT;
