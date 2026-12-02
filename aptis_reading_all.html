@@ -72,6 +72,10 @@
   .b-ex{background:#f4f9f4;border:1px solid #cfe6d6;border-left:3px solid var(--ok);}
   .b-lbl{font-family:'SF Mono',monospace;font-size:10px;letter-spacing:.14em;text-transform:uppercase;margin-bottom:5px;}
   .b-vi .b-lbl{color:var(--blue);}.b-ex .b-lbl{color:var(--ok);}
+  .b-kw{background:#fffaf0;border:1px solid #f0e0b8;border-left:3px solid var(--gold);}.b-kw .b-lbl{color:#9a6b00;}
+  .kwl{margin:0;padding-left:18px;}.kwl li{margin:2px 0;}.kwl .kw-trap{color:var(--bad);list-style:none;margin-left:-18px;}
+  .kw-ans{margin-top:6px;font-weight:600;}.kw-vi{font-weight:400;color:var(--blue);}
+  .kwt{width:100%;border-collapse:collapse;font-size:13px;}.kwt th,.kwt td{border:1px solid #f0e0b8;padding:5px 7px;text-align:left;vertical-align:top;}.kwt th{background:#fdf3dc;}
   .block b{color:var(--ink);}
 
   .reveal{display:none;}.reveal.show{display:block;}
@@ -4619,6 +4623,146 @@ const TESTS=[
     }
   }
 ];
+/* ---- Part 4 (chọn tiêu đề): từ khóa → nghĩa tiếng Việt → nghĩa đáp án. Khóa = số đề gốc.
+   headVi: nghĩa từng tiêu đề (kể cả tiêu đề thừa). kw[i] = các từ khóa của đoạn i: [cụm trong đoạn, nghĩa] hoặc [cụm, ghi chú, 1] = BẪY.
+   Cụm không phải bẫy được tô đậm trong đoạn văn khi xem đáp án (cụm phải trùng nguyên văn; "…" tách thành nhiều cụm). */
+const P4KW={
+16:{headVi:{"A disturbing revelation":"Một sự thật gây sốc được phơi bày","An intimate relationship":"Một mối quan hệ gần gũi","The history of mountain rescue teams":"Lịch sử các đội cứu hộ trên núi","A unique sense of achievement":"Cảm giác thành tựu đặc biệt","A wrong priority":"Một ưu tiên sai lầm","Publicising one's achievements":"Công khai thành tích của mình","A new focus on sustainability":"Sự chú trọng mới vào tính bền vững","Our changing perceptions toward mountains":"Cách nhìn của chúng ta về núi đang thay đổi"},
+kw:[
+[["What has fundamentally transformed over time","Điều đã thay đổi tận gốc theo thời gian"],["earlier explorers","những nhà thám hiểm ngày xưa"],["modern climbers","người leo núi ngày nay"]],
+[["personal triumph","chiến thắng bản thân"],["profound sense of enlightenment","cảm giác giác ngộ sâu sắc"],["that unique feeling","cảm giác độc nhất ấy"]],
+[["record and share the moment","ghi lại và chia sẻ khoảnh khắc"],["documented their achievements","ghi chép lại thành tích"],["uploaded for global audiences","đăng lên cho khán giả toàn cầu"]],
+[["obsession with the summit","nỗi ám ảnh phải lên đỉnh"],["fundamentally misplaced","sai chỗ về căn bản (= ưu tiên sai)"],["overlook","bỏ qua, bỏ lỡ"]],
+[["sent shockwaves","gây chấn động"],["laid bare the stark reality","phơi bày sự thật phũ phàng"],["severe overcrowding","quá tải nghiêm trọng"],["transformed public perception","Gợi \"Our changing perceptions\", nhưng ý chính là bức ảnh PHƠI BÀY sự thật gây sốc",1]],
+[["the fault lies not with the activity itself, but with human behavior","lỗi không nằm ở hoạt động mà ở hành vi con người"],["preserve","bảo tồn"],["eco-conscious approach","cách làm có ý thức bảo vệ môi trường"],["future generations","thế hệ tương lai"]],
+[["enduring partners","những người bạn đồng hành lâu bền"],["a cherished old friend","một người bạn cũ thân thương"],["respectful visit","chuyến thăm đầy trân trọng"],["trophies to be claimed","Đứng sau \"Rather than\" = ý tác giả BÁC BỎ, không phải chuyện thành tích",1]]]},
+17:{headVi:{"Benefits of employees":"Lợi ích cho nhân viên","Negative effects on productivity":"Tác động xấu đến năng suất","Unforeseen challenges for employees":"Khó khăn không lường trước cho nhân viên","A way of life now out-of-date":"Một lối sống/cách làm nay đã lỗi thời","Unfair plan for some people":"Kế hoạch bất công với một số người","Alternative solutions worth considering":"Các giải pháp thay thế đáng cân nhắc","Difficult to give up old habits":"Khó bỏ thói quen cũ","Undesirable financial consequences":"Hậu quả tài chính không mong muốn"},
+kw:[
+[["more than a century ago","hơn một thế kỷ trước"],["ill-suited to modern professional life","không phù hợp với công việc hiện đại"],["requires a fundamental redesign","cần thiết kế lại tận gốc"]],
+[["clear personal advantages for staff","lợi ích cá nhân rõ ràng cho nhân viên"],["far greater flexibility","linh hoạt hơn nhiều"],["much-needed room to balance","khoảng trống rất cần để cân bằng"]],
+[["profitability inevitably suffers","lợi nhuận chắc chắn bị ảnh hưởng"],["revenue figures had fallen","doanh thu đã giảm"],["financial hazards","rủi ro tài chính"],["overall productivity drops","Có chữ \"productivity\" nhưng trọng tâm là TIỀN → không chọn \"Negative effects on productivity\"",1]],
+[["temporary novelty","sự mới mẻ nhất thời"],["stress and exhaustion","căng thẳng và kiệt sức"],["dismiss staff","sa thải nhân viên"]],
+[["adhering to a five-day routine","bám theo thói quen làm 5 ngày"],["surprisingly difficult","khó một cách bất ngờ"],["without a structured routine","khi không có nếp sinh hoạt cố định"]],
+[["cannot be applied equally","không thể áp dụng như nhau"],["exclusively to office-based roles","chỉ cho công việc văn phòng"],["a sharp divide","sự chia rẽ rõ rệt"]],
+[["Rather than enforcing","Thay vì áp đặt"],["more flexible arrangements","cách sắp xếp linh hoạt hơn"],["Options such as","Các lựa chọn như"]]]},
+18:{headVi:{"Labels can change perspective on people":"Cách gọi tên có thể thay đổi cách nhìn về con người","Uniformity is not always beneficial/ disadvantage":"Sự đồng nhất không phải lúc nào cũng có lợi / gây bất lợi","Gender obscured achievements":"Giới tính che khuất thành tựu","A long career showing exceptional ability":"Sự nghiệp dài cho thấy năng lực xuất sắc","Acknowledging the achievement of the pioneer":"Ghi nhận thành tựu của người tiên phong","Attempting to create a gender balance":"Nỗ lực tạo cân bằng giới","Men unfairly credited":"Nam giới được ghi công một cách bất công","Challenging traditional gender stereotypes":"Thách thức định kiến giới truyền thống"},
+kw:[
+[["focused on their gender rather than the rigor of their proof","chú ý giới tính thay vì độ chặt chẽ của chứng minh"],["regularly overlooked","thường xuyên bị bỏ qua"],["obscured by deep-seated cultural biases","bị che khuất bởi định kiến văn hóa ăn sâu"]],
+[["one extraordinary mathematician","một nhà toán học phi thường"],["long-overdue recognition","sự công nhận lẽ ra phải có từ lâu"],["a crucial turning point","bước ngoặt quan trọng"],["clearing a path for subsequent generations","mở đường cho các thế hệ sau"]],
+[["appropriated by their male counterparts","bị đồng nghiệp nam chiếm đoạt"],["published under the names of male colleagues","được xuất bản dưới tên đồng nghiệp nam"],["denial of authorship","bị chối bỏ quyền tác giả"]],
+[["career spanning over forty years","sự nghiệp kéo dài hơn 40 năm"],["extraordinarily productive","làm việc năng suất phi thường"],["prolific output","số lượng công trình dồi dào"]],
+[["terminology and societal categories","thuật ngữ và cách phân loại xã hội"],["Classifying a researcher","Việc xếp loại một nhà nghiên cứu"],["linguistic frameworks","khung ngôn ngữ (cách gọi)"],["transforming public perceptions","thay đổi cách công chúng nhìn nhận"]],
+[["addressing historical gender disparities","giải quyết chênh lệch giới trong lịch sử"],["recruit and retain female researchers","tuyển và giữ chân nhà nghiên cứu nữ"],["a more equitable distribution","sự phân bổ công bằng hơn"]],
+[["conform to a rigid, traditional standard","tuân theo một tiêu chuẩn cứng nhắc, truyền thống"],["to the detriment of scientific progress","gây hại cho tiến bộ khoa học"],["absolute conformity ultimately stifles innovation","sự rập khuôn tuyệt đối bóp nghẹt đổi mới"],["traditional","Gợi \"Challenging traditional gender stereotypes\", nhưng đoạn KHÔNG nói về giới tính",1]]]},
+2:{headVi:{"The difficulty of being generous":"Cái khó của việc rộng lượng","Making things last longer":"Làm đồ vật dùng được lâu hơn","Consumption trends":"Xu hướng tiêu dùng","Still relevant to our times":"Vẫn phù hợp với thời đại chúng ta","A reason for making a compromise":"Lý do để thỏa hiệp","Important lesson for us all":"Bài học quan trọng cho tất cả chúng ta","A reason for secrecy":"Lý do của sự giấu giếm","A temporary experiment":"Một thử nghiệm tạm thời"},
+kw:[
+[["practicing generosity can be challenging","sống rộng lượng có thể khó khăn"],["hard to prioritize giving to others","khó ưu tiên việc cho đi"]],
+[["proper maintenance and repair","bảo dưỡng và sửa chữa đúng cách"],["extend the lifespan of things","kéo dài tuổi thọ đồ vật"],["reduced waste","giảm lãng phí"]],
+[["Temporary","tạm thời, nhất thời"],["fad diets or fast fashion","ăn kiêng theo trào lưu, thời trang nhanh"],["avoiding temporary fads","tránh các trào lưu nhất thời"],["consumption trends","Trùng chữ với tiêu đề thừa \"Consumption trends\"; từ quyết định là \"Temporary\"",1]],
+[["luxurious consumption","tiêu dùng xa xỉ"],["social status symbol","biểu tượng địa vị xã hội"],["show off their wealth","khoe sự giàu có"],["","Đoạn không có chữ nào về \"bí mật\" → chọn bằng cách LOẠI TRỪ sau khi xếp xong 6 đoạn kia",1]],
+[["still hold value","vẫn còn giá trị"],["physical books, vinyl records","sách giấy, đĩa than (đồ cũ vẫn được yêu thích)"]],
+[["making compromises","thỏa hiệp, đánh đổi"],["Balancing our desires","cân bằng các mong muốn"],["strike a balance","đạt được sự cân bằng"]],
+[["By making conscious choices","bằng cách lựa chọn có ý thức"],["each one of us has the power","mỗi chúng ta đều có sức mạnh"],["shape the future","định hình tương lai"]]]},
+5:{headVi:{"Making things last longer":"Làm đồ vật dùng được lâu hơn","A temporary experiment":"Một thử nghiệm tạm thời","A reason for secrecy":"Lý do của sự giấu giếm","Still relevant in our times":"Vẫn phù hợp ở thời đại chúng ta","The difficulty of being generous":"Cái khó của việc rộng lượng","A reason for making a compromise":"Lý do để thỏa hiệp","Important lessons for us all":"Những bài học quan trọng cho tất cả chúng ta"},
+kw:[
+[["making products last longer","làm sản phẩm dùng được lâu hơn"],["durability and quality over quantity","độ bền và chất lượng hơn số lượng"],["long-lasting products","sản phẩm bền lâu"]],
+[["a temporary societal experiment","một thử nghiệm xã hội tạm thời"],["fast fashion and instant gratification","thời trang nhanh và thỏa mãn tức thì"]],
+[["Secrecy","sự giấu giếm"],["masks the true costs","che giấu chi phí thật"],["lack of transparency","thiếu minh bạch"]],
+[["remain highly relevant today","ngày nay vẫn rất phù hợp"],["gaining traction","đang được ưa chuộng"]],
+[["Generosity can be difficult","rộng lượng có thể khó"],["individual gain often overshadows collective well-being","lợi ích cá nhân lấn át lợi ích chung"]],
+[["Compromise is essential","thỏa hiệp là cần thiết"],["weigh convenience against environmental impact","cân nhắc giữa tiện lợi và tác động môi trường"],["conscious compromises","những thỏa hiệp có ý thức"]],
+[["imparts vital lessons","truyền đạt những bài học quan trọng"],["Lessons learned","những bài học rút ra"],["for all","cho tất cả"]]]},
+19:{headVi:{"Charles Dickens for our times":"Charles Dickens trong thời đại chúng ta (vẫn hợp thời)","Difficulties of modern readers":"Những khó khăn của độc giả hiện đại","Keeping readers guessing":"Khiến độc giả phải đoán, tò mò","Influence of the media":"Ảnh hưởng của báo chí, truyền thông","Dickens' early success":"Thành công sớm của Dickens","Trying to protect his property":"Cố gắng bảo vệ tài sản (bản quyền) của mình","Bringing the book to life":"Làm cuốn sách sống động (chuyển thể kịch, phim)","A difficult childhood":"Một tuổi thơ khó khăn"},
+kw:[
+[["remains remarkably popular today","ngày nay vẫn rất nổi tiếng"],["timeless classics","tác phẩm kinh điển vượt thời gian"],["easily recognize them","dễ dàng nhận ra họ"],["transformed into television series and films","Gợi \"Bringing the book to life\" (đoạn 7); ý chính đoạn này là Dickens VẪN NỔI TIẾNG ngày nay",1]],
+[["considerable length","độ dài đáng kể"],["can feel intimidating","có thể khiến người đọc e ngại"],["challenging for modern readers","khó với độc giả hiện đại"],["discouraged","nản lòng"]],
+[["published in serial form","xuất bản thành nhiều kỳ"],["a dramatic moment","một khoảnh khắc kịch tính"],["wondering what would happen next","tự hỏi chuyện gì sẽ xảy ra tiếp"],["The challenges that the average modern reader encounters","Câu đầu nhắc lại ý đoạn 2; ý chính là truyện nhiều kỳ khiến độc giả TÒ MÒ",1]],
+[["reporter and editor","phóng viên và biên tập viên"],["magazines and newspapers","tạp chí và báo"],["growing demand for printed material","nhu cầu ấn phẩm ngày càng tăng"]],
+[["debut novel","tiểu thuyết đầu tay"],["only 24 years old","mới 24 tuổi"],["an instant success","thành công ngay lập tức"]],
+[["safeguarding his intellectual property","bảo vệ tài sản trí tuệ của ông"],["copyright laws were weak","luật bản quyền còn yếu"],["stronger copyright protections","bảo vệ bản quyền mạnh hơn"]],
+[["adaptability across various media","khả năng chuyển thể sang nhiều loại hình"],["numerous adaptations","nhiều bản chuyển thể"],["visual storytelling","kể chuyện bằng hình ảnh"],["From plays to films","từ kịch đến phim"]]]},
+7:{headVi:{"A Financial Viable Solution":"Một giải pháp khả thi về tài chính","The Price of Convenience is High":"Cái giá của sự tiện lợi là cao","The Importance of Planning in Advance":"Tầm quan trọng của việc lên kế hoạch trước","The Impact of Losing Freedom":"Tác động của việc mất tự do","The Benefits of Living Less":"Lợi ích của việc sống tối giản","The Challenges that Come with a New Perspective":"Những thử thách đi kèm một góc nhìn mới","Competitive Business":"Ngành kinh doanh cạnh tranh","A Lonely Way of Living":"Một lối sống cô đơn"},
+kw:[
+[["more affordable than renting a house","rẻ hơn thuê nhà"],["covers all expenses","bao trọn mọi chi phí"],["cost-effective","tiết kiệm chi phí"]],
+[["convenient","tiện lợi"],["potential downsides","mặt trái tiềm ẩn"],["unhealthy diet","chế độ ăn không lành mạnh"],["medical bills in the long term","hóa đơn viện phí về lâu dài"]],
+[["careful planning and preparation","lên kế hoạch và chuẩn bị kỹ"],["not a decision that can be made overnight","không thể quyết định trong một đêm"],["By planning ahead","nhờ lên kế hoạch trước"]],
+[["rules and regulations","nội quy và quy định"],["compromising personal preferences","hy sinh sở thích cá nhân"],["loss of certain freedoms","mất đi một số tự do"]],
+[["fewer possessions","ít đồ đạc hơn"],["Living with less","sống với ít đồ"],["minimalist approach","lối sống tối giản"],["enhance a sense of freedom","Có chữ \"freedom\" nhưng là TĂNG tự do → không phải \"Losing Freedom\"",1]],
+[["can be tough","có thể khó khăn"],["fresh outlooks","những góc nhìn mới mẻ"],["change in perspective","sự thay đổi góc nhìn"],["Living with less in a smaller space","Lặp ý đoạn 5; ý chính đoạn này là KHÓ KHĂN + GÓC NHÌN MỚI",1]],
+[["growing competition","cạnh tranh ngày càng tăng"],["competitive arena","đấu trường cạnh tranh"],["attract guests","thu hút khách"]]]},
+8:{headVi:{"The easiest way to travel":"Cách đi lại dễ dàng nhất","Result of a lucky escape":"Kết quả của một lần thoát nạn may mắn","Origins of what the winner receives":"Nguồn gốc của phần thưởng người thắng nhận được","A need for change":"Nhu cầu thay đổi","Earning is reputation":"Thứ đạt được là danh tiếng","Generations of champions":"Nhiều thế hệ nhà vô địch","Not in it for the money":"Không làm vì tiền","A dangerous job on the river":"Một công việc nguy hiểm trên sông"},
+kw:[
+[["vital for transportation","thiết yếu cho việc đi lại"],["poor roads and crowded city streets","đường sá kém, phố xá đông đúc"],["the primary highway","con đường giao thông chính"],["commuted via the river","đi lại bằng đường sông"]],
+[["saved by a waterman","được một người lái đò cứu"],["falling into the Thames","rơi xuống sông Thames"],["To show his gratitude","để bày tỏ lòng biết ơn"]],
+[["Unlike typical prizes","không giống giải thưởng thông thường"],["red waterman's coat with a silver badge","áo đỏ của người lái đò kèm huy hiệu bạc"],["commemorated the coronation","kỷ niệm lễ đăng quang"]],
+[["now runs with the incoming tide","nay chạy theo con nước lên"],["racing boats instead of commercial vessels","thuyền đua thay cho thuyền chở thuê"],["due to a decline in watermen","do số người lái đò giảm"]],
+[["bring in more business","mang lại nhiều khách, nhiều việc hơn"],["a highly respected honor","một vinh dự rất được kính trọng"],["The winner's prize remains the traditional red waterman's coat","Nhắc lại phần thưởng như đoạn 3; ý chính là DANH TIẾNG, vinh dự",1]],
+[["comes from a family of watermen","xuất thân từ gia đình lái đò"],["his father won","bố anh ấy từng thắng"],["the record for the most wins","kỷ lục thắng nhiều nhất"]],
+[["less as a career","không còn coi là nghề kiếm sống"],["a modest annual sum of £3.50","khoản tiền khiêm tốn 3,5 bảng mỗi năm"],["prestige… is invaluable","uy tín… là vô giá"]]]},
+9:{headVi:{"Types of vegetarian meals":"Các kiểu bữa ăn chay","Various explanations":"Nhiều lý do khác nhau","Possible global food crisis":"Nguy cơ khủng hoảng lương thực toàn cầu","Factory farming":"Chăn nuôi công nghiệp","Respect to life":"Tôn trọng sự sống","Health benefits":"Lợi ích sức khỏe","Our global responsibility":"Trách nhiệm toàn cầu của chúng ta","A growing trend worldwide":"Một xu hướng đang tăng trên toàn thế giới"},
+kw:[
+[["several types of vegetarian diets","nhiều kiểu ăn chay"],["vegans","người ăn thuần chay"],["lacto-vegetarians","người ăn chay có sữa"],["pescatarian","người ăn chay có cá"]],
+[["The reasons behind dietary choices","lý do đằng sau lựa chọn ăn uống"],["as diverse as","đa dạng như"],["motivated by","được thúc đẩy bởi"],["these motivations","những động cơ này"]],
+[["food security","an ninh lương thực"],["potential shortages and rising prices","nguy cơ thiếu hụt và giá tăng"],["a considerable crisis soon","một cuộc khủng hoảng lớn sắp tới"]],
+[["industrial approach to livestock production","chăn nuôi theo kiểu công nghiệp"],["Large-scale operations","hoạt động quy mô lớn"],["cramped living conditions","điều kiện sống chật chội"]],
+[["In an interconnected world","trong một thế giới kết nối với nhau"],["sense of stewardship","tinh thần trách nhiệm gìn giữ"],["the health of the planet","sức khỏe của hành tinh"],["collectively","cùng nhau, tập thể"]],
+[["advantages for overall well-being","lợi ích cho sức khỏe tổng thể"],["lower the risk of chronic diseases","giảm nguy cơ bệnh mãn tính"],["essential nutrients","dưỡng chất thiết yếu"]],
+[["intrinsic value of all living beings","giá trị tự thân của mọi sinh vật"],["compassionate","nhân ái"],["a mindset of respect","tư duy tôn trọng"],["coexisting harmoniously","cùng tồn tại hài hòa"]]]},
+10:{headVi:{"The ancient origin of coffee":"Nguồn gốc xa xưa của cà phê","The custom of drinking coffee began":"Thói quen uống cà phê bắt đầu","Coffee Encouraging the Art of Communication":"Cà phê thúc đẩy nghệ thuật giao tiếp","A habit that has become a big business":"Một thói quen đã thành ngành kinh doanh lớn","The problems in a coffee economy":"Những vấn đề trong nền kinh tế cà phê","A remedy for unjust revenue distribution":"Giải pháp cho việc phân chia thu nhập bất công","The health risks versus health benefits debate":"Tranh luận giữa hại và lợi cho sức khỏe","Coffee and the modern workplace":"Cà phê và nơi làm việc hiện đại"},
+kw:[
+[["According to legend","theo truyền thuyết"],["in an old country","ở một đất nước xa xưa"],["discovered the amazing effects","khám phá ra tác dụng kỳ diệu"]],
+[["The custom of drinking coffee started in the 1500s","thói quen uống cà phê bắt đầu từ những năm 1500"],["cafés began to open","quán cà phê bắt đầu mở"],["spread throughout Europe","lan khắp châu Âu"]],
+[["intense discussions or meetings","những cuộc thảo luận, cuộc họp căng thẳng"],["shared ideas and debated","chia sẻ ý tưởng và tranh luận"],["exchange of intellectual thoughts","trao đổi tư tưởng trí thức"]],
+[["grown into a global business","phát triển thành ngành kinh doanh toàn cầu"],["Famous global brands","các thương hiệu toàn cầu nổi tiếng"],["branding and marketing strategies","chiến lược thương hiệu và tiếp thị"],["to socialize after work","Gợi tiêu đề thừa \"Coffee and the modern workplace\"; ý chính là KINH DOANH",1]],
+[["rely heavily on exporting coffee","phụ thuộc nhiều vào xuất khẩu cà phê"],["issue of inequality","vấn đề bất bình đẳng"],["poor working and living conditions","điều kiện làm việc và sống tồi tệ"],["don't always receive fair pay","không phải lúc nào cũng được trả công công bằng"]],
+[["To address these inequalities","để giải quyết sự bất bình đẳng này"],["certification programs","chương trình chứng nhận"],["sold at a fair price","được bán với giá công bằng"]],
+[["several benefits","nhiều lợi ích"],["there are also some risks","cũng có một số rủi ro"],["harmful to your health","có hại cho sức khỏe"]]]},
+11:{headVi:{"A physical demanding activity":"Một hoạt động đòi hỏi thể chất","A good way to boost memory":"Cách tốt để tăng trí nhớ","A great opportunity to broaden social circle":"Cơ hội tuyệt vời để mở rộng vòng bạn bè","A way to learn discipline and importance of routine":"Cách học tính kỷ luật và tầm quan trọng của nề nếp","A creative outlet of expressing emotions":"Một lối thoát sáng tạo để bày tỏ cảm xúc","Enhance sensitivity others' feeling":"Tăng sự nhạy cảm với cảm xúc người khác","A great sense of well-being":"Cảm giác khỏe khoắn, hạnh phúc tuyệt vời","A talent you are born with":"Một tài năng bẩm sinh"},
+kw:[
+[["fine and gross motor skills","kỹ năng vận động tinh và thô"],["coordination","sự phối hợp (tay, mắt, cơ thể)"],["","Đoạn này kể chung nhiều lợi ích (memory, well-being, social…) đã có đoạn riêng → chỉ còn ý VẬN ĐỘNG là của riêng đoạn 1",1]],
+[["enhanced memory function","chức năng trí nhớ được tăng cường"],["Memorizing sheet music","ghi nhớ bản nhạc"],["improved memory retention and recall","ghi nhớ và nhớ lại tốt hơn"]],
+[["connect with other like-minded individuals","kết nối với người cùng sở thích"],["Joining a band, orchestra","tham gia ban nhạc, dàn nhạc"],["develop friendships","phát triển tình bạn"]],
+[["isn't a skill you can master overnight","không phải kỹ năng thành thạo trong một đêm"],["put in the hours and organize their time","bỏ thời gian và sắp xếp giờ giấc"],["disciplined approach","cách làm có kỷ luật"],["child prodigy","Gợi tiêu đề thừa \"A talent you are born with\", nhưng tác giả nói học nhạc cần CÔNG SỨC chứ không phải bẩm sinh",1]],
+[["express themselves","bày tỏ bản thân"],["explore their inner world","khám phá thế giới nội tâm"],["channel their emotions","giải tỏa, dẫn dắt cảm xúc"]],
+[["emotional intelligence","trí tuệ cảm xúc"],["understanding our emotions and others'","hiểu cảm xúc của mình và người khác"],["appreciation of others' emotions","biết trân trọng cảm xúc người khác"]],
+[["help mental health","giúp sức khỏe tinh thần"],["reducing stress, anxiety and depression","giảm căng thẳng, lo âu và trầm cảm"],["feel-good chemical","chất hóa học tạo cảm giác vui"],["makes people happy","làm người ta vui vẻ"]]]},
+12:{headVi:{"The origins of Chinese food":"Nguồn gốc của món ăn Trung Hoa","The influence of philosophy":"Ảnh hưởng của triết lý","Regional variations":"Sự khác biệt giữa các vùng miền","Cooking methods":"Các phương pháp nấu ăn","The style of eating":"Phong cách ăn uống","Changes in the Chinese diet":"Những thay đổi trong chế độ ăn của người Trung Quốc","Effects of a changing diet":"Hệ quả của chế độ ăn thay đổi"},
+kw:[
+[["stretches back thousands of years","kéo dài từ hàng nghìn năm trước"],["Early diets were simple","chế độ ăn thời đầu rất đơn giản"],["became staples","trở thành món ăn chính"]],
+[["Ancient ideas","những tư tưởng cổ xưa"],["balance and harmony","cân bằng và hài hòa"],["shaping attitudes toward food","định hình thái độ với đồ ăn"]],
+[["diverse geography","địa lý đa dạng"],["Each area showcases distinct flavors","mỗi vùng có hương vị riêng"],["one region","một vùng (… khác hẳn vùng khác)"],["These variations","những sự khác biệt này"]],
+[["cooking techniques","kỹ thuật nấu ăn"],["stir-frying","xào nhanh"],["steaming","hấp"]],
+[["communal experience","trải nghiệm ăn chung"],["sharing and togetherness","chia sẻ và gắn kết"],["The use of chopsticks","việc dùng đũa"]],
+[["shifts in eating habits","sự thay đổi thói quen ăn uống"],["modern lifestyles and global trends","lối sống hiện đại và xu hướng toàn cầu"],["growing interest in fast food","ngày càng chuộng đồ ăn nhanh"]],
+[["implications for health and cultural practices","hệ quả với sức khỏe và văn hóa"],["raised concerns","gây lo ngại"],["risk of losing valuable culinary knowledge","nguy cơ mất kiến thức ẩm thực quý giá"],["The shift in dietary habits","Câu đầu nhắc lại ý THAY ĐỔI của đoạn 6; ý chính đoạn này là HỆ QUẢ",1]]]},
+13:{headVi:{"New evidence to speculation":"Bằng chứng mới dẫn tới những suy đoán","A natural barrier to resettlement":"Rào cản tự nhiên đối với việc di cư đến định cư","Technology helps uncover the sea's secrets":"Công nghệ giúp khám phá bí mật của biển","A journey made in stages":"Một hành trình đi theo từng chặng","No precise figures available":"Không có số liệu chính xác","Lacking both knowledge and skills":"Thiếu cả kiến thức lẫn kỹ năng","The determination of the explorer in ages":"Sự quyết tâm của nhà thám hiểm qua các thời đại"},
+kw:[
+[["much further than previously believed","xa hơn nhiều so với từng nghĩ"],["challenges traditional views","thách thức quan điểm truyền thống"],["Carbon analysis","phân tích carbon (định tuổi)"],["alternative hypotheses","những giả thuyết khác"]],
+[["isolated continent","lục địa bị cô lập"],["traverse vast stretches of open sea","vượt qua những vùng biển mênh mông"],["seemingly impossible","dường như không thể"]],
+[["advanced equipment and techniques","thiết bị và kỹ thuật tiên tiến"],["Remote sensing technology","công nghệ viễn thám"],["Geographic Information Systems","hệ thống thông tin địa lý"],["migration corridors","hành lang di cư"]],
+[["a gradual journey","một hành trình dần dần"],["island-hopping journeys","những chuyến đi nhảy từ đảo này sang đảo khác"],["a resting point","điểm dừng chân"]],
+[["can only speculate about the exact number","chỉ có thể đoán con số chính xác"],["from a small group to several thousand","từ một nhóm nhỏ đến vài nghìn người"],["lack of exact statistics","thiếu số liệu chính xác"],["speculate","Có chữ \"speculate\" như tiêu đề đoạn 1, nhưng ý chính ở đây là KHÔNG BIẾT CON SỐ",1]],
+[["skeptics argue","những người hoài nghi cho rằng"],["intellectual capacity, knowledge, and skills","năng lực trí tuệ, kiến thức và kỹ năng"],["navigational and maritime expertise","chuyên môn định hướng và đi biển"],["beyond the capabilities","vượt quá khả năng"]],
+[["unwavering determination and resilience","sự quyết tâm và bền bỉ không lay chuyển"],["From deep-sea expeditions in ancient times to modern space travel","từ thám hiểm biển sâu thời cổ đến du hành vũ trụ hiện đại"],["resolve to explore","quyết tâm khám phá"]]]},
+14:{headVi:{"Symbols of privilege and wealth":"Biểu tượng của đặc quyền và giàu sang","Opening the doors to everyone":"Mở cửa cho tất cả mọi người","Away from amusement towards instruction":"Từ giải trí chuyển sang giáo dục","Away from enclosure towards greater freedom":"Từ nuôi nhốt chuyển sang tự do hơn","A different set of values":"Một hệ giá trị khác","A new mission of conversation":"Một sứ mệnh mới về bảo tồn (đề ghi \"conversation\", ý là conservation)","A modern-life alternative":"Một giải pháp thay thế của đời sống hiện đại"},
+kw:[
+[["reserved exclusively for monarchs and aristocrats","chỉ dành riêng cho vua chúa và quý tộc"],["symbols of their richness and social status","biểu tượng giàu sang và địa vị"],["display of wealth","phô bày sự giàu có"]],
+[["opened the royal animal exhibit","mở khu trưng bày thú của hoàng gia"],["to the public","cho công chúng"],["accessible to people from all walks of life","mọi tầng lớp đều vào được"]],
+[["a more educational role","vai trò giáo dục hơn"],["beyond entertainment","vượt ra ngoài giải trí"],["valuable learning experiences","trải nghiệm học tập giá trị"]],
+[["Instead of confining animals in small cages","thay vì nhốt thú trong chuồng nhỏ"],["open enclosures","khu nuôi thả mở"],["from confinement to freedom","từ giam giữ sang tự do"]],
+[["As culture and ethics evolve","khi văn hóa và đạo đức thay đổi"],["reevaluating their beliefs","đánh giá lại niềm tin, quan niệm"],["stressing the significance of protecting biodiversity","nhấn mạnh tầm quan trọng của bảo vệ đa dạng sinh học"]],
+[["embraced a new mission","đón nhận một sứ mệnh mới"],["on the brink of extinction","bên bờ tuyệt chủng"],["conservation programs","các chương trình bảo tồn"]],
+[["Do modern humans still need zoos","con người hiện đại còn cần sở thú không"],["virtual reality experiences","trải nghiệm thực tế ảo"],["modern-life alternatives","giải pháp thay thế thời hiện đại"]]]},
+15:{headVi:{"Diverse types of vegetarian meals":"Đa dạng các kiểu bữa ăn chay","Various explanations behind dietary choices and preferences":"Nhiều lý do đằng sau lựa chọn và sở thích ăn uống","Understanding the possible global food crisis and its causes":"Hiểu về nguy cơ khủng hoảng lương thực toàn cầu và nguyên nhân","The ethical and environmental implications of factory farming":"Hệ quả đạo đức và môi trường của chăn nuôi công nghiệp","Our global responsibility":"Trách nhiệm toàn cầu của chúng ta","Numerous health benefits of plant-based diets":"Nhiều lợi ích sức khỏe của chế độ ăn thực vật","Respect for life":"Tôn trọng sự sống"},
+kw:[
+[["many delicious options","nhiều lựa chọn ngon"],["vibrant salads","món salad tươi rói"],["hearty grain bowls","những bát ngũ cốc đầy đặn"],["the diverse ways","những cách đa dạng"]],
+[["The reasons behind dietary choices","lý do đằng sau lựa chọn ăn uống"],["as diverse as","đa dạng như"],["motivated by","được thúc đẩy bởi"],["these motivations","những động cơ này"]],
+[["food security","an ninh lương thực"],["The increasing demand for resources","nhu cầu tài nguyên ngày càng tăng (= nguyên nhân)"],["potential shortages and rising prices","nguy cơ thiếu hụt và giá tăng"],["a considerable crisis soon","một cuộc khủng hoảng lớn sắp tới"]],
+[["industrial approach to livestock production","chăn nuôi theo kiểu công nghiệp"],["ethical and environmental questions","câu hỏi về đạo đức và môi trường"],["cramped living conditions","điều kiện sống chật chội"],["greenhouse gas emissions","khí thải nhà kính"]],
+[["In an interconnected world","trong một thế giới kết nối với nhau"],["sense of stewardship","tinh thần trách nhiệm gìn giữ"],["the health of the planet","sức khỏe của hành tinh"],["collectively","cùng nhau, tập thể"]],
+[["advantages for overall well-being","lợi ích cho sức khỏe tổng thể"],["lower the risk of chronic diseases","giảm nguy cơ bệnh mãn tính"],["essential nutrients","dưỡng chất thiết yếu"]],
+[["intrinsic value of all living beings","giá trị tự thân của mọi sinh vật"],["compassionate","nhân ái"],["a mindset of respect","tư duy tôn trọng"],["coexisting harmoniously","cùng tồn tại hài hòa"]]]}
+};
 // Số đề hiển thị (giống Writing/Speaking): 15 đề chính rồi đến đề phụ. Dữ liệu, tiến độ (de1…de19) và link ?de=N vẫn dùng số gốc.
 // Đề 1 = gốc 16 (Email gửi Sally · Preparing to write about a place · A famous singer · Music Festivals · Mountain Summits).
 // Đề 2 = gốc 17 (Email gửi Victor · Family sport day · Films 1985 · Trò chơi tuổi thơ · Four-day week).
@@ -4713,9 +4857,9 @@ function buildItems(){
         subs:M.questions.map(q=>({q:q.q,ans:q.ans,vi:q.vi,why:q.why}))});
     }
     if(wantParts.includes('PH')&&t.p4head){
-      const H=t.p4head;
-      items.push({part:'PH',from:ti,kind:'head',title:H.title,note:H.note,headings:H.headings.slice(),
-        subs:H.paras.map(p=>({text:p.text,ans:p.ans,vi:p.vi,why:p.why,paraVi:p.paraVi}))});
+      const H=t.p4head, K=P4KW[ti+1]||{};
+      items.push({part:'PH',from:ti,kind:'head',title:H.title,note:H.note,headings:H.headings.slice(),headVi:K.headVi||{},
+        subs:H.paras.map((p,pi)=>({text:p.text,ans:p.ans,vi:p.vi,why:p.why,paraVi:p.paraVi,kw:(K.kw&&K.kw[pi])||[]}))});
     }
   });
   if(single && sel.shuffle) shuffle(items);
@@ -4903,18 +5047,46 @@ function renderHead(it,isRev,lock){
     const v=responses[cur+'_'+si]||'';
     let cls='selin';if(isRev){cls+=(v===p.ans)?' ok':' no';}
     h+='<div class="subq"><div class="qtext"><span class="num">Đoạn '+(si+1)+'</span></div>';
-    const ptext=isRev?escHL(p.text,p.why):esc(p.text);
+    const ptext=isRev?escHL(p.text,p.why+' '+kwCues(p.kw)):esc(p.text);
     h+='<div class="passage'+(isRev?' head-ans':'')+'" style="'+(isRev?'':'border-left-color:var(--accent);')+'">'+(isRev?'<div class="plabel">Đoạn văn · đã tô đậm cụm gợi ý</div>':'')+ptext+'</div>';
     h+='<select class="'+cls+'" data-si="'+si+'"'+((isRev||lock)?' disabled':'')+'><option value="">– chọn tiêu đề –</option>';
     it.bank.forEach(hd=>{h+='<option value="'+esc(hd)+'"'+(v===hd?' selected':'')+'>'+esc(hd)+'</option>';});
     h+='</select>';
     if(isRev){h+='<div class="verdict '+(v===p.ans?'ok':'no')+'">'+(v?(v===p.ans?'✓ Chính xác!':'✗ Đáp án: '+esc(p.ans)):'Chưa trả lời — đáp án: '+esc(p.ans))+'</div>';
+      h+=renderKwBlock(p,it.headVi);
       if(p.paraVi)h+='<div class="block b-vi"><div class="b-lbl">Dịch đoạn văn</div><p>'+esc(p.paraVi)+'</p></div>';
       if(p.vi)h+='<div class="block b-vi" style="opacity:.9;"><div class="b-lbl">Ý chính</div><p>'+esc(p.vi)+'</p></div>';
       if(p.why)h+='<div class="block b-ex"><div class="b-lbl">Vì sao chọn</div><p>'+esc(p.why)+'</p></div>';}
     h+='</div>';
   });
+  if(isRev)h+=renderKwSummary(it);
   return h;
+}
+// Part 4 · từ khóa: cụm không phải bẫy → chuỗi "…" để escHL tô đậm trong đoạn văn
+function kwCues(kw){return (kw||[]).filter(k=>k[0]&&!k[2]).map(k=>'"'+k[0]+'"').join(' ');}
+function headWithVi(hd,headVi){const vi=headVi&&headVi[hd];return '<b>'+esc(hd)+'</b>'+(vi?' <span class="kw-vi">= '+esc(vi)+'</span>':'');}
+// Khối "Từ khóa → nghĩa → đáp án" dưới mỗi đoạn (chỉ hiện khi đã chấm / xem đáp án)
+function renderKwBlock(p,headVi){
+  if(!p.kw||!p.kw.length)return '';
+  let h='<div class="block b-kw"><div class="b-lbl">Từ khóa → nghĩa → đáp án</div><ul class="kwl">';
+  p.kw.forEach(k=>{
+    if(k[2])h+='<li class="kw-trap">⚠️ '+(k[0]?'<b>'+esc(k[0])+'</b> → ':'')+esc(k[1])+'</li>';
+    else h+='<li><b>'+esc(k[0])+'</b> → '+esc(k[1])+'</li>';
+  });
+  return h+'</ul><div class="kw-ans">⇒ '+headWithVi(p.ans,headVi)+'</div></div>';
+}
+// Bảng ôn nhanh cuối màn: mỗi đoạn một dòng + nghĩa tiêu đề thừa
+function renderKwSummary(it){
+  if(!it.subs.some(p=>p.kw&&p.kw.length))return '';
+  let h='<div class="block b-kw"><div class="b-lbl">Bảng ôn nhanh · từ khóa → đáp án</div><table class="kwt"><tr><th>Đoạn</th><th>Từ khóa (nghĩa)</th><th>Đáp án (nghĩa)</th></tr>';
+  it.subs.forEach((p,si)=>{
+    const ks=(p.kw||[]).filter(k=>!k[2]).map(k=>'<i>'+esc(k[0])+'</i> ('+esc(k[1])+')').join('; ');
+    h+='<tr><td>'+(si+1)+'</td><td>'+ks+'</td><td>'+headWithVi(p.ans,it.headVi)+'</td></tr>';
+  });
+  const used=it.subs.map(p=>p.ans), extra=it.headings.filter(x=>!used.includes(x));
+  h+='</table>';
+  if(extra.length)h+='<div class="kw-ans">Tiêu đề thừa: '+extra.map(x=>headWithVi(x,it.headVi)).join(' · ')+'</div>';
+  return h+'</div>';
 }
 
 function wire(it,lock){
