@@ -75,7 +75,7 @@
   .b-vi .b-lbl{color:var(--blue);}.b-ex .b-lbl{color:var(--ok);}
   .b-kw{background:#fffaf0;border:1px solid #f0e0b8;border-left:3px solid var(--gold);}.b-kw .b-lbl{color:#9a6b00;}
   .kwl{margin:0;padding-left:18px;}.kwl li{margin:2px 0;}.kwl .kw-trap{color:var(--bad);list-style:none;margin-left:-18px;}
-  .kw-ans{margin-top:6px;font-weight:600;}.kw-vi{font-weight:400;color:var(--blue);}
+  .kw-ans{margin-top:6px;font-weight:600;}.kw-main{margin:0 0 6px;}.kw-vi{font-weight:400;color:var(--blue);}
   .kwt{width:100%;border-collapse:collapse;font-size:13px;}.kwt th,.kwt td{border:1px solid #f0e0b8;padding:5px 7px;text-align:left;vertical-align:top;}.kwt th{background:#fdf3dc;}
   .block b{color:var(--ink);}
 
@@ -4080,8 +4080,10 @@ function renderHead(it,isRev,lock){
     if(isRev){h+='<div class="verdict '+(v===p.ans?'ok':'no')+'">'+(v?(v===p.ans?'✓ Chính xác!':'✗ Đáp án: '+esc(p.ans)):'Chưa trả lời — đáp án: '+esc(p.ans))+'</div>';
       h+=renderKwBlock(p,it.headVi);
       if(p.paraVi)h+='<div class="block b-vi"><div class="b-lbl">Dịch đoạn văn</div><p>'+esc(p.paraVi)+'</p></div>';
-      if(p.vi)h+='<div class="block b-vi" style="opacity:.9;"><div class="b-lbl">Ý chính</div><p>'+esc(p.vi)+'</p></div>';
-      if(p.why)h+='<div class="block b-ex"><div class="b-lbl">Vì sao chọn</div><p>'+esc(p.why)+'</p></div>';}
+      // Có từ khóa: Ý chính đã nằm trong ô vàng, "Vì sao chọn" lặp ý nên bỏ. Không có từ khóa: giữ như cũ.
+      if(!(p.kw&&p.kw.length)){
+        if(p.vi)h+='<div class="block b-vi" style="opacity:.9;"><div class="b-lbl">Ý chính</div><p>'+esc(p.vi)+'</p></div>';
+        if(p.why)h+='<div class="block b-ex"><div class="b-lbl">Vì sao chọn</div><p>'+esc(p.why)+'</p></div>';}}
     h+='</div>';
   });
   if(isRev)h+=renderKwSummary(it);
@@ -4093,7 +4095,7 @@ function headWithVi(hd,headVi){const vi=headVi&&headVi[hd];return '<b>'+esc(hd)+
 // Khối "Từ khóa → nghĩa → đáp án" dưới mỗi đoạn (chỉ hiện khi đã chấm / xem đáp án)
 function renderKwBlock(p,headVi){
   if(!p.kw||!p.kw.length)return '';
-  let h='<div class="block b-kw"><div class="b-lbl">Từ khóa → nghĩa → đáp án</div><ul class="kwl">';
+  let h='<div class="block b-kw"><div class="b-lbl">Ý chính · từ khóa → nghĩa → đáp án</div>'+(p.vi?'<div class="kw-main"><b>Ý chính:</b> '+esc(p.vi)+'</div>':'')+'<ul class="kwl">';
   p.kw.forEach(k=>{
     if(k[2])h+='<li class="kw-trap">⚠️ '+(k[0]?'<b>'+esc(k[0])+'</b> → ':'')+esc(k[1])+'</li>';
     else h+='<li><b>'+esc(k[0])+'</b> → '+esc(k[1])+'</li>';
