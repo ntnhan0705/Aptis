@@ -3775,23 +3775,23 @@ P4KW[20]=P4KW[13];
 // Đề 7 = gốc 7 thay hẳn bằng đề thi mới: A Busy Day at Work · Stone Tower · Applying for a Job Online · Technology (Jose, Marisol, Bao, Sira) · The Honey Bee Dances.
 // Gốc 1–6 (trừ phần đã ghép) đã bỏ → null để giữ nguyên số gốc.
 const DE_ORDER_R=[16,17,18,20,21,19,7,8,9,10,11,12,13,14,15];
-// Chủ đề từng đề cho dropdown: P1 · P2a · P2b · P3 · P4
+// Chủ đề từng đề cho dropdown: P2a · P2b · P3 · P4 (bỏ Part 1)
 const DE_TOPIC_R={
-16:'Người thân đến thăm · Preparing to write about a place · A famous singer · Music Festivals · Mountain Summits',
-17:'Đi làm bằng xe đạp · Family sport day · Films in 1985 · Childhood · The four-day working week',
-18:'Nơi ở mới và công việc tại cửa hàng · Music show at the park · Transport · Extreme sport – Everest · Women Mathematician',
-20:'Ở nhà nghỉ ven biển · The dream of space travel · College welcome day · Job and training · Early Australia',
-21:'Nơi ở mới và công việc tại cửa hàng · New café in town · End of the term project · Volunteering · (Part 4 The Film Critic: chưa có)',
-19:'Một ngày đi làm của Billy · Repairing the main road · How to make fresh orange juice · Eating habits · Ecotourism',
-7:'Một ngày bận rộn ở chỗ làm · Stone Tower · Applying for a job online · Technology · The Honey Bee Dances',
-8:'Một ngày đi làm · Zinedine Zidane · Race instructions · Doing exercise · Doggett\'s Coat and Badge',
-9:'Một ngày ở văn phòng · Joining a conference · Natural History Center · Watching TV · Vegetarians',
-10:'Bạn cùng phòng mới · Submitting files · Attending the conference · Holidays · The history of coffee',
-11:'Xe mới và một ngày đi làm · Jay Mist · Planting rose trees · Last holiday · Learning instruments',
-12:'Đi chợ mua đồ · Race instructions · Starting the course · A film · Chinese food',
-13:'Kỳ nghỉ ở biển · End of term report · Attending conference · Holidays · The early Australians',
-14:'Hợp đồng công việc · Renting a bike · My first car · Restaurant review · The history of zoos',
-15:'Chuyến đi công viên · Tom Harper · Key card information · Reading books · Vegetarian food'};
+16:'Preparing to write about a place · A famous singer · Music Festivals · Mountain Summits',
+17:'Family sport day · Films in 1985 · Childhood · The four-day working week',
+18:'Music show at the park · Transport · Extreme sport – Everest · Women Mathematician',
+20:'The dream of space travel · College welcome day · Job and training · Early Australia',
+21:'New café in town · End of the term project · Volunteering · (Part 4 The Film Critic: chưa có)',
+19:'Repairing the main road · How to make fresh orange juice · Eating habits · Ecotourism',
+7:'Stone Tower · Applying for a job online · Technology · The Honey Bee Dances',
+8:'Zinedine Zidane · Race instructions · Doing exercise · Doggett\'s Coat and Badge',
+9:'Joining a conference · Natural History Center · Watching TV · Vegetarians',
+10:'Submitting files · Attending the conference · Holidays · The history of coffee',
+11:'Jay Mist · Planting rose trees · Last holiday · Learning instruments',
+12:'Race instructions · Starting the course · A film · Chinese food',
+13:'End of term report · Attending conference · Holidays · The early Australians',
+14:'Renting a bike · My first car · Restaurant review · The history of zoos',
+15:'Tom Harper · Key card information · Reading books · Vegetarian food'};
 function deNum(de){ const i=DE_ORDER_R.indexOf(+de); return i<0?String(de):String(i+1); }
 TESTS.forEach((t,i)=>{ if(t) t.id='Đề '+deNum(i+1); });
 /* ---- Điểm làm ở web khác (thi thử ngoài app) → ghi vào tiến độ, mỗi lượt đúng 1 lần (cùng quy tắc seedExt của Grammar & Vocab).
