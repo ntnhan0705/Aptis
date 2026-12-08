@@ -306,12 +306,19 @@ function applyReadingExt(S,list){ let ch=false;
     r.perQ=r.perQ||{}; Object.keys(e.q).forEach(p=>{ for(let i=1;i<=e.q[p];i++){ const key=p+'_'+i, q=r.perQ[key]||{seen:0,wrong:0}; q.seen++; if(e.wrong.includes(key))q.wrong++; r.perQ[key]=q; } });
     S[k]=r; ch=true; });
   return ch; }
+// Cùng hàm applyReadingReset với trang Reading: làm trống tiến độ cũ của đề đã bị thay nội dung (READING_RESET).
+function applyReadingReset(S,list){ let ch=false;
+  list.forEach(e=>{ const k='de'+e.de, r=S[k]; if(r&&(r.resetIds||[]).includes(e.id))return;
+    S[k]={attempts:0,bestScore:0,lastScore:0,history:[],perQ:{},resetIds:((r&&r.resetIds)||[]).concat([e.id])}; ch=true; });
+  return ch; }
 async function seedReadingExt(){
   if(!SERVED)return;
   let txt='';try{const r=await fetch('aptis_reading_all.html',{cache:'no-store'});if(!r.ok)return;txt=await r.text();}catch(e){return;}
   const m=txt.match(/const READING_EXT=(\[[\s\S]*?\]);/);if(!m)return;
   let list=[];try{list=JSON.parse(m[1]);}catch(e){return;}
   if(!PROG.reading)PROG.reading={};
+  const mr=txt.match(/const READING_RESET=(\[[\s\S]*?\]);/);
+  if(mr){try{applyReadingReset(PROG.reading,JSON.parse(mr[1]));}catch(e){}}
   applyReadingExt(PROG.reading,list);
 }
 // Điểm Listening làm ở web khác (LISTENING_EXT trong aptis_listening_all.html) — cùng cách ghi với Reading.
