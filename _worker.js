@@ -6,18 +6,192 @@
 const CORS = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "GET,POST,OPTIONS",
-  "Access-Control-Allow-Headers": "Content-Type",
+  "Access-Control-Allow-Headers": "Content-Type, Authorization",
 };
 const JH = { ...CORS, "Content-Type": "application/json", "Cache-Control": "no-store" };
 const GEMINI_MODEL = "gemini-flash-latest";
 
+// ---------- Đăng nhập (/auth/*) — xem specs/001-index-dashboard-redesign/contracts/auth-api.md ----------
+// KV: u:<id> tài khoản · s:<sha256(token)> phiên 30 ngày · inv:<CODE> mã mời · pu:<id> tiến độ theo tài khoản.
+const PBKDF2_ITER = 100000;               // Workers cho tối đa 100.000 vòng; lưu theo từng tài khoản để đổi sau
+const SESSION_DAYS = 30;
+const MAX_FAILS = 5, LOCK_MS = 15 * 60 * 1000;
+const ID_RE = /^[a-z0-9_-]{3,30}$/;
+const INVITE_ABC = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"; // bỏ I, L, O, 0, 1 cho dễ đọc
+const enc = new TextEncoder();
+
+function jres(obj, status = 200) {
+  return new Response(JSON.stringify(obj), { status, headers: JH });
+}
+const b64 = (u8) => btoa(String.fromCharCode(...u8));
+const unb64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+const hex = (buf) => [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join("");
+const sha256hex = async (s) => hex(await crypto.subtle.digest("SHA-256", enc.encode(s)));
+function sameStr(a, b) {
+  if (typeof a !== "string" || typeof b !== "string" || a.length !== b.length) return false;
+  let d = 0;
+  for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return d === 0;
+}
+async function hashPw(password, saltU8, iter) {
+  const key = await crypto.subtle.importKey("raw", enc.encode(password), "PBKDF2", false, ["deriveBits"]);
+  const bits = await crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt: saltU8, iterations: iter }, key, 256);
+  return b64(new Uint8Array(bits));
+}
+async function newPassword(password) {
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  return { salt: b64(salt), hash: await hashPw(password, salt, PBKDF2_ITER), iter: PBKDF2_ITER };
+}
+async function kvJson(env, key) {
+  try { const v = await env.PROGRESS_KV.get(key); return v ? JSON.parse(v) : null; } catch { return null; }
+}
+const putJson = (env, key, v, ttlSec) => env.PROGRESS_KV.put(key, JSON.stringify(v), ttlSec ? { expirationTtl: ttlSec } : undefined);
+async function readBody(request) {
+  try { const t = await request.text(); return t.length > 4000 ? null : JSON.parse(t) || null; } catch { return null; }
+}
+const bearer = (request) => {
+  const m = /^Bearer\s+(\S+)$/i.exec(request.headers.get("Authorization") || "");
+  return m ? m[1] : "";
+};
+
+async function createSession(env, uid) {
+  const token = hex(crypto.getRandomValues(new Uint8Array(32)));
+  const now = Date.now();
+  await putJson(env, "s:" + (await sha256hex(token)), { uid, created: now, exp: now + SESSION_DAYS * 86400000 }, SESSION_DAYS * 86400);
+  return token;
+}
+/* Token → tài khoản, hoặc null nếu phiên sai / hết hạn / cũ hơn lần đổi mật khẩu. */
+async function sessionUser(env, token) {
+  if (!token || !/^[0-9a-f]{64}$/.test(token)) return null;
+  const s = await kvJson(env, "s:" + (await sha256hex(token)));
+  if (!s || !(s.exp > Date.now())) return null;
+  const u = await kvJson(env, "u:" + s.uid);
+  if (!u || (u.pwChanged && s.created < u.pwChanged)) return null;
+  return u;
+}
+const publicUser = (u) => ({ id: u.id, name: u.name });
+
+async function handleRegister(request, env) {
+  const b = await readBody(request);
+  const invite = String(b?.invite || "").trim().toUpperCase();
+  const id = String(b?.id || "").trim().toLowerCase();
+  const name = String(b?.name || "").trim();
+  const password = typeof b?.password === "string" ? b.password : "";
+  if (!invite || !ID_RE.test(id) || !name || name.length > 40 || password.length < 6 || password.length > 200) {
+    return jres({ error: "invalid" }, 400);
+  }
+  const inv = await kvJson(env, "inv:" + invite);
+  if (!inv || !(inv.left > 0) || !(inv.exp > Date.now())) return jres({ error: "invite" }, 403);
+  if (await env.PROGRESS_KV.get("u:" + id)) return jres({ error: "taken" }, 409);
+  const now = Date.now();
+  const user = { id, name, ...(await newPassword(password)), created: now, pwChanged: 0, fails: 0, lockUntil: 0, lastSync: 0 };
+  await putJson(env, "u:" + id, user);
+  if (inv.left <= 1) await env.PROGRESS_KV.delete("inv:" + invite);
+  else await putJson(env, "inv:" + invite, { ...inv, left: inv.left - 1 }, Math.max(60, Math.ceil((inv.exp - now) / 1000)));
+  return jres({ token: await createSession(env, id), user: publicUser(user) });
+}
+
+async function handleLogin(request, env) {
+  const b = await readBody(request);
+  const id = String(b?.id || "").trim().toLowerCase();
+  const password = typeof b?.password === "string" ? b.password : "";
+  const u = ID_RE.test(id) ? await kvJson(env, "u:" + id) : null;
+  if (!u || !password) return jres({ error: "auth" }, 401);
+  const now = Date.now();
+  if (u.lockUntil > now) return jres({ error: "locked", until: new Date(u.lockUntil).toISOString() }, 429);
+  const ok = sameStr(await hashPw(password, unb64(u.salt), u.iter || PBKDF2_ITER), u.hash);
+  if (!ok) {
+    u.fails = (u.fails || 0) + 1;
+    if (u.fails >= MAX_FAILS) { u.fails = 0; u.lockUntil = now + LOCK_MS; }
+    await putJson(env, "u:" + id, u);
+    return jres({ error: "auth" }, 401);
+  }
+  if (u.fails || u.lockUntil) { u.fails = 0; u.lockUntil = 0; await putJson(env, "u:" + id, u); }
+  return jres({ token: await createSession(env, id), user: publicUser(u) });
+}
+
+async function handleLogout(request, env) {
+  const token = bearer(request);
+  if (token) { try { await env.PROGRESS_KV.delete("s:" + (await sha256hex(token))); } catch {} }
+  return jres({ ok: true });
+}
+
+async function handleMe(request, env) {
+  const u = await sessionUser(env, bearer(request));
+  return u ? jres({ user: publicUser(u) }) : jres({ error: "auth" }, 401);
+}
+
+async function handleAdmin(request, env, action) {
+  if (!env.ADMIN_TOKEN) return jres({ error: "admin-off" }, 503);
+  if (!sameStr(await sha256hex(bearer(request)), await sha256hex(env.ADMIN_TOKEN))) return jres({ error: "auth" }, 401);
+
+  if (action === "invite" && request.method === "POST") {
+    const b = (await readBody(request)) || {};
+    const uses = Math.min(100, Math.max(1, Math.floor(+b.uses || 1)));
+    const days = Math.min(90, Math.max(1, Math.floor(+b.days || 14)));
+    const count = Math.min(50, Math.max(1, Math.floor(+b.count || 1)));
+    const now = Date.now(), exp = now + days * 86400000, codes = [];
+    for (let i = 0; i < count; i++) {
+      const r = crypto.getRandomValues(new Uint8Array(8));
+      const code = [...r].map((x) => INVITE_ABC[x % INVITE_ABC.length]).join("");
+      await putJson(env, "inv:" + code, { left: uses, exp, created: now }, days * 86400);
+      codes.push(code);
+    }
+    return jres({ codes, exp: new Date(exp).toISOString() });
+  }
+  if (action === "reset" && request.method === "POST") {
+    const b = await readBody(request);
+    const id = String(b?.id || "").trim().toLowerCase();
+    const password = typeof b?.password === "string" ? b.password : "";
+    if (password.length < 6 || password.length > 200) return jres({ error: "invalid" }, 400);
+    const u = ID_RE.test(id) ? await kvJson(env, "u:" + id) : null;
+    if (!u) return jres({ error: "not-found" }, 404);
+    Object.assign(u, await newPassword(password), { pwChanged: Date.now(), fails: 0, lockUntil: 0 });
+    await putJson(env, "u:" + id, u);
+    return jres({ ok: true });
+  }
+  if (action === "users" && request.method === "GET") {
+    const users = [];
+    let cursor;
+    do {
+      const page = await env.PROGRESS_KV.list({ prefix: "u:", cursor });
+      for (const k of page.keys) {
+        const u = await kvJson(env, k.name);
+        if (u) users.push({ id: u.id, name: u.name, created: u.created, lastSync: u.lastSync || 0 });
+      }
+      cursor = page.list_complete ? null : page.cursor;
+    } while (cursor);
+    return jres({ users });
+  }
+  return jres({ error: "not-found" }, 404);
+}
+
+async function handleAuth(request, env, pathname) {
+  if (pathname === "/auth/register" && request.method === "POST") return handleRegister(request, env);
+  if (pathname === "/auth/login" && request.method === "POST") return handleLogin(request, env);
+  if (pathname === "/auth/logout" && request.method === "POST") return handleLogout(request, env);
+  if (pathname === "/auth/me" && request.method === "GET") return handleMe(request, env);
+  const m = /^\/auth\/admin\/(invite|reset|users)$/.exec(pathname);
+  if (m) return handleAdmin(request, env, m[1]);
+  return jres({ error: "not-found" }, 404);
+}
+
 // ---------- /progress — lưu tiến độ, dùng Cloudflare KV (binding PROGRESS_KV) ----------
+// code = "s.<token>" → theo tài khoản (pu:<uid>); mã cũ → p_<code> (tắt được bằng LEGACY_SYNC="off").
 async function handleProgress(request, env) {
   if (request.method === "OPTIONS") return new Response("", { status: 204, headers: CORS });
 
-  const code = (new URL(request.url).searchParams.get("code") || "").trim().toLowerCase();
-  if (!code) return new Response('{"error":"no code"}', { status: 400, headers: JH });
-  const key = "p_" + code;
+  const raw = (new URL(request.url).searchParams.get("code") || "").trim();
+  if (!raw) return new Response('{"error":"no code"}', { status: 400, headers: JH });
+  let key, user = null;
+  if (raw.startsWith("s.")) {
+    user = await sessionUser(env, raw.slice(2));
+    if (!user) return jres({ error: "auth" }, 401);
+    key = "pu:" + user.id;
+  } else {
+    if (env.LEGACY_SYNC === "off") return jres({ error: "legacy-off" }, 410);
+    key = "p_" + raw.toLowerCase();
+  }
 
   if (request.method === "GET") {
     let v = null;
@@ -37,6 +211,7 @@ async function handleProgress(request, env) {
     }
     try {
       await env.PROGRESS_KV.put(key, body);
+      if (user) { user.lastSync = Date.now(); await putJson(env, "u:" + user.id, user); }
     } catch (e) {
       return new Response('{"ok":false}', { status: 500, headers: JH });
     }
@@ -540,10 +715,17 @@ async function handleGradeSpeaking(request, env) {
 }
 
 // ---------- Router ----------
+const AI_LOGIN_ONLY = new Set(["/grade-writing", "/grade-summary", "/grade-speaking"]);
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
     if (url.pathname === "/progress") return handleProgress(request, env);
+    if (url.pathname.startsWith("/auth/")) return handleAuth(request, env, url.pathname);
+    // AI chấm Writing / Speaking chỉ dành cho người đã đăng nhập (tránh người lạ đốt quota Gemini).
+    if (AI_LOGIN_ONLY.has(url.pathname)) {
+      if (request.method === "OPTIONS") return new Response("", { status: 204, headers: CORS });
+      if (!(await sessionUser(env, bearer(request)))) return jres({ error: "login" }, 401);
+    }
     if (url.pathname === "/grade-writing") return handleGradeWriting(request, env);
     if (url.pathname === "/grade-summary") return handleGradeSummary(request, env);
     if (url.pathname === "/coach") return handleCoach(request, env);
