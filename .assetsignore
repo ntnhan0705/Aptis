@@ -1,4 +1,19 @@
+# Không đưa lên website (Cloudflare Workers assets = cả thư mục này, trừ các mục dưới)
 node_modules
 .git
 package.json
 package-lock.json
+
+# Nội bộ / riêng tư (đồng ý 09/12/2026)
+aptis_progress.json
+.claude
+.gitnexus
+.archify
+.specify
+Note
+specs
+tests
+src
+CLAUDE.md
+AGENTS.md
+aptis-architecture.excalidraw

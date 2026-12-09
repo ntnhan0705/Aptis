@@ -1,258 +1,52 @@
 <!DOCTYPE html>
-<html lang="vi">
+<html lang="vi" data-theme="aptis">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Aptis — Đề Grammar & Vocabulary</title>
-<style>
-  :root{
-    --ink:#1b2a2f; --paper:#fbf7ef; --card:#ffffff; --line:#d8cdb8;
-    --accent:#c0392b; --accent-soft:#f6e3df;
-    --green:#2e7d52; --green-soft:#e3f0e8; --muted:#7a7264;
-    --gold:#f0b429; --gold-soft:#fdf0c8; --blue:#2e6fb0; --blue-soft:#e2edf7;
-  }
-  *{box-sizing:border-box;}
-  body{margin:0;font-family:"Iowan Old Style","Palatino Linotype",Georgia,serif;background:var(--paper);color:var(--ink);line-height:1.5;}
-  .wrap{max-width:700px;margin:0 auto;padding:26px 18px 80px;}
-  header.top{border-bottom:3px double var(--ink);padding-bottom:14px;margin-bottom:14px;}
-  .eyebrow{font-family:"SF Mono",ui-monospace,monospace;font-size:.7rem;letter-spacing:.22em;text-transform:uppercase;color:var(--accent);margin:0 0 8px;}
-  h1{font-size:1.7rem;margin:0 0 6px;letter-spacing:-.01em;}
-  .sub{margin:0;color:var(--muted);font-size:.88rem;}
-  .savebar{font-family:"SF Mono",monospace;font-size:.7rem;text-align:center;margin:12px 0;padding:7px 11px;border-radius:9px;background:var(--green-soft);color:#1f7a52;border:1px solid #cfe6d6;}
-  .savebar.local{background:var(--gold-soft);color:#8a6d00;border-color:var(--gold);}
-  .maintabs{display:flex;gap:8px;margin:0 0 16px;}
-  .maintab{flex:1;text-align:center;padding:11px 8px;border:1.5px solid var(--line);background:var(--card);border-radius:10px;cursor:pointer;font-family:"SF Mono",monospace;font-size:.78rem;color:var(--muted);}
-  .maintab.on{background:var(--ink);color:var(--paper);border-color:var(--ink);}
-  .hide{display:none;}
-  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px 18px;margin-bottom:14px;}
-  /* dashboard */
-  .dash-h{font-size:1.05rem;font-weight:800;margin-bottom:4px;}
-  .dash-s{font-size:.84rem;color:var(--muted);margin-bottom:14px;}
-  .lvbars{display:flex;flex-direction:column;gap:6px;margin-bottom:16px;}
-  .lvrow{display:flex;align-items:center;gap:10px;font-size:.8rem;}
-  .lvrow .nm{width:118px;flex:none;font-family:"SF Mono",monospace;font-size:.7rem;color:var(--muted);}
-  .lvrow .bar{flex:1;height:14px;background:#efe8da;border-radius:99px;overflow:hidden;}
-  .lvrow .bar>span{display:block;height:100%;border-radius:99px;}
-  .lvrow .n{width:34px;text-align:right;font-weight:700;font-family:"SF Mono",monospace;font-size:.74rem;}
-  .b5{background:var(--green);} .b4{background:#5aa77c;} .b3{background:#9dbf6a;}
-  .b2{background:var(--gold);} .b1{background:#e2953f;} .b0{background:var(--accent);} .bnew{background:#c3bbaa;}
-  .btnrow{display:flex;gap:9px;flex-wrap:wrap;}
-  .btn{border:1.5px solid var(--ink);background:var(--card);color:var(--ink);border-radius:10px;padding:11px 18px;cursor:pointer;font:inherit;font-size:.88rem;font-weight:700;}
-  .btn.primary{background:var(--accent);border-color:var(--accent);color:#fff;}
-  .btn:hover{opacity:.9;} .btn:disabled{opacity:.45;cursor:default;}
-  .lv{font-size:.6rem;font-weight:800;border-radius:99px;padding:2px 7px;white-space:nowrap;}
-  .lvnew{background:#eee7d8;color:var(--muted);} .lv0{background:var(--accent-soft);color:var(--accent);}
-  .lv1{background:#fbe6cf;color:#a15c00;} .lv2{background:var(--gold-soft);color:#8a6d00;}
-  .lv3{background:#eaf2dc;color:#5a7d1e;} .lv4{background:var(--green-soft);color:var(--green);} .lv5{background:var(--green);color:#fff;}
-  /* trainer */
-  .qz-top{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:14px;flex-wrap:wrap;}
-  .qz-mode{font-family:"SF Mono",monospace;font-size:.68rem;font-weight:700;color:var(--blue);background:var(--blue-soft);border-radius:99px;padding:3px 10px;}
-  .qz-prog{font-family:"SF Mono",monospace;font-size:.7rem;color:var(--muted);display:flex;align-items:center;gap:6px;}
-  .qz-q{font-family:"SF Mono",monospace;font-size:.66rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin-bottom:10px;}
-  .qz-prompt{font-size:1.4rem;font-weight:800;text-align:center;margin:10px 0 4px;line-height:1.35;}
-  .qz-sent{font-size:1.05rem;line-height:1.85;margin:8px 0;}
-  .qz-blank{display:inline-block;min-width:92px;border-bottom:2.5px solid var(--accent);color:var(--accent);text-align:center;font-weight:800;}
-  .qz-vi{text-align:center;color:var(--muted);font-size:.85rem;margin-top:6px;}
-  .qz-play{display:inline-flex;gap:6px;border:none;background:var(--blue);color:#fff;border-radius:10px;padding:10px 18px;cursor:pointer;font:inherit;font-weight:700;font-size:.88rem;margin:4px 0 8px;}
-  .qz-opts{display:flex;flex-direction:column;gap:8px;margin-top:16px;}
-  .qz-optrow{display:flex;gap:8px;align-items:stretch;}
-  .qz-optrow .qz-opt{flex:1;}
-  .qz-optplay{flex:none;border:1.5px solid var(--line);background:var(--blue-soft);color:var(--blue);
-    border-radius:10px;width:46px;font-size:1.05rem;cursor:pointer;}
-  .qz-optplay:hover{background:var(--blue);color:#fff;}
-  .qz-opt{text-align:left;padding:12px 15px;border:1.5px solid var(--line);border-radius:11px;background:var(--card);cursor:pointer;font:inherit;font-size:1rem;color:var(--ink);}
-  .qz-opt:hover:not(:disabled){border-color:var(--blue);background:var(--blue-soft);}
-  .qz-opt.correct{border-color:var(--green);background:var(--green-soft);color:var(--green);font-weight:800;}
-  .qz-opt.wrong{border-color:var(--accent);background:var(--accent-soft);color:var(--accent);}
-  .qz-opt:disabled{cursor:default;}
-  .qz-hints{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:12px;}
-  .qz-hl{font-size:.78rem;color:var(--muted);font-weight:700;margin-right:2px;}
-  .qz-hint{font-size:.95rem;border:1.5px dashed var(--line);border-radius:99px;padding:4px 12px;background:var(--card);user-select:none;}
-  .qz-hint.right{border-style:solid;border-color:var(--green);background:var(--green-soft);color:var(--green);font-weight:800;}
-  .qz-hint.bad{border-style:solid;border-color:var(--accent);background:var(--accent-soft);color:var(--accent);text-decoration:line-through;}
-  .qz-inrow{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px;}
-  .qz-in{flex:1;min-width:170px;padding:12px 14px;border:2px solid var(--line);border-radius:10px;font:inherit;font-size:1.05rem;}
-  .qz-in.ok{border-color:var(--green);background:var(--green-soft);} .qz-in.no{border-color:var(--accent);background:var(--accent-soft);}
-  .qz-fb{margin-top:14px;text-align:center;font-size:1rem;font-weight:700;}
-  .qz-fb.ok{color:var(--green);} .qz-fb.no{color:var(--accent);}
-  .qz-fb .ans{font-weight:900;text-decoration:underline;}
-  .qz-meta{text-align:center;font-size:.8rem;color:var(--muted);margin-top:6px;display:flex;gap:8px;justify-content:center;align-items:center;flex-wrap:wrap;}
-  .qz-next{display:block;margin:16px auto 0;border:none;background:var(--ink);color:var(--paper);border-radius:10px;padding:12px 30px;cursor:pointer;font:inherit;font-weight:800;font-size:.95rem;}
-  .qz-hintwrap{background:var(--paper);border:1px dashed var(--line);border-radius:10px;padding:12px 14px;margin-top:6px;}
-  .fam-box{margin-top:14px;border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--paper);}
-  .fam-h{font-size:.72rem;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;margin-bottom:8px;}
-  .fam-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
-  .fam-cell{display:flex;flex-direction:column;gap:1px;padding:6px 8px;border-radius:8px;background:var(--card);}
-  .fam-cell.fam-empty{opacity:.45;}
-  .fam-lbl{font-size:.64rem;font-weight:800;color:var(--accent);text-transform:uppercase;letter-spacing:.03em;}
-  .fam-w{font-size:.9rem;font-weight:700;color:var(--ink);}
-  .fam-suf{font-size:.7rem;color:var(--muted);}
-  @media(max-width:480px){.fam-grid{grid-template-columns:1fr;}}
-  /* word list */
-  .wl{display:flex;flex-direction:column;gap:7px;margin-top:10px;}
-  .wrow{display:flex;align-items:center;gap:10px;padding:9px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);flex-wrap:wrap;}
-  .wrow .wen{font-weight:700;font-size:.92rem;min-width:140px;}
-  .wrow .wipa{font-family:ui-monospace,monospace;font-size:.76rem;color:var(--muted);flex:1;min-width:110px;}
-  .wrow .wvi{font-size:.85rem;color:#4a4438;flex:1;min-width:100px;}
-  .wrow .wstat{font-family:"SF Mono",monospace;font-size:.68rem;color:var(--muted);}
-  .wpos{font-family:"SF Mono",monospace;font-size:.66rem;font-weight:700;color:var(--accent);background:var(--accent-soft);border-radius:6px;padding:2px 7px;white-space:nowrap;}
-  .wplay{border:none;background:var(--accent-soft);color:var(--accent);border-radius:8px;width:32px;height:32px;cursor:pointer;}
-  .filt{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0 4px;}
-  .fchip{padding:6px 13px;border:1.5px solid var(--line);border-radius:99px;background:var(--card);cursor:pointer;font-family:"SF Mono",monospace;font-size:.7rem;color:var(--muted);}
-  .fchip.on{background:var(--ink);color:var(--paper);border-color:var(--ink);}
-  /* grammar */
-  .gr-block{margin-bottom:20px;}
-  .gr-h{font-size:1.02rem;font-weight:800;margin-bottom:6px;}
-  .gr-rule{font-size:.86rem;line-height:1.65;color:#4a4438;background:var(--blue-soft);border:1px solid #cfe0ef;border-radius:9px;padding:10px 13px;margin-bottom:8px;}
-  .gr-rule b{color:var(--ink);}
-  .gr-eg{font-size:.94rem;line-height:1.7;padding:7px 12px;border-left:2px solid var(--line);margin:5px 0;}
-  .gr-eg b{background:var(--gold-soft);border-radius:3px;padding:0 3px;color:#5a4600;}
-  .gr-src{display:inline-block;font-family:"SF Mono",monospace;font-size:.58rem;font-weight:700;border-radius:99px;padding:1px 7px;margin-right:7px;vertical-align:middle;}
-  .src-Speaking{background:#e9e2f7;color:#5b3fa8;} .src-Writing{background:var(--accent-soft);color:var(--accent);}
-  .src-Reading{background:var(--gold-soft);color:#8a6d00;} .src-Listening{background:var(--blue-soft);color:var(--blue);}
-  .gr-count{font-family:"SF Mono",monospace;font-size:.62rem;color:var(--muted);}
-  .gr-vi{margin-top:10px;font-size:.94rem;line-height:1.6;color:#4a4438;background:var(--paper);
-    border:1px solid var(--line);border-radius:9px;padding:9px 12px;text-align:left;}
-  .gr-gp{margin-top:8px;font-size:.86rem;line-height:1.6;color:#1d4f7a;background:var(--blue-soft);
-    border:1px solid #cfe0ef;border-radius:9px;padding:9px 12px;text-align:left;font-weight:600;}
-  .gr-why{margin-top:8px;font-size:.88rem;line-height:1.75;color:#4a4438;background:var(--gold-soft);
-    border:1px solid var(--gold);border-radius:9px;padding:10px 13px;text-align:left;}
-  .gr-why b{color:#5a4600;}
-  footer{text-align:center;color:var(--muted);font-size:.75rem;margin-top:26px;}
-.gchips{display:grid;grid-template-columns:repeat(auto-fill,minmax(54px,1fr));gap:6px;margin:10px 0}
-.gchip{border:1.5px solid var(--line);background:#fff;border-radius:10px;padding:6px 2px;cursor:pointer;font:inherit;display:flex;flex-direction:column;align-items:center;line-height:1.2}
-.gchip b{font-size:15px}.gchip span{font-size:10.5px;color:var(--muted);font-family:'SF Mono',monospace}
-.gchip.done{background:#e3f4ec;border-color:#bfe3cf}.gchip.cur{border-color:var(--accent);box-shadow:0 0 0 2px rgba(224,83,61,.18)}
-.qz-grp{display:inline-block;background:#fbe8e3;color:#b23a26;border-radius:99px;padding:1px 8px;margin-right:4px;font-weight:700}
-.qz-letters{display:flex;flex-wrap:wrap;justify-content:center;gap:4px;margin:12px 0 6px}
-.ql{display:inline-flex;align-items:center;justify-content:center;min-width:24px;height:32px;border-bottom:2px solid var(--ink);font-family:'SF Mono',ui-monospace,monospace;font-size:18px;font-weight:700}
-.ql-blank{border-bottom-color:var(--muted)}
-input.ql-in{width:28px;min-width:28px;padding:0;border:0;border-bottom:2px solid var(--muted);border-radius:0;background:transparent;text-align:center;color:var(--accent);outline:none;text-transform:lowercase}
-input.ql-in:focus{border-bottom-color:var(--accent);background:var(--accent-soft)}
-.ql-fix{color:var(--ink)!important}
-input.ql-in.ql-fix{color:var(--muted)!important}
-input.ql-in.ql-ok{color:var(--green)!important;border-bottom-color:var(--green)}
-input.ql-in.ql-bad{color:#fff!important;background:var(--accent);border-bottom-color:var(--accent)}
-.qz-letters.shake{animation:qlshake .3s}
-@keyframes qlshake{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
-.ql-gap{display:inline-block;width:14px}
-.pchips{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
-.pchip{font-size:13px;border:1.5px solid var(--line);background:#fff;border-radius:99px;padding:3px 10px}
-.pchip em{font-style:normal;font-size:10px;font-weight:700;color:var(--muted);margin-left:5px}
-.pchip i{font-style:normal;font-size:10px;font-weight:700;color:var(--accent);margin-left:5px;text-transform:uppercase}
-.pchip.done{background:#e3f4ec;border-color:#bfe3cf;text-decoration:line-through;color:var(--muted)}
-.desel{flex:1;min-width:0;padding:9px 10px;border:1.5px solid var(--line);border-radius:10px;font:inherit;font-size:14px;background:#fff}
-.wsrc{font-family:'SF Mono',ui-monospace,monospace;font-size:10.5px;color:var(--muted);margin-left:6px}
-/* đề Grammar & Vocabulary */
-.tq{border-top:1px solid var(--line);padding:16px 0 6px}
-.tq-n{font-family:"SF Mono",ui-monospace,monospace;font-size:11px;font-weight:700;color:var(--muted);margin-bottom:6px}
-.tq-s{font-size:1rem;line-height:1.6;margin-bottom:4px}
-.tq .qz-opts{margin-top:10px;gap:6px}
-.tq .qz-opt{padding:10px 14px;display:flex;gap:12px;align-items:center}
-.tq .qz-opt .L{font-family:"SF Mono",ui-monospace,monospace;font-weight:700;color:var(--muted);width:14px}
-.tq .qz-opt.pick{border-color:var(--ink);background:#eceaf6}
-.tq .qz-fb{text-align:left}
-.tm-row{display:grid;grid-template-columns:minmax(0,1fr) 170px;gap:10px;align-items:center;padding:6px 0;border-bottom:1px dashed var(--line)}
-.tm-row:last-child{border-bottom:0}
-.tm-l{font-size:.95rem;line-height:1.5}
-.tm-row select{width:100%;padding:8px 9px;border:1.5px solid var(--line);border-radius:9px;font:inherit;font-size:.92rem;background:#fff;color:var(--ink)}
-.tm-row select.ok{border-color:var(--green);background:var(--green-soft)}
-.tm-row select.no{border-color:var(--accent);background:var(--accent-soft)}
-.tm-fix{grid-column:1/-1;font-size:.86rem;line-height:1.55;color:#4a4438;padding:0 0 4px}
-.tm-fix b{color:var(--green)}
-.tscore{display:flex;gap:10px;flex-wrap:wrap;margin:10px 0 4px}
-.tscore div{flex:1;min-width:110px;border:1.5px solid var(--line);border-radius:11px;padding:10px 12px;text-align:center}
-.tscore b{display:block;font-size:1.5rem}
-.tscore span{font-family:"SF Mono",ui-monospace,monospace;font-size:10.5px;color:var(--muted)}
-.tbar{position:sticky;bottom:0;background:var(--paper);padding:12px 0;border-top:1px solid var(--line);margin-top:12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
-.home{font-family:"SF Mono",monospace;font-size:.72rem;color:var(--muted);text-decoration:none}
-@media (max-width:520px){.tm-row{grid-template-columns:1fr}}
-.rtab{width:100%;border-collapse:collapse;font-size:.86rem;margin-top:10px}
-.rtab th,.rtab td{padding:6px 6px;border-bottom:1px solid var(--line);text-align:left}
-.rtab th{font-family:"SF Mono",ui-monospace,monospace;font-size:10.5px;color:var(--muted);font-weight:700}
-.rtab .ravg td{background:var(--paper);font-weight:700}
-.rext{font-family:"SF Mono",ui-monospace,monospace;font-size:10px;color:var(--muted)}
-.rrep{margin:6px 0 0;padding-left:18px;font-size:.9rem;line-height:1.7}
-.gnotes{margin-top:10px;font-size:.92rem}.gnotes summary{cursor:pointer;font-weight:600}.gnotes ul{margin:8px 0 0;padding-left:20px}.gnotes li{margin:4px 0;line-height:1.5}
-</style>
+<title>Aptis Grammar &amp; Vocab – 10 đề</title>
+<link rel="stylesheet" href="css/app.css">
 </head>
-<body>
-<div class="wrap">
-  <a class="home" href="index.html">‹ Trang chủ</a>
-  <header class="top">
-    <p class="eyebrow">Aptis General</p>
-    <h1>Đề Grammar &amp; Vocabulary</h1>
-    <p class="sub">Làm đề như thi thật · 30 câu / 50 điểm · có đáp án, dịch và giải thích tiếng Việt</p>
-  </header>
+<body class="bg-base-200 text-base-content">
 
-  <div class="savebar" id="savebar">Đang kiểm tra chế độ lưu…</div>
+<!-- Khung trang giống index.html. Nội dung do js/view-gv.js vẽ.
+     Dữ liệu đề: GVTESTS ngay bên dưới (plan.html và js/aptis-store.js đọc phần ext ở đây) · Logic: js/gv-engine.js · Lưu/đồng bộ: js/aptis-store.js -->
+<div class="drawer lg:drawer-open">
+  <input id="navToggle" type="checkbox" class="drawer-toggle" aria-label="Menu">
 
-  <div class="card" id="gvtest"></div>
+  <div class="drawer-content flex min-h-screen flex-col">
+    <header class="navbar sticky top-0 z-30 min-h-14 gap-1 border-b border-base-300 bg-base-100/90 px-3 backdrop-blur lg:hidden">
+      <label for="navToggle" class="btn btn-ghost btn-square btn-sm" aria-label="Mở menu">
+        <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16"/><path d="M4 12h16"/><path d="M4 18h16"/></svg>
+      </label>
+      <a href="index.html" class="flex flex-1 items-center gap-2">
+        <span class="grid size-7 place-items-center rounded-lg bg-primary text-xs font-bold text-primary-content">A</span>
+        <span class="font-semibold">Aptis · Grammar &amp; Vocab</span>
+      </a>
+      <nav id="navRight" class="flex items-center gap-1" aria-label="Tài khoản"></nav>
+    </header>
 
-  <footer>Tiến độ lưu chung ở <b>aptis_progress.json</b> · mục <b>gvtest</b></footer>
+    <div id="notice"></div>
+
+    <main id="gvApp" class="mx-auto w-full max-w-6xl px-4 pb-16 pt-6 sm:px-6 lg:px-8 lg:pt-8"></main>
+  </div>
+
+  <div class="drawer-side z-40">
+    <label for="navToggle" class="drawer-overlay" aria-label="Đóng menu"></label>
+    <aside class="flex min-h-full w-72 flex-col border-r border-base-300 bg-base-100">
+      <a href="index.html" class="flex items-center gap-3 px-5 pb-3 pt-5">
+        <span class="grid size-10 place-items-center rounded-xl bg-primary text-base font-bold text-primary-content shadow-sm">A</span>
+        <span class="leading-tight">
+          <span class="block font-semibold">Ôn thi <span class="text-primary">Aptis</span></span>
+          <span class="block text-xs text-base-content/55">General · tự học</span>
+        </span>
+      </a>
+      <nav id="sideNav" class="flex-1 overflow-y-auto" aria-label="Điều hướng"></nav>
+      <div id="sideFoot" class="border-t border-base-300 p-3"></div>
+    </aside>
+  </div>
 </div>
 
 <script>
-/* ===== Đồng bộ đám mây — mã đồng bộ = ID blob (jsonblob). Dùng chung mọi app. ===== */
-window.ACLOUD=window.ACLOUD||(function(){
-  var API='/progress',CK='aptis_sync_code',t=null;
-  function code(){try{return localStorage.getItem(CK)||'';}catch(e){return'';}}
-  function setCode(c){try{localStorage.setItem(CK,c||'');}catch(e){}}
-  function clear(){try{localStorage.removeItem(CK);}catch(e){}}
-  function on(){return !!code();}
-  function isMap(x){return x&&typeof x==='object'&&!Array.isArray(x);}
-  function score(r){if(!isMap(r))return 0;return (r.attempts||0)*1000+(r.seen||0)*10+(r.correct||0)+((r.history&&r.history.length)||0);}
-  function mm(a,b){a=isMap(a)?a:{};b=isMap(b)?b:{};var o={},ks={};Object.keys(a).concat(Object.keys(b)).forEach(function(k){ks[k]=1;});
-    Object.keys(ks).forEach(function(k){var av=a[k],bv=b[k];
-      if(av===undefined){o[k]=bv;return;}if(bv===undefined){o[k]=av;return;}
-      if(isMap(av)&&isMap(bv)&&!('seen'in av)&&!('attempts'in av)&&!('correct'in av)){o[k]=mm(av,bv);}
-      else{o[k]=score(bv)>=score(av)?bv:av;}});return o;}
-  function merge(a,b){a=isMap(a)?a:{};b=isMap(b)?b:{};var o={},ks={};Object.keys(a).concat(Object.keys(b)).forEach(function(k){ks[k]=1;});
-    Object.keys(ks).forEach(function(k){if(k==='updated'){o.updated=((a.updated||'')>(b.updated||''))?a.updated:b.updated;return;}
-      var av=a[k],bv=b[k];if(isMap(av)||isMap(bv)){o[k]=mm(av,bv);}else{o[k]=(bv!==undefined?bv:av);}});return o;}
-  function u(){return API+'?code='+encodeURIComponent(code());}
-  function pull(){if(!code())return Promise.resolve(null);
-    return fetch(u(),{cache:'no-store'}).then(function(r){return r.ok?r.json():null;}).catch(function(){return null;});}
-  function pushNow(data){if(!code())return Promise.resolve(false);
-    return fetch(u(),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)}).then(function(r){return r.ok;}).catch(function(){return false;});}
-  function push(data){if(!code())return;clearTimeout(t);t=setTimeout(function(){pushNow(data);},1200);}
-  function syncOnLoad(local){if(!code())return Promise.resolve(local);
-    return pull().then(function(remote){return remote===null?local:merge(local||{},remote||{});});}
-  return {code:code,setCode:setCode,clear:clear,on:on,merge:merge,pull:pull,push:push,pushNow:pushNow,syncOnLoad:syncOnLoad,API:API};
-})();
-const SERVED = /^https?:$/.test(location.protocol);
-let PROG = {};
-function lsGet(){ try{ return JSON.parse(localStorage.getItem('aptis_progress')||'{}'); }catch(e){ return {}; } }
-async function progLoad(){
-  let d={};
-  if(SERVED){ try{ const r=await fetch('/api/progress',{cache:'no-store'}); d=await r.json(); }catch(e){ d=lsGet(); } }
-  else d=lsGet();
-  d=d||{};
-  if(ACLOUD.on()){try{const m=await ACLOUD.syncOnLoad(d);if(m){d=m;
-    try{localStorage.setItem('aptis_progress',JSON.stringify(d));}catch(e){}
-    if(SERVED){try{await fetch('/api/progress',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(d)});}catch(e){}}
-    ACLOUD.push(d);}}catch(e){}}
-  PROG=d||{}; if(!PROG.vocab)PROG.vocab={};
-}
-let saveT=null;
-function progSave(){
-  PROG.updated=new Date().toISOString();
-  try{ localStorage.setItem('aptis_progress',JSON.stringify(PROG)); }catch(e){}
-  if(SERVED){ clearTimeout(saveT); saveT=setTimeout(()=>{
-    fetch('/api/progress',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(PROG)}).catch(()=>{});
-  },250); }
-  ACLOUD.push(PROG);
-}
-function setSaveBar(){
-  const el=document.getElementById('savebar');
-  if(SERVED){ el.className='savebar'; el.innerHTML='✅ Đang chạy qua server — điểm làm đề <b>lưu tự động</b>'; }
-  else { el.className='savebar local'; el.innerHTML='⚠️ Mở trực tiếp (file://) — lưu tạm trong trình duyệt. Mở bằng <b>start.bat</b> để lưu tự động.'; }
-}
-
-const $ = id => document.getElementById(id);
-const esc = s => String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
-function todayStr(){ const d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
-
 /* ============ dữ liệu đề: 25 ngữ pháp + 5 nhóm từ vựng (giống bài thi thật) ============ */
 const GVTESTS=[{id:'t1',name:'Đề 1 — Aptis General practice',ext:{d:'2026-11-17',g:20,v:15,wrong:['g2','g11','g15','g17','g23','v0_2','v0_3','v2_0','v2_1','v2_2','v3_2','v3_4','v4_1','v4_2','v4_4']},
 gram:[
@@ -794,134 +588,13 @@ voc:[
  items:[{l:"Thermal",a:"energy",vi:"thermal energy = nhiệt năng"},{l:"Solo",a:"artist",vi:"solo artist = nghệ sĩ đơn ca"},{l:"Glossy",a:"magazine",vi:"glossy magazine = tạp chí giấy bóng"},{l:"Humble",a:"beginnings",vi:"humble beginnings = khởi đầu khiêm tốn"},{l:"Furious",a:"row",vi:"furious row = trận cãi nhau dữ dội"}]}
 
 ]}];
-
-/* ============ bộ chạy đề ============ */
-let tv={on:false,ti:0,only:null,done:false};
-function tRec(id){ return ((PROG.gvtest||{})[id])||null; }
-/* ---- ghi thành tích làm ở web khác (t.ext) vào tiến độ — chỉ ghi 1 lần mỗi đề ---- */
-function seedExt(){
-  let ch=false; if(!PROG.gvtest)PROG.gvtest={};
-  GVTESTS.forEach(t=>{ if(!t.ext)return;
-    const e=t.ext, tot=e.g+e.v, r=PROG.gvtest[t.id]||{attempts:0,best:0,last:0,history:[]};
-    if(r.ext)return;
-    r.ext=true; r.attempts=(r.attempts||0)+1; r.best=Math.max(r.best||0,tot);
-    r.history=[{d:e.d,g:e.g,v:e.v,ext:true}].concat(r.history||[]);
-    if(r.attempts===1){ r.last=tot; r.lastScore=Math.round(tot/50*100); r.lastDate=e.d+'T12:00:00.000Z'; r.wrong=e.wrong.slice(); }
-    PROG.gvtest[t.id]=r; ch=true; });
-  if(ch)progSave();
-}
-/* ---- bảng kết quả tổng hợp ---- */
-function resultsHTML(){
-  const rows=[]; GVTESTS.forEach(t=>{ const r=tRec(t.id); ((r&&r.history)||[]).forEach((x,k)=>rows.push({t:t,k:k,d:x.d,g:x.g,v:x.v,ext:x.ext})); });
-  if(!rows.length) return '<div class="dash-h">📊 Kết quả</div><div class="dash-s">Chưa có lần làm nào.</div>';
-  rows.sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:0);
-  const n=rows.length, avg=f=>Math.round(rows.reduce((s,x)=>s+f(x),0)/n*10)/10;
-  const aT=avg(x=>x.g+x.v), aG=avg(x=>x.g), aV=avg(x=>x.v), best=Math.max(...rows.map(x=>x.g+x.v));
-  const first=rows[0], lastR=rows[n-1], delta=(lastR.g+lastR.v)-(first.g+first.v);
-  const fmtD=d=>d.slice(8,10)+'/'+d.slice(5,7);
-  let tb='<table class="rtab"><tr><th>Đề</th><th>Ngày</th><th>Grammar</th><th>Vocab</th><th>Tổng</th></tr>'
-    +rows.map(x=>'<tr><td>'+esc(x.t.name.split(' — ')[0])+(x.ext?' <span class="rext">web khác</span>':'')+'</td><td>'+fmtD(x.d)+'</td><td>'+x.g+'/25</td><td>'+x.v+'/25</td><td><b>'+(x.g+x.v)+'/50</b> · '+Math.round((x.g+x.v)*2)+'%</td></tr>').join('')
-    +'<tr class="ravg"><td colspan="2">Trung bình '+n+' lần</td><td>'+aG+'</td><td>'+aV+'</td><td><b>'+aT+'/50</b> · '+Math.round(aT*2)+'%</td></tr></table>';
-  // lỗi lặp lại: cùng một câu (theo nội dung) sai ở ≥2 đề / lần
-  const cnt={}, seen={}, nk=s=>String(s).toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
-  GVTESTS.forEach(t=>{ const r=tRec(t.id); if(!r)return;
-    t.gram.forEach((q,i)=>{ const key='G|'+nk(q.s); seen[key]=(seen[key]||0)+1; if((r.wrong||[]).includes('g'+i)){ cnt[key]=(cnt[key]||{n:0,a:q.a,s:q.s}); cnt[key].n++; } });
-    t.voc.forEach((v,vi)=>v.items.forEach((it,k)=>{ const key='V|'+nk(it.l)+'|'+nk(it.a); seen[key]=(seen[key]||0)+1; if((r.wrong||[]).includes('v'+vi+'_'+k)){ cnt[key]=(cnt[key]||{n:0,a:it.a,s:it.l}); cnt[key].n++; } }));
-  });
-  const rep=Object.keys(cnt).filter(k=>cnt[k].n>=2).map(k=>'<li>'+esc(cnt[k].s).replace('___','<b>…</b>')+' → <b>'+esc(cnt[k].a)+'</b> <span class="rext">sai '+cnt[k].n+'/'+seen[k]+' lần gặp</span></li>');
-  const weak=aG<aV?'Grammar':aV<aG?'Vocabulary':'';
-  return '<div class="dash-h">📊 Kết quả ('+n+' lần làm)</div>'
-    +'<div class="tscore"><div><b>'+aT+'</b><span>TB /50 · '+Math.round(aT*2)+'%</span></div><div><b>'+best+'</b><span>cao nhất /50</span></div>'
-    +'<div><b>'+(delta>=0?'▲ +':'▼ ')+delta+'</b><span>lần cuối so với lần đầu</span></div></div>'
-    +tb
-    +'<div class="dash-s" style="margin-top:8px">TB grammar <b>'+aG+'/25</b> · vocab <b>'+aV+'/25</b>'+(weak?' → phần yếu hơn: <b>'+weak+'</b>':'')+'. '
-    +'Phần Grammar &amp; Vocabulary không quy ra CEFR riêng; mục tiêu tham khảo nên đạt ≥ 40/50 (80%).</div>'
-    +(rep.length?'<div class="dash-h" style="font-size:.95rem;margin-top:12px">🔁 Câu sai lặp lại (gặp lại vẫn sai)</div><ul class="rrep">'+rep.join('')+'</ul>':'');
-}
-function renderTests(){
-  tv.on=false;
-  $('gvtest').innerHTML='<div class="dash-s">Giống bài thi thật: <b>25 câu ngữ pháp</b> (1 điểm/câu) + <b>5 nhóm từ vựng</b> × 5 từ (1 điểm/từ) = <b>50 điểm</b>. Làm hết rồi bấm <b>Nộp bài</b> — mỗi câu hiện đáp án, <b>nghĩa tiếng Việt</b> và <b>giải thích</b>.</div>'
-    +resultsHTML()
-    +'<div class="dash-h" style="margin-top:20px">📝 Danh sách đề</div>'
-    +GVTESTS.map((t,i)=>{ const r=tRec(t.id), wrong=r&&r.wrong?r.wrong.length:0;
-      return '<div class="gr-block" style="margin-top:14px"><div class="gr-h">'+esc(t.name)+'</div>'
-        +'<div class="gr-count">'+(r?'đã làm '+r.attempts+' lần · cao nhất '+r.best+'/50 · gần nhất '+r.last+'/50':'chưa làm trên app')
-        +(t.ext?' · lần đầu (web khác): '+(t.ext.g+t.ext.v)+'/50':'')+'</div>'
-        +(t.notes?'<details class="gnotes"><summary>📌 Ghi nhớ ('+t.notes.length+')</summary><ul>'+t.notes.map(x=>'<li>'+x+'</li>').join('')+'</ul></details>':'')
-        +'<div class="btnrow" style="margin-top:10px"><button class="btn primary" data-ts="'+i+'">▶ Làm cả đề</button>'
-        +(wrong?'<button class="btn" data-tw="'+i+'">⚠️ Làm lại '+wrong+' câu sai</button>':'')+'</div></div>'; }).join('');
-  document.querySelectorAll('[data-ts]').forEach(b=>b.onclick=()=>startTest(+b.dataset.ts,null));
-  document.querySelectorAll('[data-tw]').forEach(b=>b.onclick=()=>{ const t=GVTESTS[+b.dataset.tw]; startTest(+b.dataset.tw,new Set(tRec(t.id).wrong)); });
-}
-function startTest(ti,only){
-  tv={on:true,ti:ti,only:only,done:false};
-  const t=GVTESTS[ti], keep=k=>!only||only.has(k);
-  let h='<div class="qz-top"><span class="qz-mode">'+esc(t.name)+(only?' · câu sai':'')+'</span>'
-    +'<span class="qz-prog"><button class="fchip" id="tExit">Thoát</button></span></div><div id="tScore"></div>';
-  t.gram.forEach((q,i)=>{ if(!keep('g'+i))return;
-    h+='<div class="tq" data-k="g'+i+'"><div class="tq-n">Question '+(i+1)+' of 30 · Grammar</div>'
-      +'<div class="tq-s">'+esc(q.s).replace('___','<b>…</b>')+'</div><div class="qz-opts">'
-      +q.o.map((o,j)=>'<button class="qz-opt" data-o="'+esc(o)+'"><span class="L">'+'ABC'[j]+'</span>'+esc(o)+'</button>').join('')
-      +'</div><div class="tfb"></div></div>'; });
-  t.voc.forEach((v,vi)=>{ const its=v.items.map((it,k)=>({it,k})).filter(x=>keep('v'+vi+'_'+x.k)); if(!its.length)return;
-    h+='<div class="tq"><div class="tq-n">Question '+(26+vi)+' of 30 · Vocabulary — '+esc(v.vi)+'</div>'
-      +'<div class="tq-s" style="font-weight:700;font-size:.92rem">'+esc(v.h)+'</div>'
-      +its.map(x=>'<div class="tm-row" data-k="v'+vi+'_'+x.k+'"><div class="tm-l">'+esc(x.it.l).replace('___','<b>…</b>')+'</div>'
-        +'<select><option value=""></option>'+v.opts.map(o=>'<option>'+esc(o)+'</option>').join('')+'</select></div>').join('')
-      +'</div>'; });
-  h+='<div class="tbar"><button class="btn primary" id="tSubmit">Nộp bài</button><span class="gr-count" id="tLeft"></span></div>';
-  $('gvtest').innerHTML=h;
-  $('tExit').onclick=renderTests;
-  const box=$('gvtest');
-  box.querySelectorAll('.tq[data-k] .qz-opt').forEach(b=>b.onclick=()=>{ if(tv.done)return;
-    b.parentNode.querySelectorAll('.qz-opt').forEach(x=>x.classList.remove('pick')); b.classList.add('pick'); tLeft(); });
-  box.querySelectorAll('select').forEach(s=>s.onchange=tLeft);
-  $('tSubmit').onclick=submitTest; tLeft();
-  window.scrollTo({top:0,behavior:'smooth'});
-}
-function tLeft(){
-  const box=$('gvtest'); let n=0;
-  box.querySelectorAll('.tq[data-k]').forEach(q=>{ if(!q.querySelector('.pick'))n++; });
-  box.querySelectorAll('.tm-row select').forEach(s=>{ if(!s.value)n++; });
-  const el=$('tLeft'); if(el) el.textContent=n?'còn '+n+' chỗ chưa chọn':'đã chọn hết ✓';
-}
-function submitTest(){
-  if(tv.done)return;
-  const box=$('gvtest'), t=GVTESTS[tv.ti]; let g=0,gn=0,v=0,vn=0; const wrong=[];
-  box.querySelectorAll('.tq[data-k]').forEach(el=>{ const i=+el.dataset.k.slice(1), q=t.gram[i], p=el.querySelector('.pick'), ok=!!p&&p.dataset.o===q.a;
-    gn++; if(ok)g++; else wrong.push('g'+i);
-    el.querySelectorAll('.qz-opt').forEach(b=>{ b.disabled=true; if(b.dataset.o===q.a)b.classList.add('correct'); else if(b===p)b.classList.add('wrong'); });
-    el.querySelector('.tfb').innerHTML=(ok?'<div class="qz-fb ok">✓ Đúng</div>':'<div class="qz-fb no">✗ '+(p?'Bạn chọn <b>'+esc(p.dataset.o)+'</b> — ':'Bỏ trống — ')+'đáp án: <span class="ans">'+esc(q.a)+'</span></div>')
-      +'<div class="gr-vi">🇻🇳 '+esc(q.vi)+'</div><div class="gr-why">💡 '+q.why+'</div>'; });
-  box.querySelectorAll('.tm-row').forEach(el=>{ const m=el.dataset.k.match(/^v(\d+)_(\d+)$/), it=t.voc[+m[1]].items[+m[2]], s=el.querySelector('select'), ok=s.value===it.a;
-    vn++; if(ok)v++; else wrong.push(el.dataset.k);
-    s.disabled=true; s.classList.add(ok?'ok':'no');
-    el.insertAdjacentHTML('beforeend','<div class="tm-fix">'+(ok?'✓ ':'✗ '+(s.value?'bạn chọn <s>'+esc(s.value)+'</s> → ':'bỏ trống → '))
-      +'<b>'+esc(it.a)+'</b> — '+esc(it.vi)+'</div>'); });
-  tv.done=true;
-  const tot=g+v, max=gn+vn;
-  if(!tv.only){                                   // chỉ tính điểm khi làm cả đề
-    if(!PROG.gvtest)PROG.gvtest={};
-    const r=PROG.gvtest[t.id]||{attempts:0,best:0,last:0,history:[]};
-    r.attempts++; r.last=tot; r.best=Math.max(r.best||0,tot); r.wrong=wrong;
-    r.lastScore=Math.round(tot/max*100); r.lastDate=new Date().toISOString();
-    r.history=(r.history||[]).concat([{d:todayStr(),g:g,v:v}]); PROG.gvtest[t.id]=r; progSave();
-  } else if(PROG.gvtest&&PROG.gvtest[t.id]){       // làm lại câu sai: câu nào đúng thì gỡ khỏi danh sách sai
-    const r=PROG.gvtest[t.id]; r.wrong=(r.wrong||[]).filter(k=>wrong.includes(k)); progSave();
-  }
-  $('tScore').innerHTML='<div class="tscore"><div><b>'+tot+'/'+max+'</b><span>tổng · '+Math.round(tot/max*100)+'%</span></div>'
-    +'<div><b>'+g+'/'+gn+'</b><span>grammar</span></div><div><b>'+v+'/'+vn+'</b><span>vocabulary</span></div></div>'
-    +'<div class="dash-s">Đáp án, nghĩa tiếng Việt và giải thích nằm ngay dưới từng câu. Câu sai được lưu lại để bấm <b>⚠️ Làm lại câu sai</b>.</div>';
-  $('tSubmit').outerHTML='<button class="btn primary" id="tAgain">Làm lại</button><button class="btn" id="tBack">‹ Về danh sách đề</button>';
-  $('tAgain').onclick=()=>startTest(tv.ti,tv.only); $('tBack').onclick=renderTests; $('tLeft').textContent='';
-  window.scrollTo({top:0,behavior:'smooth'});
-}
-
-setSaveBar(); renderTests();
-// ?de=N (từ lộ trình ôn) → mở thẳng Đề N
-const DE_Q=+(new URLSearchParams(location.search).get('de')||0);
-if(DE_Q>=1&&DE_Q<=GVTESTS.length) startTest(DE_Q-1);
-progLoad().then(()=>{ seedExt(); if(!tv.on) renderTests(); });
 </script>
+<script src="js/aptis-score.js"></script>
+<script src="js/aptis-store.js"></script>
+<script src="js/ui-kit.js"></script>
+<script src="js/ui-shell.js"></script>
+<script src="js/ui-run.js"></script>
+<script src="js/gv-engine.js"></script>
+<script src="js/view-gv.js"></script>
 </body>
 </html>
