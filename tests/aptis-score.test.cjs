@@ -45,8 +45,11 @@ function oldSummary(PROG, sk) {
 function assertParity(PROG, label) {
   OLD_SKILLS.forEach((sk) => {
     const o = oldSummary(PROG, sk), n = S.summarize(PROG, def(sk.key));
-    assert.equal(n.done, o.done, `${label} ${sk.key} done`);
-    assert.equal(n.total, o.total, `${label} ${sk.key} total`);
+    // Reading / Listening: từ 09/12/2026 chỉ đếm đề đang có (danh sách sets) và tổng đúng số đề — xem test riêng bên dưới
+    if (!def(sk.key).sets) {
+      assert.equal(n.done, o.done, `${label} ${sk.key} done`);
+      assert.equal(n.total, o.total, `${label} ${sk.key} total`);
+    }
     assert.equal(n.last, o.last, `${label} ${sk.key} last`);
     if (sk.key === 'gvtest') {
       assert.equal(n.avg50, o.avg50, `${label} gv avg50`);
@@ -87,6 +90,16 @@ const SYNTH = {
 test('số đề đã làm khớp trang cũ — dữ liệu thật aptis_progress.json', () => assertParity(REAL, 'real'));
 test('số đề đã làm khớp trang cũ — dữ liệu giả (đề attempts:0, gv, vocab)', () => assertParity(SYNTH, 'synth'));
 test('số đề đã làm khớp trang cũ — rỗng', () => assertParity({}, 'empty'));
+
+test('Reading 15 đề, Listening 18 đề; chỉ đếm đề đang có (bỏ đề cũ đã xoá)', () => {
+  assert.equal(def('reading').total, 15); assert.equal(def('reading').sets.length, 15);
+  assert.equal(def('listening').total, 18); assert.equal(def('listening').sets.length, 18);
+  const PROG = { reading: { de1: { attempts: 2, lastScore: 80 }, de16: { attempts: 1, lastScore: 90 }, de7: { attempts: 0 } } };
+  assert.equal(S.summarize(PROG, def('reading')).done, 1);          // de1 là đề cũ đã bỏ, de7 chưa làm
+  const real = S.summarize(REAL, def('reading'));
+  const want = def('reading').sets.filter((k) => REAL.reading[k] && REAL.reading[k].attempts > 0).length;
+  assert.equal(real.done, want);
+});
 
 /* ---- Thang Aptis 0–50 + CEFR ---- */
 test('thang Aptis khớp plan.html trên dữ liệu thật (4 kỹ năng)', () => {

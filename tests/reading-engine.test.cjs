@@ -15,6 +15,7 @@ function loadNew() {
   const ctx = {};
   vm.createContext(ctx);
   vm.runInContext(fs.readFileSync(path.join(ROOT, 'data/reading-tests.js'), 'utf8'), ctx);
+  vm.runInContext(fs.readFileSync(path.join(ROOT, 'js/attempt-core.js'), 'utf8'), ctx);
   vm.runInContext(fs.readFileSync(path.join(ROOT, 'js/reading-engine.js'), 'utf8'), ctx);
   return ctx;
 }

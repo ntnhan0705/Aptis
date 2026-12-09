@@ -1,23 +1,19 @@
 /* Reading — lớp logic thuần (không DOM, không localStorage, không fetch).
    Dựng màn, chấm điểm, ghi bản ghi lượt làm, áp READING_RESET / READING_EXT, đồng hồ thi.
    Cách tính giữ ĐÚNG như trang Reading cũ (commit 96b0bb6) — có test đối chiếu trong tests/reading-engine.test.cjs.
+   Phần dùng chung (ghi lượt làm, điểm web khác, đồng hồ, chấm cả bài) nằm ở js/attempt-core.js.
    Gắn vào globalThis.ReadingEngine để chạy được cả trong trình duyệt lẫn Node (vm). */
 (function (root) {
   'use strict';
+  var C = root.AptisAttempt;
 
   var PORDER = ['P1', 'P2', 'P3', 'PM', 'PH'];
   var PARTLABEL = { P1: 'Part 1 · Điền từ', P2: 'Part 2 · Sắp xếp (a)', P3: 'Part 2 · Sắp xếp (b)', PM: 'Part 3 · Ghép người', PH: 'Part 4 · Chọn tiêu đề' };
   var PART_SHORT = { P1: 'Part 1', P2: 'Part 2a', P3: 'Part 2b', PM: 'Part 3', PH: 'Part 4' };
   // Thời gian thi (Reading ~35′): P1 8′, P2 7′, P3 7′, PM 7′, PH 6′
   var PART_BUDGET = { P1: 8 * 60, P2: 7 * 60, P3: 7 * 60, PM: 7 * 60, PH: 6 * 60 };
-  var TOTAL_BUDGET = PORDER.reduce(function (a, k) { return a + PART_BUDGET[k]; }, 0);
-  var HISTORY_MAX = 50;
-  var SESSION_MAX_SEC = 3 * 3600;          // treo tab quá 3 giờ thì không ghi thời gian làm
-
-  function shuffle(a, rand) {
-    for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(rand() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; }
-    return a;
-  }
+  var TOTAL_BUDGET = C.totalBudget(PART_BUDGET);
+  var shuffle = C.shuffle;
 
   /* ---------- Dựng màn ---------- */
   function orderScreen(part, ti, P, rand) {
@@ -103,41 +99,12 @@
   function screenAllCorrect(items, responses, i) {
     return items[i].subs.every(function (_, s) { return isCorrect(items, responses, i, s); });
   }
-  function unanswered(items, responses) {
-    var n = 0;
-    items.forEach(function (it, i) { it.subs.forEach(function (_, s) { if (!filled(respOf(responses, i, s))) n++; }); });
-    return n;
-  }
-
+  function unanswered(items, responses) { return C.unanswered(items, responses); }
   /* Chấm cả bài: số câu đúng, %, theo Part ([đúng, tổng]), perQ (khoá P1_n đánh số liên tục trong Part, true = sai) */
-  function grade(items, responses) {
-    var correct = 0, total = 0, parts = {}, perQ = {}, cnt = {};
-    PORDER.forEach(function (p) { parts[p] = [0, 0]; });
-    items.forEach(function (it, i) {
-      it.subs.forEach(function (_, s) {
-        var ok = isCorrect(items, responses, i, s);
-        parts[it.part][1]++; total++;
-        if (ok) { correct++; parts[it.part][0]++; }
-        var n = (cnt[it.part] = (cnt[it.part] || 0) + 1);
-        perQ[it.part + '_' + n] = !ok;
-      });
-    });
-    return { correct: correct, total: total, pct: Math.round(correct / total * 100), parts: parts, perQ: perQ };
-  }
+  function grade(items, responses) { return C.grade(items, responses, isCorrect, PORDER); }
 
   /* ---------- Ghi tiến độ (S = PROG.reading) ---------- */
-  // timing (tuỳ chọn): {sec, parts:{P1:[giây dùng, giây cho phép, đúng, tổng]}} hoặc {sec, parts:null}
-  function recordAttempt(S, key, score, perQ, timing, nowIso) {
-    var r = S[key] || { attempts: 0, bestScore: 0, lastScore: 0, history: [], perQ: {} };
-    r.attempts++; r.lastScore = score; r.bestScore = Math.max(r.bestScore || 0, score); r.lastDate = nowIso;
-    var h = { date: nowIso, score: score };
-    if (timing) { h.sec = timing.sec; if (timing.parts) { h.timed = true; h.parts = timing.parts; } }
-    r.history.push(h);
-    if (r.history.length > HISTORY_MAX) r.history = r.history.slice(-HISTORY_MAX);
-    if (perQ) for (var k in perQ) { var q = r.perQ[k] || { seen: 0, wrong: 0 }; q.seen++; if (perQ[k]) q.wrong++; r.perQ[k] = q; }
-    S[key] = r;
-    return r;
-  }
+  var recordAttempt = C.recordAttempt;
 
   /* Đề bị thay nội dung: làm trống tiến độ cũ đúng 1 lần (theo id). Trả về true nếu có đổi. */
   function applyReset(S, list) {
@@ -151,53 +118,10 @@
     return ch;
   }
 
-  /* Điểm làm ở web khác: ghi vào tiến độ đúng 1 lần (theo mã ext). Trả về true nếu có đổi. */
-  function applyExt(S, list) {
-    var ch = false;
-    list.forEach(function (e) {
-      var k = 'de' + e.de, r = S[k] || { attempts: 0, bestScore: 0, lastScore: 0, history: [], perQ: {} };
-      r.extIds = r.extIds || [];
-      if (r.extIds.indexOf(e.ext) >= 0) return;
-      var sc = Math.round(e.ok / e.n * 100), date = e.d + 'T12:00:00.000Z';
-      r.extIds.push(e.ext); r.attempts = (r.attempts || 0) + 1; r.bestScore = Math.max(r.bestScore || 0, sc);
-      r.history = (r.history || []).concat([{ date: date, score: sc, ext: true }])
-        .sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : 0; });
-      if (!r.lastDate || r.lastDate <= date) { r.lastScore = sc; r.lastDate = date; }
-      r.perQ = r.perQ || {};
-      Object.keys(e.q).forEach(function (p) {
-        for (var i = 1; i <= e.q[p]; i++) {
-          var key = p + '_' + i, q = r.perQ[key] || { seen: 0, wrong: 0 };
-          q.seen++; if (e.wrong.indexOf(key) >= 0) q.wrong++; r.perQ[key] = q;
-        }
-      });
-      S[k] = r; ch = true;
-    });
-    return ch;
-  }
+  var applyExt = C.applyExt;     // điểm làm ở web khác — cùng cách với Listening
 
   /* ---------- Đồng hồ thi (mỗi Part một quỹ thời gian, chỉ Part đang làm chạy) ---------- */
-  function newTimers() {
-    var t = { left: {}, dead: {} };
-    PORDER.forEach(function (p) { t.left[p] = PART_BUDGET[p]; t.dead[p] = false; });
-    return t;
-  }
-  function usedSec(t) { return PORDER.reduce(function (a, k) { return a + (PART_BUDGET[k] - t.left[k]); }, 0); }
-  /* Gọi mỗi giây. died = Part vừa hết giờ; finished = hết tổng thời gian (tự nộp). */
-  function tick(t, part) {
-    var died = false;
-    if (!t.dead[part] && t.left[part] > 0) {
-      t.left[part]--;
-      if (t.left[part] <= 0) { t.left[part] = 0; t.dead[part] = true; died = true; }
-    }
-    return { died: died, finished: usedSec(t) >= TOTAL_BUDGET };
-  }
-  /* Thời gian ghi kèm lượt thi: chỉ các Part có câu (parts = kết quả grade().parts) */
-  function timingOf(t, parts) {
-    var out = { sec: usedSec(t), parts: {} };
-    PORDER.forEach(function (p) { if (parts[p] && parts[p][1]) out.parts[p] = [PART_BUDGET[p] - t.left[p], PART_BUDGET[p], parts[p][0], parts[p][1]]; });
-    return out;
-  }
-  function sessionSec(startMs, nowMs) { var s = Math.round((nowMs - startMs) / 1000); return s > 0 && s <= SESSION_MAX_SEC ? s : null; }
+  function newTimers() { return C.newTimers(PART_BUDGET); }
 
   /* ---------- Gợi ý trong lời giải ---------- */
   // Lấy các cụm nằm trong ngoặc kép của chuỗi giải thích; "…" hoặc "..." tách thành nhiều cụm.
@@ -218,7 +142,7 @@
     isCorrect: isCorrect, screenAnswered: screenAnswered, screenTouched: screenTouched, screenAllCorrect: screenAllCorrect,
     unanswered: unanswered, grade: grade,
     recordAttempt: recordAttempt, applyReset: applyReset, applyExt: applyExt,
-    newTimers: newTimers, tick: tick, usedSec: usedSec, timingOf: timingOf, sessionSec: sessionSec,
+    newTimers: newTimers, tick: C.tick, usedSec: C.usedSec, timingOf: C.timingOf, sessionSec: C.sessionSec,
     cues: cues, kwCues: kwCues
   };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

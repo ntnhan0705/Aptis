@@ -4,6 +4,11 @@
 @import "tailwindcss" source(none);
 @source "../index.html";
 @source "../aptis_reading_all.html";
+@source "../aptis_listening_all.html";
+@source "../aptis_writing_all.html";
+@source "../aptis_speaking_all.html";
+@source "../aptis_gv_test.html";
+@source "../aptis_vocab_all.html";
 @source "../js";
 
 @plugin "daisyui" {
@@ -51,4 +56,35 @@
 @layer base {
   html { -webkit-font-smoothing: antialiased; }
   body { font-feature-settings: "tnum" 1; }      /* số đều chiều rộng cho bảng điểm */
+}
+
+/* Nội dung "Dàn ý / Khung chung" soạn sẵn của Writing & Speaking (giữ nguyên HTML cũ, class ot-*) — tạo kiểu theo theme */
+@layer components {
+  .ot-card { @apply rounded-box border border-base-300 bg-base-100 p-5 sm:p-6; }
+  .ot-intro { @apply mb-4 rounded-box border border-success/20 bg-success/5 px-4 py-3 text-sm leading-relaxed text-base-content/80; }
+  .ot-intro b { @apply text-base-content; }
+  .ot-subtabs { @apply mb-4 flex flex-wrap gap-2; }
+  .ot-subtab { @apply cursor-pointer rounded-full border border-base-300 bg-base-100 px-4 py-1.5 text-sm font-medium transition hover:border-primary/50; }
+  .ot-subtab.on, .ot-subtab.active { @apply border-primary bg-primary text-primary-content; }   /* Writing dùng .on, Speaking dùng .active/.show */
+  .ot-panel { display: none; }
+  .ot-panel.on, .ot-panel.show { display: block; }
+  .ot-block { @apply mb-6; }
+  .ot-bh { @apply mb-2 text-base font-bold; }
+  .ot-memo { @apply my-2 rounded-box border border-base-300 bg-base-200/60 px-3 py-2 text-sm leading-relaxed text-base-content/80; }
+  .ot-memo .lbl { @apply mr-1 text-[11px] font-semibold uppercase tracking-wider text-base-content/55; }
+  .ot-memo b, .ot-line b, .ot-tip b { @apply rounded bg-warning/25 px-0.5 font-semibold text-base-content; }
+  .ot-line { @apply my-1.5 rounded-field border border-base-300 bg-base-100 px-3 py-2 text-[15px] leading-relaxed; }
+  .ot-line i, .ot-share i { @apply rounded bg-success/10 px-1 font-semibold not-italic text-success; }
+  .ot-use { @apply ml-1.5 text-xs text-base-content/55; }
+  .ot-share { @apply w-full border-collapse text-sm leading-normal; }
+  .ot-share th { @apply border-b border-base-300 px-1.5 py-1.5 text-left text-[11px] font-semibold uppercase tracking-wider text-base-content/55; }
+  .ot-share td { @apply border-b border-base-200 px-1.5 py-2 align-top; }
+  .ot-share td:first-child { @apply whitespace-nowrap; }
+  .ot-share td:nth-child(2) { @apply whitespace-nowrap text-xs text-primary; }
+  .ot-share.q1 td:first-child { @apply whitespace-normal; }
+  .ot-share.q1 td:nth-child(2) { @apply text-sm text-inherit; }
+  .ot-eg { @apply mt-2 rounded-box border border-success/20 bg-success/5 px-3 py-2.5 text-[15px] leading-relaxed; }
+  .ot-eg .egl { @apply mb-1 block text-[11px] font-semibold uppercase tracking-wider text-success; }
+  .ot-eg b { @apply font-bold text-base-content; }
+  .ot-tip { @apply mt-2 rounded-box border border-warning/40 bg-warning/10 px-3 py-2.5 text-sm leading-relaxed; }
 }

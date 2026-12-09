@@ -7,11 +7,14 @@
 
   /* Danh mục kỹ năng: một nguồn duy nhất cho tên, trang đích, tổng số đề. */
   var SKILLS = [
-    { key: 'reading',   name: 'Reading',   file: 'aptis_reading_all.html',   total: 21,  unit: 'đề', kind: 'sets',
+    // sets = các đề đang có (Reading theo thứ tự DE_ORDER_R của data/reading-tests.js). Đề cũ đã bỏ không tính vào "đã làm".
+    { key: 'reading',   name: 'Reading',   file: 'aptis_reading_all.html',   total: 15,  unit: 'đề', kind: 'sets',
+      sets: [16, 17, 18, 20, 21, 19, 7, 8, 9, 10, 11, 12, 13, 14, 15].map(function (n) { return 'de' + n; }),
       sub: '15 đề · điền từ, sắp xếp, nối',
       parts: { P1: 'Part 1 · Điền từ', P2: 'Part 2 · Sắp xếp (a)', P3: 'Part 2 · Sắp xếp (b)', PM: 'Part 3 · Ghép người', PH: 'Part 4 · Chọn tiêu đề' } },
-    { key: 'listening', name: 'Listening', file: 'aptis_listening_all.html', total: 16,  unit: 'đề', kind: 'sets',
-      sub: '16 đề · nghe (TTS) & chọn' },
+    { key: 'listening', name: 'Listening', file: 'aptis_listening_all.html', total: 18,  unit: 'đề', kind: 'sets',
+      sets: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18].map(function (n) { return 'de' + n; }),
+      sub: '18 đề · nghe (giọng máy) & chọn' },
     { key: 'writing',   name: 'Writing',   file: 'aptis_writing_all.html',   total: 23,  unit: 'đề', kind: 'sets',
       sub: '23 đề · gõ lại bài mẫu' },
     { key: 'speaking',  name: 'Speaking',  file: 'aptis_speaking_all.html',  total: 22,  unit: 'đề', kind: 'sets',
@@ -63,7 +66,8 @@
     var scores = ids.map(function (k) { return s[k].lastScore; }).filter(function (v) { return typeof v === 'number'; });
     var last = null;
     ids.forEach(function (k) { var d = s[k].lastDate; if (d && (!last || d > last)) last = d; });
-    return { done: Math.min(ids.length, def.total), score: scores.length ? Math.round(mean(scores)) : null, last: last };
+    var current = def.sets ? ids.filter(function (k) { return def.sets.indexOf(k) >= 0; }) : ids;   // chỉ đếm đề đang có
+    return { done: Math.min(current.length, def.total), score: scores.length ? Math.round(mean(scores)) : null, last: last };
   }
 
   function summarizeGv(prog, def) {
