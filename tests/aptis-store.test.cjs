@@ -1,0 +1,64 @@
+// Kiểm tra js/aptis-store.js với localStorage / fetch giả. Chạy: npm test
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+
+const SRC = fs.readFileSync(path.join(__dirname, '..', 'js/aptis-store.js'), 'utf8');
+
+function makeStore({ protocol = 'file:', stored = {}, code = '' } = {}) {
+  const ls = { aptis_progress: JSON.stringify(stored) };
+  if (code) ls.aptis_sync_code = code;
+  const calls = [];
+  const ctx = {
+    location: { protocol },
+    localStorage: {
+      getItem: (k) => (k in ls ? ls[k] : null),
+      setItem: (k, v) => { ls[k] = String(v); },
+      removeItem: (k) => { delete ls[k]; },
+    },
+    fetch: (url, opt) => { calls.push({ url: String(url), method: (opt && opt.method) || 'GET', body: opt && opt.body }); return Promise.reject(new Error('offline')); },
+    setTimeout: (fn) => { fn(); return 0; }, clearTimeout: () => {},
+    console,
+  };
+  vm.createContext(ctx);
+  vm.runInContext(SRC, ctx);
+  return { S: ctx.AptisStore, ls, calls };
+}
+
+test('update(): sửa tiến độ, ghi "updated", lưu máy và báo giao diện', () => {
+  const { S, ls } = makeStore({ stored: { reading: { de16: { attempts: 1 } } } });
+  let seen = null;
+  S.subscribe((st) => { seen = st; });
+  S.update((p) => { p.reading.de16.attempts = 2; p.reading.de7 = { attempts: 1 }; });
+  const saved = JSON.parse(ls.aptis_progress);
+  assert.equal(saved.reading.de16.attempts, 2);
+  assert.equal(saved.reading.de7.attempts, 1);
+  assert.match(saved.updated, /^\d{4}-\d{2}-\d{2}T/);
+  assert.equal(seen.prog.reading.de7.attempts, 1);
+});
+
+test('update(): tạo nhánh kỹ năng nếu chưa có; chạy qua server thì gửi /api/progress và đẩy mây khi có mã', () => {
+  const { S, calls } = makeStore({ protocol: 'https:', stored: {}, code: 'my-code' });
+  S.update((p) => { p.reading = p.reading || {}; p.reading.de9 = { attempts: 1 }; });
+  assert.ok(calls.some((c) => c.url === '/api/progress' && c.method === 'POST'));
+  assert.ok(calls.some((c) => c.url.indexOf('/progress?code=my-code') === 0 && c.method === 'POST'));
+});
+
+test('update(): fn trả về false thì không lưu, không báo', () => {
+  const { S, ls } = makeStore({ stored: { reading: {} } });
+  let n = 0; S.subscribe(() => { n++; });
+  S.update(() => false);
+  assert.equal(n, 0);
+  assert.equal(JSON.parse(ls.aptis_progress).updated, undefined);
+});
+
+test('init({seedGv:false}): trang kỹ năng không tải trang Grammar & Vocab', async () => {
+  const { S, calls } = makeStore({ protocol: 'https:' });
+  await S.init({ seedGv: false });
+  assert.equal(calls.some((c) => c.url.indexOf('aptis_gv_test.html') >= 0), false);
+  const t2 = makeStore({ protocol: 'https:' });
+  await t2.S.init();
+  assert.equal(t2.calls.some((c) => c.url.indexOf('aptis_gv_test.html') >= 0), true);   // trang tổng: vẫn như cũ
+});

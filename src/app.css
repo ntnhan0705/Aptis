@@ -1,0 +1,54 @@
+/* Nguồn CSS cho các trang đã chuyển sang giao diện mới.
+   Build: npm run build:css  →  css/app.css (file này mới là file trang nạp).
+   Thêm trang mới dùng giao diện này: thêm một dòng @source cho trang đó rồi build lại. */
+@import "tailwindcss" source(none);
+@source "../index.html";
+@source "../aptis_reading_all.html";
+@source "../js";
+
+@plugin "daisyui" {
+  themes: false;
+}
+
+@plugin "daisyui/theme" {
+  name: "aptis";
+  default: true;
+  color-scheme: light;
+
+  --color-base-100: #ffffff;
+  --color-base-200: #f6f3ef;
+  --color-base-300: #e9e3dc;
+  --color-base-content: #1e1a17;
+
+  --color-primary: #d4472f;
+  --color-primary-content: #ffffff;
+  --color-secondary: #1f3b5c;
+  --color-secondary-content: #ffffff;
+  --color-accent: #2f6fb0;
+  --color-accent-content: #ffffff;
+  --color-neutral: #2a2420;
+  --color-neutral-content: #f6f3ef;
+
+  --color-info: #2f6fb0;
+  --color-info-content: #ffffff;
+  --color-success: #23845b;
+  --color-success-content: #ffffff;
+  --color-warning: #c98a10;
+  --color-warning-content: #ffffff;
+  --color-error: #c23a2b;
+  --color-error-content: #ffffff;
+
+  --radius-selector: 0.5rem;
+  --radius-field: 0.625rem;
+  --radius-box: 1rem;
+  --size-selector: 0.25rem;
+  --size-field: 0.25rem;
+  --border: 1px;
+  --depth: 0;
+  --noise: 0;
+}
+
+@layer base {
+  html { -webkit-font-smoothing: antialiased; }
+  body { font-feature-settings: "tnum" 1; }      /* số đều chiều rộng cho bảng điểm */
+}
