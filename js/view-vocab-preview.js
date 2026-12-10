@@ -123,6 +123,17 @@
              'Kéo /aɪ/ ra rồi thêm /ə/ nhẹ trước /t/: "kwai-ət". Nếu nói nhanh thành một tiếng là thành quite (khá là).'],
       ladder: [['quiet', '/ˈkwaɪət/'], ['quiet evenings', '/ˈkwaɪət ˈiːvnɪŋz/'], ['and quiet evenings.', '/ən ˈkwaɪət ˈiːvnɪŋz/']] }
   };
+  /* Khung thật: data/frame-drills.js (B2 + C1). Trạng thái luyện (st) chưa có logic → 0. */
+  (function () {
+    var FD = window.FRAME_DATA; if (!FD) return;
+    UNITS.forEach(function (u) {
+      var part = u.id.toUpperCase(), list = FD.FRAMES.filter(function (x) { return x.part === part; });
+      if (!list.length) return;
+      u.items = list.map(function (x) { return { id: x.id, f: x.b2, vi: x.vi, eg: x.eg, ipa: x.ipa, src: x.src, w: x.w, gr: x.gr, st: 0, c1: x.c1, c1eg: x.c1eg, c1ipa: x.c1ipa, up: x.up }; });
+      u.done = 0;
+    });
+    var p3 = unitById('p3'); if (p3) { var k = p3.items.map(function (i) { return i.id; }).indexOf('p3-prefer'); if (k >= 0) LOOP.idx = k; }
+  })();
   var STEPS = [['Nói từng cụm', 'listening'], ['Ghép cả câu', 'redo'], ['Thay khung', 'shuffle'], ['Dùng tự do', 'speaking']];
   var LAST = STEPS.length - 1;
   var ST = [['badge badge-ghost badge-sm', 'chưa luyện'], ['badge badge-warning badge-soft badge-sm', 'nói theo được'], ['badge badge-success badge-soft badge-sm', 'phản xạ']];
@@ -163,6 +174,15 @@
     return '<div class="rounded-box border border-info/30 bg-info/5 px-3 py-2 text-sm"><p><span class="badge badge-info badge-soft badge-xs mr-1.5">Ngữ pháp</span><b>' + esc(g[0]) + '</b></p>' +
       '<p class="mt-1 text-base-content/75">' + esc(g[1]) + '</p>' +
       '<p class="mt-1"><span class="text-error line-through">' + esc(g[2]) + '</span> → <span class="font-semibold text-success">' + esc(g[3]) + '</span></p></div>';
+  }
+  /* Bậc C1 của một khung: khung C1, câu C1 + phiên âm, bảng trước → sau → vì sao */
+  function c1Block(it) {
+    if (!it.c1) return '';
+    return '<details class="collapse collapse-arrow border border-secondary/40 bg-secondary/5"><summary class="collapse-title py-2.5 text-sm"><span class="badge badge-secondary badge-sm mr-2">C1</span><b>' + esc(it.c1) + '</b></summary>' +
+      '<div class="collapse-content space-y-2 text-sm"><div class="rounded-box bg-base-100 px-3 py-2"><p class="text-[15px]">' + esc(it.c1eg) + '</p><p class="mt-0.5 text-base-content/55">' + esc(it.c1ipa) + '</p><div class="mt-2">' + sayBtn(it.c1eg, 'Nghe câu C1') + '</div></div>' +
+      '<table class="table table-sm"><thead><tr><th>B2</th><th>C1</th><th>Vì sao</th></tr></thead><tbody>' + it.up.map(function (u) {
+        return '<tr><td class="text-base-content/60">' + esc(u[0]) + '</td><td class="font-semibold text-secondary">' + esc(u[1]) + '</td><td>' + esc(u[2]) + '</td></tr>';
+      }).join('') + '</tbody></table></div></details>';
   }
   function wordScore(en) {
     var sc = V.wsc[en]; if (!sc) return '';
@@ -210,9 +230,9 @@
     var u = unitById(V.unit);
     var body = u.items.length ? u.items.map(function (it, i) {
       return '<div class="card border border-base-300 bg-base-100"><div class="card-body gap-2 p-4">' +
-        '<div class="flex flex-wrap items-center justify-between gap-2"><p class="text-lg font-semibold">' + esc(it.f) + '</p><span class="' + ST[it.st][0] + '">' + ST[it.st][1] + '</span></div>' +
-        '<p class="text-sm text-base-content/55">' + esc(it.vi) + '</p>' +
-        '<div class="rounded-box bg-base-200/60 px-3 py-2"><p>' + esc(it.eg) + '</p>' + (it.ipa ? '<p class="mt-0.5 text-sm text-base-content/55">' + esc(it.ipa) + '</p>' : '') + '</div>' + wordTable(it.w || []) + gramBox(it.gr) +
+        '<div class="flex flex-wrap items-center justify-between gap-2"><p class="text-lg font-semibold"><span class="badge badge-primary badge-soft badge-sm mr-2 align-middle">B2</span>' + esc(it.f) + '</p><span class="' + ST[it.st][0] + '">' + ST[it.st][1] + '</span></div>' +
+        '<p class="text-sm text-base-content/55">' + esc(it.vi) + (it.src ? ' · <span class="text-base-content/45">câu của bạn ở Speaking ' + esc(it.src) + '</span>' : '') + '</p>' +
+        '<div class="rounded-box bg-base-200/60 px-3 py-2"><p>' + esc(it.eg) + '</p>' + (it.ipa ? '<p class="mt-0.5 text-sm text-base-content/55">' + esc(it.ipa) + '</p>' : '') + '</div>' + wordTable(it.w || []) + gramBox(it.gr) + c1Block(it) +
         '<div class="flex flex-wrap gap-2">' + sayBtn(it.eg, 'Nghe câu') +
           '<button class="btn btn-sm btn-primary" data-go="loop" data-i="' + i + '">' + icon('play', 'size-4') + 'Luyện cụm này</button></div>' +
         '</div></div>';
@@ -233,7 +253,7 @@
     }).join('') + '</ul>';
     var body = [stepChunks, stepBuild, stepSwap, stepFree][V.step](it);
     return back('Thoát vòng luyện', 'home') +
-      '<div class="flex flex-wrap items-center justify-between gap-2"><div><p class="text-sm text-base-content/60">Khung 5 / 5 · Part 3 · So sánh</p><h1 class="text-2xl font-bold">' + esc(it.f) + '</h1>' + (it.src ? '<p class="text-xs text-base-content/50">Câu mẫu: câu trả lời của bạn ở Speaking ' + esc(it.src) + '</p>' : '') + '</div>' +
+      '<div class="flex flex-wrap items-center justify-between gap-2"><div><p class="text-sm text-base-content/60">Khung ' + (LOOP.idx + 1) + ' / ' + unitById(LOOP.unit).items.length + ' · Part 3 · So sánh</p><h1 class="text-2xl font-bold">' + esc(it.f) + '</h1>' + (it.src ? '<p class="text-xs text-base-content/50">Câu mẫu: câu trả lời của bạn ở Speaking ' + esc(it.src) + '</p>' : '') + '</div>' +
         '<button class="btn btn-sm ' + (V.c1 ? 'btn-secondary' : 'btn-outline btn-secondary') + '" data-c1>' + icon('up', 'size-4') + 'Nâng lên C1</button></div>' +
       (V.c1 ? c1Panel() : '') +
       '<details class="collapse collapse-arrow border border-base-300 bg-base-100"' + (V.step === 0 ? ' open' : '') + '><summary class="collapse-title py-3 text-sm font-semibold">Từ cần học (' + it.w.length + ') & ngữ pháp · nghĩa khung: <span class="font-normal text-base-content/60">' + esc(it.vi) + '</span></summary>' +
@@ -344,13 +364,14 @@
       (said ? '<p class="text-sm text-base-content/70">Kết quả mẫu: dùng 2/3 khung · ' + f.used.length + ' từ gợi ý · trôi chảy 71' + (V.hint ? ' · có mở gợi ý mức ' + V.hint : '') + '. Khung <b>Personally, I&#39;d prefer</b> chưa dùng — sẽ được đưa lên đầu lần ôn sau.</p>' : '');
   }
   function c1Panel() {
+    var it = unitById(LOOP.unit).items[LOOP.idx], b2 = it.c1eg ? it.eg : LOOP.b2, c1 = it.c1eg || LOOP.c1, ups = it.up || LOOP.ups;
     return '<div class="card border border-secondary/40 bg-secondary/5"><div class="card-body gap-3 p-5">' +
       '<div class="flex items-center justify-between"><p class="font-semibold">Nâng lên C1</p><span class="badge badge-ghost badge-sm">AI · cần đăng nhập</span></div>' +
       '<div class="grid gap-2 sm:grid-cols-2">' +
-        '<div class="rounded-box bg-base-100 px-3 py-2"><p class="text-xs font-semibold text-base-content/55">Câu của bạn (B2)</p><p>' + esc(LOOP.b2) + '</p></div>' +
-        '<div class="rounded-box bg-base-100 px-3 py-2"><p class="text-xs font-semibold text-secondary">Bản C1</p><p>' + esc(LOOP.c1) + '</p><div class="mt-2">' + sayBtn(LOOP.c1) + '</div></div></div>' +
+        '<div class="rounded-box bg-base-100 px-3 py-2"><p class="text-xs font-semibold text-base-content/55">Câu của bạn (B2)</p><p>' + esc(b2) + '</p></div>' +
+        '<div class="rounded-box bg-base-100 px-3 py-2"><p class="text-xs font-semibold text-secondary">Bản C1</p><p>' + esc(c1) + '</p><div class="mt-2">' + sayBtn(c1) + '</div></div></div>' +
       '<table class="table table-sm"><thead><tr><th>Trước</th><th>Sau</th><th>Vì sao</th></tr></thead><tbody>' +
-        LOOP.ups.map(function (u) { return '<tr><td class="text-base-content/60 line-through">' + esc(u[0]) + '</td><td class="font-semibold text-secondary">' + esc(u[1]) + '</td><td>' + esc(u[2]) + '</td></tr>'; }).join('') +
+        ups.map(function (u) { return '<tr><td class="text-base-content/60 line-through">' + esc(u[0]) + '</td><td class="font-semibold text-secondary">' + esc(u[1]) + '</td><td>' + esc(u[2]) + '</td></tr>'; }).join('') +
       '</tbody></table>' +
       '<button class="btn btn-sm btn-secondary w-fit">+ Thêm bản C1 vào kho để luyện</button></div></div>';
   }
