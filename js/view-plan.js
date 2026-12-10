@@ -165,7 +165,7 @@
           '<div class="absolute -top-1 h-4 w-0.5 bg-base-content" style="left:' + cutPct + '%" title="Mốc ' + plan.settings.target + '"></div></div>' +
         '<div class="mt-1 text-xs text-base-content/60">Mốc ' + plan.settings.target + ': ' + x.cut + '/50' + (x.gap > 0 ? ' · còn thiếu ' + x.gap : x.gap != null ? ' · đã đạt' : ' · chưa có điểm') + '</div>' +
         '<div class="mt-3 text-sm">' + p.done + '/' + p.total + ' buổi trong lịch</div>' +
-        '<div class="text-xs text-base-content/60">' + x.min + ' phút/đề · ' + x.fresh + ' đề chưa làm</div></div>';
+        '<div class="text-xs text-base-content/60">' + x.min + ' phút/đề (giờ thi thật) · ' + x.fresh + ' đề chưa làm</div></div>';
     }).join('') + '</div></section>';
   }
 
@@ -252,6 +252,7 @@
       preview();
       return;
     }
+    if ((plan.v || 1) < P.VER) { save(P.build(plan.settings, st.prog, TODAY, plan)); return; }   // lịch bản cũ → xếp lại từ hôm nay
     var stt = P.status(plan, st.prog, TODAY), sum = P.summary(plan, stt, TODAY);
     var todayDone = sum.today.filter(function (x) { return x.done; }).length;
     var pace = sum.late.length ? '<span class="text-error">Trễ ' + sum.late.length + ' việc</span>' : sum.ahead ? '<span class="text-success">Vượt ' + sum.ahead + ' việc</span>' : '<span class="text-success">Đúng lịch</span>';

@@ -141,11 +141,14 @@ test('summary + advice: số việc, việc trễ, lời khuyên theo khoảng c
   assert.match(text, /Đang trễ/);
 });
 
-test('minutesFor: theo thời gian làm thực tế, có chặn trên; chưa có thì mặc định', () => {
-  assert.equal(P.minutesFor({}, 'reading'), P.DEFAULT_MIN.reading);
+test('minutesFor: đúng thời gian thi chính thức Aptis ESOL General, không phụ thuộc lịch sử', () => {
+  assert.deepEqual(JSON.parse(JSON.stringify(P.DEFAULT_MIN)), { listening: 40, reading: 35, writing: 50, speaking: 12, gvtest: 25 });
   const h = (sec) => ({ date: '2027-01-01T00:00:00Z', sec });
-  assert.equal(P.minutesFor({ reading: { de1: { history: [h(1500), h(1500), h(1500)] } } }, 'reading'), 30);
-  assert.equal(P.minutesFor({ writing: { de1: { history: [h(9000)] } } }, 'writing'), 75);
+  assert.equal(P.minutesFor({ reading: { de1: { history: [h(1500), h(9000)] } } }, 'reading'), 35);
+  const s = S({ wdMin: 120, weMin: 120 }), days = P.generate(s, {}, TODAY);
+  Object.keys(days).forEach((d) => days[d].forEach((t) => {
+    if (t.skill !== 'vocab') assert.equal(t.min, P.DEFAULT_MIN[t.skill], d + ' ' + t.skill);
+  }));
 });
 
 test('nhãn & liên kết: số đề hiển thị giống trang kỹ năng', () => {

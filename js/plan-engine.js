@@ -11,7 +11,7 @@
   'use strict';
   var Score = root.AptisScore;
 
-  var VER = 1;
+  var VER = 2;                                   // 2: phút mỗi đề = thời gian thi chính thức
   var SKILLS = ['listening', 'reading', 'writing', 'speaking', 'gvtest'];
   // Đề được xếp lịch, theo thứ tự hiển thị trên từng trang.
   // Reading = DE_ORDER_R (data/reading-tests.js); Writing / Speaking = 15 đề trọng tâm đầu của ORDER trong writing-engine / speaking-engine.
@@ -26,7 +26,9 @@
   var FILE = { listening: 'aptis_listening_all.html', reading: 'aptis_reading_all.html', writing: 'aptis_writing_all.html',
                speaking: 'aptis_speaking_all.html', gvtest: 'aptis_gv_test.html', vocab: 'aptis_vocab_all.html' };
   var CODE = { listening: 'L', reading: 'R', writing: 'W', speaking: 'S', gvtest: 'G', vocab: 'V' };
-  var DEFAULT_MIN = { listening: 30, reading: 40, writing: 50, speaking: 30, gvtest: 30 };   // 1 đề + xem lại câu sai
+  /* Thời gian làm bài chính thức — Aptis ESOL General (British Council): Core (Grammar & Vocab) 25, Listening 40,
+     Reading 35, Writing 50, Speaking 12 phút. Mỗi việc làm đề trong lịch = đúng thời gian thi thật của phần đó. */
+  var DEFAULT_MIN = { listening: 40, reading: 35, writing: 50, speaking: 12, gvtest: 25 };
   var LEVELS = ['B1', 'B2', 'C'];
   var GV_CUT = { B1: 30, B2: 40, C: 45 };          // Grammar & Vocab không có bảng CEFR chính thức — mốc của app
   var VOCAB_MIN = 15, VOCAB_SHORT = 10, VOCAB_DONE_SEEN = 20;
@@ -93,16 +95,8 @@
     var r = recOf(prog, key, de); if (!r) return 0;
     return key === 'gvtest' ? (r.last || 0) * 2 : (typeof r.lastScore === 'number' ? r.lastScore : 0);
   }
-  /* Phút cho 1 đề: trung vị 6 lần nộp gần nhất × 1.2 (xem lại bài), làm tròn lên 5, trong khoảng 10 → 1,5 × mặc định
-     (thời gian đo gồm cả lúc để trang mở mà không làm, nên chặn trên). Chưa đo → mặc định. */
-  function minutesFor(prog, key) {
-    var S = (prog || {})[key] || {}, a = [];
-    Object.keys(S).forEach(function (k) { ((S[k] && S[k].history) || []).forEach(function (h) { if (!h.ext && h.sec >= 60 && h.sec <= 3 * 3600 && h.date) a.push(h); }); });
-    if (!a.length) return DEFAULT_MIN[key];
-    a.sort(function (x, y) { return x.date < y.date ? -1 : 1; });
-    var r = a.slice(-6).map(function (h) { return h.sec; }).sort(function (x, y) { return x - y; });
-    return Math.max(10, Math.min(Math.round(DEFAULT_MIN[key] * 1.5 / 5) * 5, Math.ceil(r[Math.floor(r.length / 2)] * 1.2 / 60 / 5) * 5));
-  }
+  /* Phút cho 1 đề = thời gian thi chính thức của phần đó (luyện bấm giờ như thi thật). */
+  function minutesFor(prog, key) { return DEFAULT_MIN[key]; }
   function skillInfo(prog, s) {
     return SKILLS.map(function (key) {
       var cur = current(prog, key), cut = cutFor(key, s.target);

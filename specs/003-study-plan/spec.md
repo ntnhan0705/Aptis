@@ -19,10 +19,8 @@ Trang Lộ trình cũ viết cứng cho một người: ngày thi 7/12/2026, gi�
 - Thứ tự đề trong một kỹ năng:
   - đề chưa làm trước, theo thứ tự trên trang;
   - sau đó làm lại xoay vòng, đề điểm thấp trước.
-- Phút cho 1 đề:
-  - lấy trung vị 6 lần nộp gần nhất × 1,2;
-  - giới hạn từ 10 phút đến 1,5 × mức mặc định;
-  - chưa có dữ liệu thì dùng mặc định: L 30, R 40, W 50, S 30, G 30.
+- Phút cho 1 đề = thời gian thi chính thức Aptis ESOL General (British Council): Grammar & Vocab 25, Listening 40, Reading 35, Writing 50, Speaking 12. Không đổi theo thời gian làm bài của người học.
+- Lịch đã lưu ở bản cũ (v1) được xếp lại tự động từ hôm nay khi mở trang; các ngày đã qua giữ nguyên.
 - Lộ trình có ≥ 14 ngày học thì 7 ngày cuối có 1 lần thi bấm giờ cho mỗi kỹ năng. Hôm trước ngày thi chỉ ôn nhẹ.
 - Nút "Xếp lại lịch từ hôm nay": xếp lại theo điểm mới, giữ nguyên các ngày đã qua.
 
