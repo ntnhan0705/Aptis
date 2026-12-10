@@ -9,7 +9,7 @@ const vm = require('node:vm');
 const ROOT = path.join(__dirname, '..');
 const CTX = {};
 vm.createContext(CTX);
-['data/speaking-deck.js', 'js/attempt-core.js', 'js/speaking-engine.js', 'data/frame-drills.js', 'data/frame-words.js', 'data/email-words.js']
+['data/speaking-deck.js', 'js/attempt-core.js', 'js/speaking-engine.js', 'data/frame-drills.js', 'data/frame-words.js', 'data/email-words.js', 'data/frame-loops.js']
   .forEach((f) => vm.runInContext(fs.readFileSync(path.join(ROOT, f), 'utf8'), CTX));
 const { PARTS, FRAMES } = CTX.FRAME_DATA;
 const { TOPICS, WORDS } = CTX.FRAME_WORDS;
@@ -169,5 +169,84 @@ test('từ email công việc: câu dùng đúng khung email, bản C1 chỉ tha
       assert.equal(w.eg.replace(w.hl, w.c1hl), w.c1eg, w.en + ': câu C1 phải là câu B2 chỉ thay đúng đoạn từ');
       assert.notEqual(w.c1eg, w.eg, w.en + ': câu C1 phải khác câu B2');
     }
+  });
+});
+
+/* ---------- Vòng luyện 4 bước (data/frame-loops.js) ---------- */
+const LOOPS = CTX.FRAME_LOOPS;
+const IPA = /^\/.+\/$/;
+const has = (txt, f) => txt.toLowerCase().includes(lead(f.b2));
+
+test('vòng luyện: khung nào cũng có đủ 4 bước', () => {
+  FRAMES.forEach((x) => {
+    const L = LOOPS[x.id];
+    assert.ok(L, x.id + ' thiếu vòng luyện');
+    assert.ok(L.chunks.length >= 1 && Array.isArray(L.links), x.id + ' thiếu cụm / nối âm');
+    assert.ok(L.swaps.length >= 2, x.id + ' cần ít nhất 2 tình huống thay khung');
+    assert.ok(L.free.length >= 1, x.id + ' thiếu câu hỏi dùng tự do');
+  });
+  assert.deepEqual(Object.keys(LOOPS).sort(), Array.from(FRAMES, (x) => x.id).sort(), 'không có vòng luyện cho khung không tồn tại');
+});
+
+test('bước 1–2: cụm ghép lại đúng câu thật, IPA cụm khớp IPA câu, nối âm là cặp từ liền nhau trong câu', () => {
+  FRAMES.forEach((x) => {
+    const L = LOOPS[x.id];
+    assert.equal(L.chunks.map((c) => c[0]).join(' '), x.eg, x.id + ': các cụm ghép lại phải đúng câu mẫu');
+    L.chunks.forEach((c) => assert.match(c[1], IPA, x.id + ': IPA cụm phải nằm trong /…/'));
+    const flat = (p) => p.replace(/[\/|]/g, ' ').trim().split(/\s+/).join(' ');
+    assert.equal(L.chunks.map((c) => flat(c[1])).join(' '), flat(x.ipa), x.id + ': IPA các cụm phải khớp IPA câu');
+    const words = x.eg.split(/\s+/).map((w) => w.replace(/^[^\w']+|[^\w']+$/g, ''));
+    L.links.forEach((l) => {
+      const [a, b] = l[0].split('‿');
+      assert.ok(words.some((w, i) => w === a && words[i + 1] === b), x.id + ': nối âm "' + l[0] + '" không phải hai từ liền nhau trong câu');
+      assert.ok(l[1], x.id + ': nối âm thiếu cách đọc');
+    });
+  });
+});
+
+test('bước 3: câu mẫu mở đầu bằng khung, từ đã dùng có trong câu, có tình huống công việc', () => {
+  FRAMES.forEach((x) => {
+    const L = LOOPS[x.id];
+    assert.ok(L.swaps.some((s) => s.tag === 'Công việc'), x.id + ': cần ít nhất 1 tình huống công việc');
+    L.swaps.forEach((s) => {
+      assert.ok(['Công việc', 'Đời sống', 'Aptis'].includes(s.tag), x.id + ': tag lạ ' + s.tag);
+      assert.ok(s.q, x.id + ': tình huống thiếu câu hỏi');
+      assert.equal(s.words.length, 3, x.id + ': kho từ phải có 3 từ');
+      s.words.forEach((w) => { assert.equal(w.length, 3); assert.match(w[1], IPA, x.id + ': ' + w[0] + ' IPA phải nằm trong /…/'); });
+      assert.ok(s.heard.toLowerCase().startsWith(lead(x.b2)), x.id + ': "' + s.heard + '" không mở đầu bằng khung');
+      assert.ok(s.used.length >= 1, x.id + ': câu mẫu phải dùng ít nhất 1 từ mới');
+      s.used.forEach((i) => assert.ok(s.heard.toLowerCase().includes(s.words[i][0].toLowerCase()), x.id + ': câu mẫu không chứa "' + s.words[i][0] + '"'));
+    });
+  });
+});
+
+test('bước 4: câu hỏi thật trong đề, câu đầu là câu hỏi gốc, bài mẫu dùng khung, khung phải dùng tồn tại', () => {
+  const ids = new Set(FRAMES.map((x) => x.id));
+  const EX = WCTX.WRITING_DATA.EXAMS;
+  FRAMES.forEach((x) => {
+    const F = LOOPS[x.id].free;
+    assert.equal(F[0].main, 1, x.id + ': câu hỏi đầu phải là câu hỏi gốc của câu mẫu');
+    assert.equal(F.filter((f) => f.main).length, 1, x.id + ': chỉ một câu hỏi gốc');
+    F.forEach((f) => {
+      assert.equal(f.need[0], x.id, x.id + ': khung phải dùng đầu tiên là chính khung này');
+      f.need.concat(f.outline).forEach((id) => assert.ok(ids.has(id), x.id + ': khung lạ ' + id));
+      assert.ok(f.outline.includes(x.id), x.id + ': gợi ý ý phải có khung này');
+      f.words.forEach((w) => { assert.equal(w.length, 3); assert.match(w[1], IPA, x.id + ': ' + w[0] + ' IPA phải nằm trong /…/'); });
+      if (f.kind === 'speaking') {
+        const q = DECK[f.deck].questions[f.qi], answer = q.sentences.map(plain);
+        assert.equal(q.q, f.q, x.id + ': câu hỏi không khớp đề');
+        assert.equal(!!q.hasImg, !!f.img, x.id + ': cờ ảnh không khớp đề');
+        assert.equal('P' + q.badge[1], x.part, x.id + ': câu hỏi khác Part');
+        if (f.main) assert.equal('Đề ' + E.deNum(f.deck + 1) + ' · ' + q.badge, x.src, x.id + ': câu hỏi gốc sai đề');
+        assert.ok(answer.some((t) => has(t, x)), x.id + ': bài mẫu của đề ' + f.tag + ' không dùng khung');
+      } else {
+        assert.equal(f.kind, 'writing');
+        assert.match(x.part, /^W/, x.id + ': khung Speaking không được có đề Writing');
+        const it = EX.flatMap((e) => e.items).find((i) => i.question === f.q && (i.scenario || '') === f.scenario);
+        assert.ok(it, x.id + ': không tìm thấy đề Writing "' + f.q + '"');
+        assert.ok(it.answer.toLowerCase().includes(lead(x.b2)), x.id + ': bài mẫu đề ' + f.tag + ' không dùng khung');
+        if (f.main) { assert.equal(f.tag, x.src, x.id + ': câu hỏi gốc sai đề'); assert.ok(it.answer.includes(x.eg), x.id + ': bài mẫu gốc không chứa câu mẫu'); }
+      }
+    });
   });
 });
