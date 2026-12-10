@@ -53,7 +53,17 @@
       { tag: 'Công việc', q: 'Gia công CNC hay đúc khuôn?', words: [['lead time', '/ˈliːd taɪm/', 'thời gian chờ hàng'], ['tooling cost', '/ˈtuːlɪŋ kɒst/', 'chi phí khuôn'], ['volume', '/ˈvɒljuːm/', 'sản lượng']],
         heard: "It's a trade-off between lead time and tooling cost, so I'd suggest CNC machining for small volumes.", used: [0, 1, 2] }
     ],
-    free: { tag: 'Speaking Part 3 · so sánh 2 ảnh', q: 'Tell me what you see in the two pictures. Which way of travelling do you prefer?', need: ['whereas', "it's a trade-off between", 'what stands out to me is'] },
+    /* Ảnh + câu hỏi THẬT: Speaking Đề 1, Part 3 (data/speaking-deck.js). Từ gợi ý lấy từ bài mẫu của đề (deck: true) + vài từ so sánh chung. */
+    free: { tag: 'Speaking Part 3 · Đề 1', deck: 0, qi: 6, q: 'Describe the two pictures.', follow: 'What are the differences between living in these two places?',
+      need: ['whereas', "it's a trade-off between", 'what stands out to me is'],
+      outline: [['Điểm chung', 'Both pictures show …'], ['Tranh 1 ↔ tranh 2', 'In the first picture, …, whereas in the second one, …'],
+                ['Cảm nhận', 'The first one looks …, while the second seems …'], ['Bạn chọn gì, vì sao', "It's a trade-off between … and …, so personally I'd prefer …"]],
+      groups: [
+        ['Tranh 1 · khu yên tĩnh', [['a quiet area', '/ə ˈkwaɪət ˈeəriə/', 'khu yên tĩnh', 1], ['houses and trees', '/ˈhaʊzɪz ən ˈtriːz/', 'nhà và cây xanh', 1], ['peaceful', '/ˈpiːsfl/', 'yên bình', 1], ['calm', '/kɑːm/', 'tĩnh lặng', 1]]],
+        ['Tranh 2 · trung tâm thành phố', [['the city centre', '/ðə ˈsɪti ˈsentə/', 'trung tâm thành phố', 1], ['tall buildings', '/ˌtɔːl ˈbɪldɪŋz/', 'nhà cao tầng', 1], ['crowded', '/ˈkraʊdɪd/', 'đông đúc', 1], ['noisy', '/ˈnɔɪzi/', 'ồn ào', 1], ['motorbikes', '/ˈməʊtəbaɪks/', 'xe máy', 0]]],
+        ['So sánh & lý do', [['fresh air', '/ˌfreʃ ˈeə/', 'không khí trong lành', 1], ['traffic', '/ˈtræfɪk/', 'xe cộ, giao thông', 1], ['convenient', '/kənˈviːniənt/', 'tiện lợi', 0], ['fast-paced', '/ˌfɑːst ˈpeɪst/', 'nhịp sống nhanh', 0]]]
+      ],
+      used: ['a quiet area', 'houses and trees', 'the city centre', 'crowded', 'convenient'] },
     b2: 'This design is cheaper but weaker, so I think we should keep the old one.',
     c1: "It's a trade-off between cost and strength, so I'd suggest keeping the current design.",
     ups: [['cheaper but weaker', "a trade-off between cost and strength", 'Gói 2 tính từ thành 1 cụm danh từ — gọn và chuyên nghiệp hơn'],
@@ -74,14 +84,14 @@
   var LAST = STEPS.length - 1;
   var ST = [['badge badge-ghost badge-sm', 'chưa luyện'], ['badge badge-warning badge-soft badge-sm', 'nói theo được'], ['badge badge-success badge-soft badge-sm', 'phản xạ']];
 
-  var V = { screen: 'home', unit: null, step: 0, build: 0, c1: false, swap: 0, wsc: {}, drill: null };
+  var V = { screen: 'home', unit: null, step: 0, build: 0, c1: false, swap: 0, wsc: {}, drill: null, hint: 0, said: false };
   /* Điểm từng từ LẤY TỪ LẦN NÓI CỤM / CẢ CÂU (Azure chấm câu trả về điểm từng từ) — không bắt nói từ đơn.
      Bản xem trước: điểm mẫu sau khi nói các cụm ở bước 1. */
   var WORD_MOCK = { "I'd": [58, 'mất âm /d/ cuối — máy nghe thành "I"'], 'trade-off': [90, ''], strength: [64, '/θ/ cuối đọc thành /t/'], suggest: [86, ''], current: [92, ''] };
   // Mở thẳng một màn hình để xem nhanh: ?screen=loop&step=2&c1=1  hoặc  ?screen=unit&unit=review
   (function () { var q = new URLSearchParams(location.search);
     if (q.get('screen')) V.screen = q.get('screen'); if (q.get('unit')) V.unit = q.get('unit');
-    if (q.get('step')) V.step = +q.get('step') || 0; if (q.get('c1')) V.c1 = true; if (q.get('build')) V.build = +q.get('build') || 0; if (q.get('said')) V.wsc = WORD_MOCK; if (q.get('drill')) V.drill = q.get('drill'); if (V.screen === 'unit' && !V.unit) V.unit = 'review'; })();
+    if (q.get('step')) V.step = +q.get('step') || 0; if (q.get('c1')) V.c1 = true; if (q.get('build')) V.build = +q.get('build') || 0; if (q.get('said')) { V.wsc = WORD_MOCK; V.said = true; } if (q.get('hint')) V.hint = +q.get('hint') || 0; if (q.get('drill')) V.drill = q.get('drill'); if (V.screen === 'unit' && !V.unit) V.unit = 'review'; })();
 
   /* ---------- đọc to (giọng trình duyệt) ---------- */
   var synth = window.speechSynthesis || null;
@@ -249,17 +259,46 @@
       '<div class="space-y-2 rounded-box bg-base-200/60 px-4 py-3 text-sm"><p><span class="text-base-content/60">Máy nghe:</span> "' + esc(sw.heard) + '"</p>' +
         '<p class="font-semibold text-success">✓ Đúng khung · dùng ' + sw.used.length + '/' + sw.words.length + ' từ mới · trôi chảy 78</p>' + wordTable(sw.words, sw.used) + '</div>';
   }
+  /* Ảnh đề Speaking: nạp data/speaking-deck.js khi cần (file lớn, chỉ tải ở bước này) */
+  var deckLoading = false;
+  function deckPics(f) {
+    var D = window.SPEAKING_DATA;
+    if (!D) {
+      if (!deckLoading) { deckLoading = true; var sc = document.createElement('script'); sc.src = 'data/speaking-deck.js'; sc.onload = function () { if (V.step === LAST) draw(); }; document.head.appendChild(sc); }
+      return '<div class="grid gap-3 sm:grid-cols-2"><div class="grid aspect-video place-items-center rounded-box bg-base-200 text-sm text-base-content/50">Đang tải ảnh…</div><div class="grid aspect-video place-items-center rounded-box bg-base-200 text-sm text-base-content/50">Đang tải ảnh…</div></div>';
+    }
+    var qd = D.DECK[f.deck].questions[f.qi];
+    return '<div class="grid gap-3 sm:grid-cols-2">' + [qd.img, qd.img2].filter(Boolean).map(function (src, i) {
+      return '<div class="relative overflow-hidden rounded-box border border-base-300"><img class="block aspect-video w-full object-cover" src="' + src + '" alt="Ảnh ' + (i + 1) + '"><span class="badge badge-neutral badge-sm absolute left-2 top-2">Ảnh ' + (i + 1) + '</span></div>';
+    }).join('') + '</div>';
+  }
+  /* Bảng từ gợi ý cho bức tranh: nhóm theo tranh; sau khi nói đánh dấu từ đã dùng */
+  function picWords(f) {
+    return '<div class="grid gap-3 lg:grid-cols-3">' + f.groups.map(function (g) {
+      return '<div><p class="mb-1 text-sm font-semibold">' + esc(g[0]) + '</p><div class="divide-y divide-base-200 rounded-box border border-base-300 bg-base-100">' + g[1].map(function (w) {
+        var used = V.said && f.used.indexOf(w[0]) >= 0;
+        return '<div class="flex items-center gap-2 px-2 py-1.5"><button class="btn btn-ghost btn-xs btn-square" data-say="' + esc(w[0]) + '" aria-label="Nghe ' + esc(w[0]) + '">' + icon('listening', 'size-3.5') + '</button>' +
+          '<span class="min-w-0 flex-1 text-sm"><b>' + esc(w[0]) + '</b> <span class="text-base-content/55">' + esc(w[1]) + '</span><span class="block text-xs text-base-content/60">' + esc(w[2]) + (w[3] ? ' · <span class="text-primary">có trong bài mẫu</span>' : '') + '</span></span>' +
+          (V.said ? (used ? '<span class="badge badge-success badge-xs">✓</span>' : '') : '') + '</div>';
+      }).join('') + '</div></div>';
+    }).join('') + '</div>';
+  }
   function stepFree() {
-    var f = LOOP.free;
-    return hint('Bước 4 — Trả lời tự do 30–45 giây, nhưng <b>bắt buộc</b> dùng các cụm bên dưới. App đánh dấu cụm nào bạn đã dùng.') +
-      '<span class="badge badge-primary badge-soft w-fit">' + esc(f.tag) + '</span>' +
-      '<div class="grid gap-3 sm:grid-cols-2"><div class="grid aspect-video place-items-center rounded-box bg-base-200 text-sm text-base-content/50">Ảnh 1 (lấy từ đề Speaking)</div><div class="grid aspect-video place-items-center rounded-box bg-base-200 text-sm text-base-content/50">Ảnh 2</div></div>' +
-      '<p class="text-lg">' + esc(f.q) + '</p>' +
+    var f = LOOP.free, said = V.said;
+    var hintBtn = function (lv, label) { return '<button class="btn btn-sm ' + (V.hint >= lv ? 'btn-info btn-soft' : 'btn-outline border-base-300') + '" data-hint="' + lv + '">' + label + '</button>'; };
+    return hint('Bước 4 — Nhìn tranh, trả lời 30–45 giây và <b>bắt buộc</b> dùng các khung bên dưới. Bí ý hay bí từ thì mở gợi ý — mở càng ít càng tốt; lần ôn sau app gợi ý ít dần.') +
+      '<span class="badge badge-primary badge-soft w-fit">' + esc(f.tag) + '</span>' + deckPics(f) +
+      '<div><p class="text-lg">' + esc(f.q) + '</p><p class="text-sm text-base-content/65">Câu hỏi tiếp: ' + esc(f.follow) + '</p></div>' +
       '<div class="flex flex-wrap items-center gap-2"><span class="text-sm text-base-content/60">Phải dùng:</span>' + f.need.map(function (x, i) {
-        return '<span class="' + (i < 2 ? 'badge badge-success' : 'badge badge-outline border-base-300') + '">' + (i < 2 ? '✓ ' : '') + esc(x) + '</span>';
+        var ok = said && i < 2;
+        return '<span class="' + (ok ? 'badge badge-success' : 'badge badge-outline border-base-300') + '">' + (ok ? '✓ ' : '') + esc(x) + '</span>';
       }).join('') + '</div>' +
-      '<div class="flex flex-wrap items-center gap-3">' + micBtn('Bắt đầu nói · 45 giây') + '<span class="text-sm tabular-nums text-base-content/60">00:32</span></div>' +
-      '<p class="text-sm text-base-content/70">Kết quả mẫu: đã dùng 2/3 cụm · trôi chảy 71. Cụm <b>what stands out to me is</b> sẽ được đưa lên đầu lần ôn sau.</p>';
+      '<div class="space-y-3 rounded-box border border-info/30 bg-info/5 p-4"><div class="flex flex-wrap items-center gap-2"><span class="text-sm font-semibold">Cần gợi ý?</span>' +
+        hintBtn(1, '1 · Gợi ý ý') + hintBtn(2, '2 · Gợi ý từ cho tranh') + (V.hint ? '<button class="btn btn-ghost btn-sm" data-hint="0">Ẩn gợi ý</button>' : '') + '</div>' +
+        (V.hint >= 1 ? '<ol class="space-y-1 text-sm">' + f.outline.map(function (o, i) { return '<li><b>' + (i + 1) + '. ' + esc(o[0]) + ':</b> <span class="text-base-content/75">' + esc(o[1]) + '</span></li>'; }).join('') + '</ol>' : '') +
+        (V.hint >= 2 ? picWords(f) : '') + '</div>' +
+      '<div class="flex flex-wrap items-center gap-3"><button class="btn btn-primary btn-sm" data-free>' + icon('speaking', 'size-4') + 'Bắt đầu nói · 45 giây</button>' + (said ? '<span class="text-sm tabular-nums text-base-content/60">00:38</span>' : '') + '</div>' +
+      (said ? '<p class="text-sm text-base-content/70">Kết quả mẫu: dùng 2/3 khung · ' + f.used.length + ' từ gợi ý · trôi chảy 71' + (V.hint ? ' · có mở gợi ý mức ' + V.hint : '') + '. Khung <b>what stands out to me is</b> sẽ được đưa lên đầu lần ôn sau.</p>' : '');
   }
   function c1Panel() {
     return '<div class="card border border-secondary/40 bg-secondary/5"><div class="card-body gap-3 p-5">' +
@@ -282,10 +321,12 @@
     var t = e.target.closest('button'); if (!t || !$('vocabApp').contains(t)) return;
     if (t.hasAttribute('data-say')) { say(t.getAttribute('data-say')); return; }
     if (t.hasAttribute('data-drill')) { V.drill = t.getAttribute('data-drill'); draw(); var el = $('drillBox'); if (el) el.scrollIntoView({ block: 'center' }); return; }
+    if (t.hasAttribute('data-hint')) { V.hint = +t.getAttribute('data-hint'); draw(); return; }
+    if (t.hasAttribute('data-free')) { V.said = true; draw(); return; }
     if (t.hasAttribute('data-undrill')) { V.drill = null; draw(); return; }
     if (t.hasAttribute('data-chunk')) { V.wsc = WORD_MOCK; draw(); return; }
     if (t.hasAttribute('data-unit')) { V.screen = 'unit'; V.unit = t.getAttribute('data-unit'); }
-    else if (t.hasAttribute('data-go')) { V.screen = t.getAttribute('data-go'); if (V.screen === 'loop') { V.step = 0; V.build = 0; V.c1 = false; V.wsc = {}; V.drill = null; } }
+    else if (t.hasAttribute('data-go')) { V.screen = t.getAttribute('data-go'); if (V.screen === 'loop') { V.step = 0; V.build = 0; V.c1 = false; V.wsc = {}; V.drill = null; V.hint = 0; V.said = false; } }
     else if (t.hasAttribute('data-step')) { var s = +t.getAttribute('data-step'); if (s > LAST) { V.screen = 'home'; } else V.step = s; }
     else if (t.hasAttribute('data-build')) V.build = Math.min(LOOP.groups.length, V.build + 1);
     else if (t.hasAttribute('data-swap')) V.swap++;
