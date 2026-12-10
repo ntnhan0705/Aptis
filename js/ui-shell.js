@@ -9,10 +9,9 @@
 
   /* Cây điều hướng: nhóm → các kỹ năng (khoá trong AptisScore.SKILLS) */
   var NAV = [
-    { id: 'skills', label: 'Luyện kỹ năng', icon: 'skills', keys: ['reading', 'listening', 'writing', 'speaking'] },
-    { id: 'gv', label: 'Ngữ pháp & Từ vựng', icon: 'vocab', keys: ['gvtest', 'vocab'] }
+    { id: 'skills', label: 'Luyện kỹ năng', icon: 'skills', keys: ['reading', 'listening', 'writing', 'speaking', 'gvtest', 'vocab'] }
   ];
-  var navOpen = { skills: true, gv: true };   // nhớ trạng thái đóng/mở giữa các lần vẽ lại
+  var navOpen = { skills: true };   // nhớ trạng thái đóng/mở giữa các lần vẽ lại
   var NAV_ACTIVE = 'gap-3 bg-primary/10 font-semibold text-primary', NAV_IDLE = 'gap-3';
 
   function initial(u) { return esc((u.name || u.id || '?').charAt(0).toUpperCase()); }

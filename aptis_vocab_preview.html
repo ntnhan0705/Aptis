@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="aptis">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Aptis Frame Drills (bản xem trước)</title>
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body class="bg-base-200 text-base-content">
+
+<!-- Khung trang giống index.html. BẢN XEM TRƯỚC giao diện Từ vựng mới (luyện phản xạ). Nội dung do js/view-vocab-preview.js vẽ, dữ liệu mẫu.
+     Chưa có logic, chưa lưu tiến độ. -->
+<div class="drawer lg:drawer-open">
+  <input id="navToggle" type="checkbox" class="drawer-toggle" aria-label="Menu">
+
+  <div class="drawer-content flex min-h-screen flex-col">
+    <header class="navbar sticky top-0 z-30 min-h-14 gap-1 border-b border-base-300 bg-base-100/90 px-3 backdrop-blur lg:hidden">
+      <label for="navToggle" class="btn btn-ghost btn-square btn-sm" aria-label="Mở menu">
+        <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16"/><path d="M4 12h16"/><path d="M4 18h16"/></svg>
+      </label>
+      <a href="index.html" class="flex flex-1 items-center gap-2">
+        <span class="grid size-7 place-items-center rounded-lg bg-primary text-xs font-bold text-primary-content">A</span>
+        <span class="font-semibold">Aptis · Frame Drills</span>
+      </a>
+      <nav id="navRight" class="flex items-center gap-1" aria-label="Tài khoản"></nav>
+    </header>
+
+    <div id="notice"></div>
+
+    <main id="vocabApp" class="mx-auto w-full max-w-6xl px-4 pb-16 pt-6 sm:px-6 lg:px-8 lg:pt-8"></main>
+  </div>
+
+  <div class="drawer-side z-40">
+    <label for="navToggle" class="drawer-overlay" aria-label="Đóng menu"></label>
+    <aside class="flex min-h-full w-72 flex-col border-r border-base-300 bg-base-100">
+      <a href="index.html" class="flex items-center gap-3 px-5 pb-3 pt-5">
+        <span class="grid size-10 place-items-center rounded-xl bg-primary text-base font-bold text-primary-content shadow-sm">A</span>
+        <span class="leading-tight">
+          <span class="block font-semibold">Ôn thi <span class="text-primary">Aptis</span></span>
+          <span class="block text-xs text-base-content/55">General · tự học</span>
+        </span>
+      </a>
+      <nav id="sideNav" class="flex-1 overflow-y-auto" aria-label="Điều hướng"></nav>
+      <div id="sideFoot" class="border-t border-base-300 p-3"></div>
+    </aside>
+  </div>
+</div>
+
+<script src="js/aptis-score.js"></script>
+<script src="js/aptis-store.js"></script>
+<script src="js/ui-kit.js"></script>
+<script src="js/ui-shell.js"></script>
+<script src="js/view-vocab-preview.js"></script>
+</body>
+</html>
