@@ -42,7 +42,7 @@
         '<span class="flex-1 truncate">' + esc(it.def.short || it.def.name) + '</span>' +
         '<span class="text-xs font-semibold tabular-nums ' + lv.text + '">' + navScore(it) + '</span></a></li>';
     }
-    var ov = cur === 'overview', pg = cur === 'progress';
+    var ov = cur === 'overview', pg = cur === 'progress', pl = cur === 'plan';
     var html = '<ul class="menu w-full gap-0.5 px-3 py-2">' +
       '<li><a href="' + (onIndex ? '#' : 'index.html') + '" class="' + (ov ? NAV_ACTIVE : NAV_IDLE) + '"' + (ov ? ' aria-current="page"' : '') + '>' + icon('home', 'size-[1.125rem]') + 'Tổng quan</a></li>' +
       '<li><a href="' + (onIndex ? '#tien-bo' : 'index.html#tien-bo') + '" class="' + (pg ? NAV_ACTIVE : NAV_IDLE) + '"' + (pg ? ' aria-current="page"' : '') + '>' + icon('up', 'size-[1.125rem]') + 'Tiến bộ</a></li>';
@@ -52,7 +52,7 @@
         g.keys.map(function (k) { return navSkill(skillByKey(d, k)); }).join('') + '</ul></details></li>';
     });
     html += '<li class="menu-title mt-3">Kế hoạch</li>' +
-      '<li><a href="plan.html" class="gap-3">' + icon('map', 'size-[1.125rem] opacity-70') + 'Lộ trình ôn thi</a></li>' +
+      '<li><a href="plan.html" class="' + (pl ? NAV_ACTIVE : NAV_IDLE) + '"' + (pl ? ' aria-current="page"' : '') + '>' + icon('map', 'size-[1.125rem]' + (pl ? '' : ' opacity-70')) + 'Lộ trình ôn thi</a></li>' +
       '<li class="menu-title mt-3">Cá nhân</li>' +
       actItem(onIndex, 'settings', '#cai-dat', 'settings', 'Tài khoản & cài đặt') +
       (onIndex ? actItem(true, 'export', '', 'download', 'Xuất tiến độ') : '') +

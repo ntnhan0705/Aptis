@@ -192,12 +192,13 @@ test('progress mã cũ: chạy như trước; LEGACY_SYNC=off → 410', async ()
 });
 
 /* ---------- AI chấm bài chỉ cho người đã đăng nhập ---------- */
-test('AI chấm Writing / Speaking / tổng kết: 401 khi chưa đăng nhập, không gọi Gemini', async () => {
+test('AI chấm Writing / Speaking / tổng kết / AI coach: 401 khi chưa đăng nhập, không gọi Gemini', async () => {
   const env = fakeEnv({ ADMIN_TOKEN: ADMIN });
   const w = { question: 'Q', answer: 'my answer', tag: 'Q1' };
   const sp = { question: 'Q', part: 'P1', transcript: 'hello' };
   const sum = { results: [{ score: 5, summary: 's' }] };
-  for (const [p, b] of [['/grade-writing', w], ['/grade-speaking', sp], ['/grade-summary', sum]]) {
+  const coach = { snapshot: { today: '2027-01-01' } };
+  for (const [p, b] of [['/grade-writing', w], ['/grade-speaking', sp], ['/grade-summary', sum], ['/coach', coach]]) {
     const r = await call(env, 'POST', p, b);
     assert.equal(r.status, 401, p); assert.equal(r.json.error, 'login', p);
     assert.equal((await call(env, 'POST', p, b, 'f'.repeat(64))).status, 401, p);
