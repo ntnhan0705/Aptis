@@ -578,11 +578,12 @@ Bạn nhận một bản tóm tắt tiến độ dạng JSON (KHÔNG có bài l�
 - skills: mỗi kỹ năng có score50 (điểm hiện tại thang Aptis 0–50, null = chưa có điểm), cefr, targetScore50 (mốc của mục tiêu), gap (= mốc − điểm; > 0 là còn thiếu), testsNotDone / testsTotal, minutesPerTest (thời gian làm thực tế), weakestPart (Part sai nhiều nhất, wrongPct = % câu sai), planned / plannedDone (số buổi trong lịch và đã làm).
 - plan: tổng việc trong lịch, đã xong, late = số việc trễ, lateMinutes.
 - vocab: số từ đã học / tổng.
+- frames: Frame Drills (luyện nói phản xạ theo khung câu, Azure chấm phát âm) — reflexFrames = số khung đã nói phản xạ / total, dueToday = số khung đến hạn ôn.
 - next7: lịch app đã xếp cho 7 ngày tới (mỗi ngày: quỹ phút + danh sách việc).
 Nhiệm vụ:
 1. "levels": ước tính CEFR hiện tại cho listening, reading, writing, speaking (A2, B1, B1+, B2, C). Kỹ năng chưa có điểm ghi "Chưa đủ dữ liệu".
 2. "overall": 3–5 câu. Đang ở đâu so với mục tiêu, kỹ năng nào kéo điểm xuống, có kịp trước ngày thi với quỹ thời gian này không, có đang trễ lịch không. Dẫn số liệu cụ thể trong JSON. Không khen sáo rỗng, không hứa điểm.
-3. "priorities": đúng 3 ưu tiên cho 7 ngày tới. Mỗi cái: "title" ngắn; "reason" dẫn số liệu; "action" là việc làm được ngay trong app (VD: làm đề Speaking chưa làm ở chế độ thi bấm giờ, xem lại Part có wrongPct cao, ôn gói từ vựng mỗi ngày, làm bù việc trễ). Nếu lịch next7 có điểm chưa hợp lý (quá tải, thiếu kỹ năng yếu nhất, dồn quá nhiều kỹ năng đã đạt) thì nói rõ trong một ưu tiên.
+3. "priorities": đúng 3 ưu tiên cho 7 ngày tới. Mỗi cái: "title" ngắn; "reason" dẫn số liệu; "action" là việc làm được ngay trong app (VD: làm đề Speaking chưa làm ở chế độ thi bấm giờ, xem lại Part có wrongPct cao, ôn gói từ vựng mỗi ngày, ôn các khung Frame Drills đến hạn, làm bù việc trễ). Nếu lịch next7 có điểm chưa hợp lý (quá tải, thiếu kỹ năng yếu nhất, dồn quá nhiều kỹ năng đã đạt) thì nói rõ trong một ưu tiên.
 4. "message": 1 câu nhắc nhở / động viên thực tế.
 Không bịa số liệu không có trong JSON. Không nhắc tới thông tin cá nhân.`;
 const COACH_SCHEMA = {

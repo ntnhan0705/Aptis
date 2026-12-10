@@ -78,7 +78,7 @@ test('generate: tuần cuối có 1 buổi thi bấm giờ mỗi kỹ năng; hô
   const mocks = tasksOf(days).filter((t) => t.kind === 'mock');
   assert.deepEqual(J(mocks.map((t) => t.skill).sort()), J(P.SKILLS.slice().sort()));
   assert.ok(mocks.every((t) => t.date >= '2027-02-08' && t.date < '2027-02-14'));
-  assert.deepEqual(J(days['2027-02-14'].map((t) => t.skill)), ['vocab']);
+  assert.deepEqual(J(days['2027-02-14'].map((t) => t.skill)), ['vocab', 'frames']);   // ôn nhẹ: từ vựng + khung đến hạn
 });
 
 test('generate: lộ trình ngắn (< 14 ngày học) không có tuần thi thử', () => {
@@ -147,7 +147,7 @@ test('minutesFor: đúng thời gian thi chính thức Aptis ESOL General, khôn
   assert.equal(P.minutesFor({ reading: { de1: { history: [h(1500), h(9000)] } } }, 'reading'), 35);
   const s = S({ wdMin: 120, weMin: 120 }), days = P.generate(s, {}, TODAY);
   Object.keys(days).forEach((d) => days[d].forEach((t) => {
-    if (t.skill !== 'vocab') assert.equal(t.min, P.DEFAULT_MIN[t.skill], d + ' ' + t.skill);
+    if (!P.isDaily(t)) assert.equal(t.min, P.DEFAULT_MIN[t.skill], d + ' ' + t.skill);
   }));
 });
 
@@ -168,4 +168,42 @@ test('SETS khớp thứ tự đề trên trang Writing / Speaking (15 đề tr�
   if (W) assert.deepEqual(J(P.SETS.writing), J(W.ORDER.slice(0, W.FOCUS)));
   if (Sp) assert.deepEqual(J(P.SETS.speaking), J(Sp.ORDER.slice(0, Sp.FOCUS)));
   assert.ok(W || Sp, 'đọc được ít nhất một engine');
+});
+
+/* ---- Frame Drills: việc ngắn mỗi ngày sau gói từ vựng ---- */
+test('generate: mỗi ngày học có Frame Drills ngay sau từ vựng — 15 phút (ngày ≥ 60 phút) hoặc 10 phút; không đủ chỗ thì bỏ', () => {
+  const s = P.clean(S({ wdMin: 40, weMin: 150 })), days = P.generate(s, {}, TODAY);
+  for (const d of Object.keys(days)) {
+    if (!days[d].length || d === '2027-02-14') continue;
+    assert.deepEqual(J(days[d].slice(0, 2).map((t) => t.skill)), ['vocab', 'frames'], d);
+    assert.equal(days[d][1].min, P.capacity(s, d) >= 60 ? 15 : 10, d);
+    assert.equal(days[d].filter((t) => t.skill === 'frames').length, 1, d);
+  }
+  const tiny = P.generate(P.clean(S({ wdMin: 15, weMin: 15 })), {}, TODAY);
+  assert.equal(tiny['2027-01-04'].some((t) => t.skill === 'frames'), false);   // 15 phút: chỉ đủ gói từ
+});
+
+test('status: Frame Drills xong khi 1 khung tới bước Dùng tự do hoặc 2 khung trong ngày', () => {
+  const day = '2027-01-04', iso = (h) => new Date(2027, 0, 4, h).toISOString(), other = new Date(2027, 0, 3, 9).toISOString();
+  assert.equal(P.framesDone({ frames: { a: { history: [{ d: iso(9), k: 'c', s: 80 }, { d: iso(10), k: 'b', s: 75 }] } } }, day), false);
+  assert.equal(P.framesDone({ frames: { a: { history: [{ d: iso(9), k: 'fr', s: 60 }] } } }, day), true);
+  assert.equal(P.framesDone({ frames: { a: { history: [{ d: iso(9), k: 'c', s: 80 }] }, b: { history: [{ d: iso(11), k: 'sw', s: 70 }] } } }, day), true);
+  assert.equal(P.framesDone({ frames: { a: { history: [{ d: other, k: 'fr', s: 90 }] } } }, day), false);    // hôm khác không tính
+  const plan = { created: day, days: { [day]: [{ skill: 'vocab', de: 0, kind: 'vocab', min: 15 }, { skill: 'frames', de: 0, kind: 'frames', min: 15 }] } };
+  const st = P.status(plan, { frames: { a: { history: [{ d: iso(9), k: 'fr', s: 60 }] } } }, day);
+  assert.equal(st[day + '|1'].done, true);
+  assert.equal(st[day + '|0'].done, false);
+});
+
+test('summary + advice + coach: Frame Drills không tính là đề; báo khung đến hạn', () => {
+  const prog = { frames: { a: { attempts: 3, st: 2, due: '2027-01-03' }, b: { attempts: 1, st: 1, due: '2027-01-09' } } };
+  const plan = P.build(S(), prog, TODAY), st = P.status(plan, prog, TODAY), sum = P.summary(plan, st, TODAY);
+  assert.ok(sum.all.some((x) => x.t.skill === 'frames'));
+  assert.equal(sum.total, sum.all.filter((x) => x.t.skill !== 'vocab' && x.t.skill !== 'frames').length);
+  assert.match(P.advice(plan, prog, TODAY, sum).map((a) => a.text).join(' '), /Hiện có 1 khung đến hạn ôn/);
+  const snap = J(P.coachSnapshot(plan, prog, TODAY, sum));
+  assert.deepEqual(snap.frames, { reflexFrames: 1, total: 63, dueToday: 1 });
+  assert.equal(P.label({ skill: 'frames', de: 0 }), 'Frame Drills — ôn khung đến hạn + khung mới');
+  assert.equal(P.shortCode({ skill: 'frames', de: 0 }), 'F');
+  assert.equal(P.href({ skill: 'frames', de: 0 }), 'aptis_vocab_preview.html');
 });

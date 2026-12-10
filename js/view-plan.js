@@ -13,7 +13,7 @@
   var DOW_ORDER = [1, 2, 3, 4, 5, 6, 0];
   var MIN_OPTS = [0, 15, 30, 45, 60, 90, 120, 150, 180, 240, 300];
   var KIND = {
-    'new': ['đề mới', 'badge-info'], redo: ['làm lại', 'badge-ghost'], mock: ['thi thử', 'badge-warning'], vocab: ['gói từ', 'badge-ghost']
+    'new': ['đề mới', 'badge-info'], redo: ['làm lại', 'badge-ghost'], mock: ['thi thử', 'badge-warning'], vocab: ['gói từ', 'badge-ghost'], frames: ['nói phản xạ', 'badge-ghost']
   };
   var TONE = {
     ok: ['check', 'text-success'], info: ['compass', 'text-info'], warn: ['alert', 'text-warning']
@@ -142,7 +142,7 @@
     if (!rows) return '';
     return '<div class="card border border-base-300 bg-base-100"><div class="card-body gap-1 p-5"><h2 class="text-lg font-semibold">7 ngày tới</h2>' +
       '<ul class="divide-y divide-base-200">' + rows + '</ul>' +
-      '<p class="mt-1 text-xs text-base-content/55">V từ vựng · L/R/W/S/G + số đề (giống số trên từng trang) · màu vàng = thi bấm giờ. Bấm để mở đề.</p></div></div>';
+      '<p class="mt-1 text-xs text-base-content/55">V từ vựng · F Frame Drills · L/R/W/S/G + số đề (giống số trên từng trang) · màu vàng = thi bấm giờ. Bấm để mở đề.</p></div></div>';
   }
   function adviceCard(items) {
     return '<div class="card border border-base-300 bg-base-100"><div class="card-body gap-3 p-5"><h2 class="text-lg font-semibold">Lời khuyên</h2>' +

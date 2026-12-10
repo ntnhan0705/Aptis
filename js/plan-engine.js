@@ -1,7 +1,7 @@
 /* Lộ trình ôn thi — CHỈ logic: không DOM, không localStorage, không fetch.
    Người học nhập: mục tiêu (B1/B2/C), ngày bắt đầu, ngày thi, số phút học ngày thường / cuối tuần, ngày nghỉ.
    Engine xếp lịch theo quy tắc:
-   - Mỗi ngày học: gói từ vựng ngắn trước, phần còn lại xếp đề. Kỹ năng càng xa mục tiêu càng được nhiều buổi
+   - Mỗi ngày học: gói từ vựng ngắn trước, rồi Frame Drills (ôn khung đến hạn + khung mới), phần còn lại xếp đề. Kỹ năng càng xa mục tiêu càng được nhiều buổi
      (chia theo trọng số, kỹ năng chưa có điểm coi như còn xa); kỹ năng đã đạt mục tiêu vẫn có buổi duy trì.
    - Trong mỗi kỹ năng: đề chưa làm trước (theo thứ tự trên trang), hết thì làm lại đề điểm thấp nhất.
    - 7 ngày cuối (khi lộ trình đủ dài): mỗi kỹ năng 1 lần thi bấm giờ như thật; ngày trước thi chỉ ôn nhẹ.
@@ -11,7 +11,7 @@
   'use strict';
   var Score = root.AptisScore;
 
-  var VER = 2;                                   // 2: phút mỗi đề = thời gian thi chính thức
+  var VER = 3;                                   // 2: phút mỗi đề = thời gian thi chính thức · 3: thêm việc Frame Drills mỗi ngày
   var SKILLS = ['listening', 'reading', 'writing', 'speaking', 'gvtest'];
   // Đề được xếp lịch, theo thứ tự hiển thị trên từng trang.
   // Reading = DE_ORDER_R (data/reading-tests.js); Writing / Speaking = 15 đề trọng tâm đầu của ORDER trong writing-engine / speaking-engine.
@@ -22,16 +22,19 @@
     speaking: [21, 22, 1, 2, 3, 4, 5, 8, 9, 10, 12, 13, 14, 16, 17],
     gvtest: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
   };
-  var NAME = { listening: 'Listening', reading: 'Reading', writing: 'Writing', speaking: 'Speaking', gvtest: 'Grammar & Vocab', vocab: 'Từ vựng' };
+  var NAME = { listening: 'Listening', reading: 'Reading', writing: 'Writing', speaking: 'Speaking', gvtest: 'Grammar & Vocab', vocab: 'Từ vựng', frames: 'Frame Drills' };
   var FILE = { listening: 'aptis_listening_all.html', reading: 'aptis_reading_all.html', writing: 'aptis_writing_all.html',
-               speaking: 'aptis_speaking_all.html', gvtest: 'aptis_gv_test.html', vocab: 'aptis_vocab_all.html' };
-  var CODE = { listening: 'L', reading: 'R', writing: 'W', speaking: 'S', gvtest: 'G', vocab: 'V' };
+               speaking: 'aptis_speaking_all.html', gvtest: 'aptis_gv_test.html', vocab: 'aptis_vocab_all.html', frames: 'aptis_vocab_preview.html' };
+  var CODE = { listening: 'L', reading: 'R', writing: 'W', speaking: 'S', gvtest: 'G', vocab: 'V', frames: 'F' };
   /* Thời gian làm bài chính thức — Aptis ESOL General (British Council): Core (Grammar & Vocab) 25, Listening 40,
      Reading 35, Writing 50, Speaking 12 phút. Mỗi việc làm đề trong lịch = đúng thời gian thi thật của phần đó. */
   var DEFAULT_MIN = { listening: 40, reading: 35, writing: 50, speaking: 12, gvtest: 25 };
   var LEVELS = ['B1', 'B2', 'C'];
   var GV_CUT = { B1: 30, B2: 40, C: 45 };          // Grammar & Vocab không có bảng CEFR chính thức — mốc của app
   var VOCAB_MIN = 15, VOCAB_SHORT = 10, VOCAB_DONE_SEEN = 20;
+  // Frame Drills mỗi ngày: 15 phút (ngày có ≥ 60 phút) hoặc 10 phút. Xong = 1 khung đi tới bước Dùng tự do, hoặc 2 khung bất kỳ trong ngày.
+  var FRAMES_MIN = 15, FRAMES_SHORT = 10, FRAMES_FULL_DAY = 60, FRAMES_DONE = 2;
+  function isDaily(t) { return t.skill === 'vocab' || t.skill === 'frames'; }   // việc ngắn mỗi ngày, không phải đề
   var MOCK_WINDOW = 7, MOCK_MIN_DAYS = 14;         // tuần thi thử chỉ khi lộ trình có ≥ 14 ngày học
   var MAX_PER_SKILL_DAY = 2;
   var SPEAK_AI_PER_TASK = 3;                       // 3 lần AI chấm câu nói trong ngày = 1 buổi Speaking
@@ -143,12 +146,15 @@
       days[d] = list;
       if (!cap) continue;
       if (d === last && study.length > 1) {              // hôm trước ngày thi: ôn nhẹ
-        list.push(task('vocab', 0, 'vocab', Math.min(cap, VOCAB_SHORT), 'Ôn nhẹ từ vựng, xem lại khung Writing/Speaking, ngủ sớm'));
+        var lv = Math.min(cap, VOCAB_SHORT);
+        list.push(task('vocab', 0, 'vocab', lv, 'Ôn nhẹ từ vựng, ngủ sớm'));
+        if (cap - lv >= FRAMES_SHORT) list.push(task('frames', 0, 'frames', FRAMES_SHORT, 'Chỉ ôn khung đến hạn, nói thành tiếng — không học khung mới'));
         continue;
       }
       var rem = cap, count = {};
       var v = cap >= 45 ? VOCAB_MIN : Math.min(cap, VOCAB_SHORT);
       list.push(task('vocab', 0, 'vocab', v)); rem -= v;
+      if (rem >= FRAMES_SHORT) { var fm = cap >= FRAMES_FULL_DAY ? FRAMES_MIN : FRAMES_SHORT; list.push(task('frames', 0, 'frames', fm)); rem -= fm; }
       if (mockDays.indexOf(d) >= 0) {                     // tuần thi thử
         for (var k = 0; k < perDay && mocks.length; k++) {
           var mi = -1;
@@ -198,6 +204,20 @@
     }
     return ev.sort(function (a, b) { return a.day < b.day ? -1 : a.day > b.day ? 1 : 0; });
   }
+  /* Frame Drills trong ngày (prog.frames — js/frame-progress.js): ≥ 1 khung có lần chấm bước Dùng tự do, hoặc ≥ FRAMES_DONE khung được chấm */
+  function framesDone(prog, day) {
+    var F = (prog || {}).frames || {}, n = 0, full = false;
+    Object.keys(F).forEach(function (id) {
+      var hs = ((F[id] && F[id].history) || []).filter(function (h) { return h && h.d && dayOf(h.d) === day; });
+      if (!hs.length) return;
+      n++; if (hs.some(function (h) { return h.k === 'fr'; })) full = true;
+    });
+    return full || n >= FRAMES_DONE;
+  }
+  function framesDue(prog, today) {
+    var F = (prog || {}).frames || {};
+    return Object.keys(F).filter(function (id) { return F[id] && F[id].due && F[id].due <= today; }).length;
+  }
   function vocabDone(prog, day) {
     var pk = ((prog || {}).vpack || {})[day], lg = ((prog || {}).vlog || {})[day];
     return !!((pk && pk.doneAt) || (lg && lg.seen >= VOCAB_DONE_SEEN));
@@ -211,6 +231,7 @@
       D[d].forEach(function (t, i) {
         var key = d + '|' + i;
         if (t.skill === 'vocab') { st[key] = { done: vocabDone(prog, d) }; return; }
+        if (t.skill === 'frames') { st[key] = { done: framesDone(prog, d) }; return; }
         st[key] = { done: false };
         (bySkill[t.skill] = bySkill[t.skill] || []).push({ d: d, key: key, de: t.de });
       });
@@ -235,7 +256,7 @@
   function summary(plan, st, today) {
     var D = plan.days, s = plan.settings, all = [], todayList = [];
     Object.keys(D).sort().forEach(function (d) { D[d].forEach(function (t, i) { var x = { date: d, i: i, t: t, done: !!(st[d + '|' + i] || {}).done }; all.push(x); if (d === today) todayList.push(x); }); });
-    var tests = all.filter(function (x) { return x.t.skill !== 'vocab'; });
+    var tests = all.filter(function (x) { return !isDaily(x.t); });
     var late = tests.filter(function (x) { return x.date < today && !x.done; });
     var ahead = tests.filter(function (x) { return x.date > today && x.done; });
     var done = tests.filter(function (x) { return x.done; }).length;
@@ -274,6 +295,9 @@
     });
     var mocks = sum.all.filter(function (x) { return x.t.kind === 'mock'; });
     if (mocks.length) out.push({ tone: 'info', text: 'Tuần cuối (từ ' + fmt(mocks[0].date) + '): mỗi kỹ năng 1 lần thi bấm giờ như thật. Hôm trước ngày thi chỉ ôn nhẹ.' });
+    var fDue = framesDue(prog, today);
+    out.push({ tone: fDue ? 'warn' : 'info', text: 'Mỗi ngày học có 10–15 phút Frame Drills: ôn khung đến hạn trước, rồi luyện khung mới — tính xong khi đi hết 1 khung tới bước Dùng tự do, hoặc luyện 2 khung.' +
+      (fDue ? ' Hiện có ' + fDue + ' khung đến hạn ôn.' : '') });
     if (sum.late.length) out.push({ tone: 'warn', text: 'Đang trễ ' + sum.late.length + ' việc (~' + sum.lateMin + ' phút). Làm bù trong vài ngày tới, hoặc bấm "Xếp lại lịch từ hôm nay" để chia lại.' });
     return out;
   }
@@ -282,15 +306,16 @@
   /* ---------- Nhãn & đường dẫn ---------- */
   function label(t) {
     if (t.skill === 'vocab') return 'Từ vựng — gói từ hôm nay';
+    if (t.skill === 'frames') return 'Frame Drills — ôn khung đến hạn + khung mới';
     var i = SETS[t.skill].indexOf(t.de), n = t.skill === 'listening' || t.skill === 'gvtest' ? t.de : (i >= 0 ? i + 1 : t.de);
     return NAME[t.skill] + ' — Đề ' + n;
   }
   function shortCode(t) {
-    if (t.skill === 'vocab') return 'V';
+    if (isDaily(t)) return CODE[t.skill];
     var i = SETS[t.skill].indexOf(t.de);
     return CODE[t.skill] + (t.skill === 'listening' || t.skill === 'gvtest' ? t.de : (i >= 0 ? i + 1 : t.de));
   }
-  function href(t) { return t.skill === 'vocab' ? FILE.vocab : FILE[t.skill] + '?de=' + t.de; }
+  function href(t) { return isDaily(t) ? FILE[t.skill] : FILE[t.skill] + '?de=' + t.de; }
 
   /* ---------- Số liệu gửi AI coach (không có bài làm, không có thông tin cá nhân) ---------- */
   function coachSnapshot(plan, prog, today, sum) {
@@ -312,6 +337,8 @@
       }),
       plan: { tasks: sum.total, done: sum.done, late: sum.late.length, lateMinutes: sum.lateMin },
       vocab: (function () { var V = (prog || {}).vocab || {}; return { learnedWords: Object.keys(V).filter(function (k) { return V[k] && V[k].seen > 0; }).length, total: 184 }; })(),
+      frames: (function () { var F = (prog || {}).frames || {}, def = defOf('frames');
+        return { reflexFrames: Object.keys(F).filter(function (k) { return F[k] && F[k].st === 2; }).length, total: def ? def.total : 0, dueToday: framesDue(prog, today) }; })(),
       next7: next7
     };
   }
@@ -322,6 +349,6 @@
     defaults: defaults, clean: clean, validate: validate, capacity: capacity,
     cutFor: cutFor, minutesFor: minutesFor, skillInfo: skillInfo,
     generate: generate, build: build, status: status, summary: summary, advice: advice,
-    label: label, shortCode: shortCode, href: href, coachSnapshot: coachSnapshot
+    label: label, shortCode: shortCode, href: href, coachSnapshot: coachSnapshot, framesDone: framesDone, isDaily: isDaily
   };
 })(typeof globalThis !== 'undefined' ? globalThis : this);
