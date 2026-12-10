@@ -127,7 +127,8 @@
   (function () {
     var FD = window.FRAME_DATA; if (!FD) return;
     UNITS.forEach(function (u) {
-      var part = u.id.toUpperCase(), list = FD.FRAMES.filter(function (x) { return x.part === part; });
+      var part = u.id === 'writing' ? 'W' : u.id.toUpperCase(), list = FD.FRAMES.filter(function (x) { return x.part === part; });
+      var pd = FD.PARTS.filter(function (x) { return x.id === part; })[0]; if (pd) { u.name = pd.name; u.life = pd.life; u.exam = pd.exam; u.note = ''; }
       if (!list.length) return;
       u.items = list.map(function (x) { return { id: x.id, f: x.b2, vi: x.vi, eg: x.eg, ipa: x.ipa, src: x.src, w: x.w, gr: x.gr, st: 0, c1: x.c1, c1eg: x.c1eg, c1ipa: x.c1ipa, up: x.up, c1w: x.c1w || [] }; });
       u.done = 0;
@@ -276,7 +277,7 @@
     var body = u.items.length ? u.items.map(function (it, i) {
       return '<div class="card border border-base-300 bg-base-100"><div class="card-body gap-2 p-4">' +
         '<div class="flex flex-wrap items-center justify-between gap-2"><p class="text-lg font-semibold"><span class="badge badge-primary badge-soft badge-sm mr-2 align-middle">B2</span>' + esc(it.f) + '</p><span class="' + ST[it.st][0] + '">' + ST[it.st][1] + '</span></div>' +
-        '<p class="text-sm text-base-content/55">' + esc(it.vi) + (it.src ? ' · <span class="text-base-content/45">câu của bạn ở Speaking ' + esc(it.src) + '</span>' : '') + '</p>' +
+        '<p class="text-sm text-base-content/55">' + esc(it.vi) + (it.src ? ' · <span class="text-base-content/45">câu của bạn ở ' + esc(/^Writing /.test(it.src) ? it.src : 'Speaking ' + it.src) + '</span>' : '') + '</p>' +
         '<div class="rounded-box bg-base-200/60 px-3 py-2"><p>' + esc(it.eg) + '</p>' + (it.ipa ? '<p class="mt-0.5 text-sm text-base-content/55">' + esc(it.ipa) + '</p>' : '') + '</div>' + wordTable(it.w || []) + gramBox(it.gr) + fillBlock(it) + c1Block(it) +
         '<div class="flex flex-wrap gap-2">' + sayBtn(it.eg, 'Nghe câu') +
           '<button class="btn btn-sm btn-primary" data-go="loop" data-i="' + i + '">' + icon('play', 'size-4') + 'Luyện cụm này</button></div>' +

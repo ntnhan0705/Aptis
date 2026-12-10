@@ -13,6 +13,17 @@ vm.createContext(CTX);
   .forEach((f) => vm.runInContext(fs.readFileSync(path.join(ROOT, f), 'utf8'), CTX));
 const { PARTS, FRAMES } = CTX.FRAME_DATA;
 const { TOPICS, WORDS } = CTX.FRAME_WORDS;
+// Writing: câu trong đáp án mẫu → "Writing Đề X · Q…" (số đề như trang Writing hiển thị)
+const WCTX = {};
+vm.createContext(WCTX);
+['data/writing-tests.js', 'js/attempt-core.js', 'js/vocab-core.js', 'js/writing-engine.js']
+  .forEach((f) => vm.runInContext(fs.readFileSync(path.join(ROOT, f), 'utf8'), WCTX));
+const WSRC = {};
+WCTX.WRITING_DATA.EXAMS.forEach((e, ei) => e.items.forEach((it) => {
+  if (it.tag === 'Q1') return;
+  const where = 'Writing Đề ' + WCTX.WritingEngine.deNum(ei + 1) + ' · ' + it.tag + (it.tag === 'Q4' ? (it.range[0] >= 100 ? ' email trang trọng' : ' email thân mật') : '');
+  it.answer.split(/\n|(?<=[.!?])\s+/).forEach((t) => { t = t.trim(); if (t && !WSRC[t]) WSRC[t] = where; });
+}));
 const DECK = CTX.SPEAKING_DATA.DECK, E = CTX.SpeakingEngine;
 const plain = (s) => s.map((x) => x[0]).join('');
 
@@ -48,11 +59,13 @@ test('id không trùng, part hợp lệ, Part nào cũng có khung', () => {
   pids.forEach((p) => assert.ok(FRAMES.some((x) => x.part === p), p + ' chưa có khung'));
 });
 
-test('câu mẫu B2 là câu trả lời thật, nguyên văn trong đề Speaking, đúng nguồn', () => {
+test('câu mẫu B2 là câu trả lời thật, nguyên văn trong đề Speaking / Writing, đúng nguồn', () => {
   FRAMES.forEach((x) => {
-    assert.ok(SRC[x.eg], x.id + ': câu mẫu không có trong đề — không được bịa');
-    assert.equal(x.src, SRC[x.eg], x.id + ': nguồn đề sai');
+    const map = x.part === 'W' ? WSRC : SRC;
+    assert.ok(map[x.eg], x.id + ': câu mẫu không có trong đề — không được bịa');
+    assert.equal(x.src, map[x.eg], x.id + ': nguồn đề sai');
   });
+  assert.ok(FRAMES.filter((x) => x.part === 'W').length >= 20, 'ít nhất 20 khung Writing');
 });
 
 test('khung khớp câu: phần cố định đầu khung có trong câu', () => {
@@ -75,7 +88,7 @@ test('kho từ: đủ trường, IPA trong /…/, chủ đề và khung hợp l�
     ['en', 'ipa', 'vi', 't', 'eg', 'hl'].forEach((k) => assert.ok(w[k], w.en + ' thiếu ' + k));
     assert.match(w.ipa, /^\/.+\/$/, w.en + ' IPA phải nằm trong /…/');
     assert.ok(tids.includes(w.t), w.en + ' chủ đề lạ');
-    if (w.fr) assert.ok(fids.includes(w.fr), w.en + ' khung lạ ' + w.fr);
+    if (w.fr) assert.ok(fids.includes(w.fr) && !/^[wef]-/.test(w.fr), w.en + ' phải gắn khung Speaking, không phải ' + w.fr);
   });
   TOPICS.forEach((t) => {
     assert.equal(t.n, WORDS.filter((w) => w.t === t.id).length, t.id + ' đếm sai số từ');
