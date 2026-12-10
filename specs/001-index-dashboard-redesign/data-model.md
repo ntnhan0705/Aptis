@@ -71,7 +71,7 @@ Khoá localStorage `aptis_sync_code` vẫn giữ tên và cách đọc như cũ,
 
 | Khoá | Giá trị | Hạn (TTL) | Ghi chú |
 |------|---------|-----------|---------|
-| `u:<id>` | `{id, name, salt, hash, iter, created, pwChanged, fails, lockUntil, lastSync}` | không | `id`: 3–30 ký tự `[a-z0-9_-]`, luôn chữ thường. `salt` và `hash` dạng base64 |
+| `u:<id>` | `{id, name, salt, hash, iter, created, pwChanged, fails, lockUntil, lastSync}` | không | `id`: 3–64 ký tự `[a-z0-9._@+-]` (cho phép địa chỉ email), luôn chữ thường. `salt` và `hash` dạng base64 |
 | `s:<sha256(token)>` | `{uid, created, exp}` | 30 ngày | token gốc: 32 byte ngẫu nhiên, mã base64url |
 | `inv:<code>` | `{left, exp, created}` | đến `exp` | `code`: 8 ký tự dễ đọc (bỏ 0/O/1/l). Hết lượt thì xoá |
 | `pu:<id>` | JSON tiến độ, cùng định dạng `PROG` | không | dữ liệu của tài khoản |

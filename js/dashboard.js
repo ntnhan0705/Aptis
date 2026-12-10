@@ -21,8 +21,12 @@
     invite: 'Mã mời không hợp lệ, đã hết hạn hoặc hết lượt.',
     taken: 'ID này đã có người dùng. Chọn ID khác.',
     invalid: 'Thông tin chưa hợp lệ.',
-    mismatch: 'Hai lần nhập mật khẩu không khớp.'
+    mismatch: 'Hai lần nhập mật khẩu không khớp.',
+    'no-account': 'Gmail này chưa gắn với tài khoản nào. Đăng nhập bằng ID và mật khẩu, rồi vào Tài khoản & cài đặt → Gắn Gmail. Lần sau sẽ đăng nhập bằng Gmail được.',
+    google: 'Không xác minh được tài khoản Google. Thử lại.',
+    'google-off': 'Đăng nhập bằng Gmail chưa được bật trên máy chủ.'
   };
+  var GOOG = window.AptisGoogle;
 
   /* ---------- Tiện ích hiển thị ---------- */
   var $ = UI.$;
@@ -183,7 +187,14 @@
           '<span class="avatar avatar-placeholder"><span class="w-10 rounded-full bg-secondary text-secondary-content font-semibold">' + initial(st.user) + '</span></span>' +
           '<div class="min-w-0"><div class="font-semibold truncate">' + esc(st.user.name || st.user.id) + '</div><div class="text-sm text-base-content/60">@' + esc(st.user.id) + ' · đang đồng bộ</div></div></div>' +
         '<div class="mt-3 flex flex-wrap gap-2"><button class="btn btn-sm" data-act="sync">' + icon('cloud', 'size-4') + 'Đồng bộ ngay</button>' +
-        '<button class="btn btn-ghost btn-sm" data-act="logout">Đăng xuất</button></div>';
+        '<button class="btn btn-ghost btn-sm" data-act="logout">Đăng xuất</button></div>' +
+        '<div id="gLinkBox" class="mt-4 rounded-box border border-base-300 p-3" hidden>' +
+          (st.user.gmail
+            ? '<p class="text-sm"><span class="font-semibold">Gmail:</span> ' + esc(st.user.gmail) + ' — dùng được để đăng nhập.</p>' +
+              '<button class="btn btn-ghost btn-xs mt-2" data-act="gUnlink">Bỏ gắn Gmail</button>'
+            : '<p class="text-sm font-semibold">Gắn Gmail</p><p class="mt-1 text-sm text-base-content/70">Gắn một lần, lần sau bấm "Đăng nhập bằng Google" là vào, không cần nhớ mật khẩu.</p>' +
+              '<div id="gLinkBtn" class="mt-2 flex min-h-11"></div>') +
+        '</div>';
     } else {
       acc = '<p class="text-sm text-base-content/70">Đăng nhập để lưu tiến độ theo tài khoản và dùng chung trên điện thoại ↔ laptop.</p>' +
         '<div class="mt-3 flex flex-wrap gap-2"><button class="btn btn-primary btn-sm" data-act="login">Đăng nhập</button>' +
@@ -226,6 +237,35 @@
     setAuthTab(tab || 'login');
     $('authFileNote').hidden = !Store.state().fileMode;
     $('authModal').showModal();
+    mountGoogleLogin();
+  }
+
+  /* ---------- Gmail: nút Google trong hộp đăng nhập + gắn Gmail trong Cài đặt ---------- */
+  function googleId() { return Store.state().fileMode ? Promise.resolve(null) : Store.authConfig().then(function (c) { return c && c.google; }); }
+  function mountGoogleLogin() {
+    googleId().then(function (cid) {
+      if (!cid) { $('gWrap').hidden = true; return; }
+      $('gWrap').hidden = false;
+      GOOG.mount($('gBtn'), cid, function (cred) {
+        $('authErr').hidden = true;
+        Store.googleLogin(cred)
+          .then(function (st) { $('authModal').close(); toast('Xin chào ' + (st.user ? st.user.name : '') + '!', 'ok'); })
+          .catch(showAuthErr);
+      }).then(function (ok) { if (!ok) $('gWrap').hidden = true; });
+    });
+  }
+  function mountGoogleLink(st) {
+    if (!st.user || !$('gLinkBox')) return;
+    googleId().then(function (cid) {
+      var box = $('gLinkBox'); if (!cid || !box) return;
+      box.hidden = false;
+      if (st.user.gmail || !$('gLinkBtn')) return;
+      GOOG.mount($('gLinkBtn'), cid, function (cred) {
+        Store.googleLink(cred)
+          .then(function (s) { toast('Đã gắn Gmail ' + (s.user && s.user.gmail ? s.user.gmail : '') + '.', 'ok'); })
+          .catch(function (e) { toast(e && e.code === 'taken' ? 'Gmail này đã gắn với tài khoản khác.' : (AUTH_MSG[e && e.code] || 'Không gắn được Gmail, thử lại.'), 'err'); });
+      }, { text: 'continue_with' });
+    });
   }
   function showAuthErr(e) {
     var msg = AUTH_MSG[e && e.code] || 'Có lỗi xảy ra, thử lại sau.';
@@ -244,7 +284,7 @@
   function render(st) {
     var now = new Date(), d = Score.dashboard(st.prog, now), v = view();
     window.AptisShell.render(st, d, { current: v, onIndex: true });
-    renderNotice(st); renderSettings(st);
+    renderNotice(st); renderSettings(st); mountGoogleLink(st);
     $('viewOverview').hidden = v !== 'overview';
     $('viewProgress').hidden = v !== 'progress';
     if (v === 'overview') { renderHero(d, st); renderProgress(d); renderSkills(d); }
@@ -264,7 +304,7 @@
     },
     logout: function () {
       var wipe = confirm('Đăng xuất khỏi máy này.\n\nXoá luôn tiến độ đang lưu trên máy này? (Nên chọn OK nếu đây là máy dùng chung.)\nOK = xoá trên máy · Huỷ = giữ lại');
-      Store.logout(wipe).then(function () { $('settingsModal').close(); toast('Đã đăng xuất.', 'info'); });
+      Store.logout(wipe).then(function () { GOOG.signOut(); $('settingsModal').close(); toast('Đã đăng xuất.', 'info'); });
     },
     export: function () {
       var blob = new Blob([Store.exportJson()], { type: 'application/json' });
@@ -274,6 +314,11 @@
     syncOff: function () {
       if (!confirm('Tắt đồng bộ trên máy này? Tiến độ vẫn giữ, chỉ ngừng đồng bộ.')) return;
       Store.syncOff(); toast('Đã tắt đồng bộ trên máy này.', 'info');
+    },
+    gUnlink: function (btn) {
+      if (!confirm('Bỏ gắn Gmail? Sau đó chỉ đăng nhập được bằng ID và mật khẩu.')) return;
+      withBusy(btn, Store.googleUnlink()).then(function () { GOOG.signOut(); toast('Đã bỏ gắn Gmail.', 'info'); },
+        function () { toast('Không bỏ gắn được, thử lại.', 'err'); });
     },
     import: function () { $('importFile').value = ''; $('importFile').click(); },
     reset: function () {

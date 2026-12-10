@@ -85,9 +85,14 @@
     </div>
     <div id="authErr" role="alert" class="alert alert-error alert-soft mb-3 text-sm" hidden><span id="authErrText"></span></div>
 
+    <div id="gWrap" hidden>
+      <div id="gBtn" class="flex min-h-11 justify-center"></div>
+      <div class="divider my-3 text-xs text-base-content/50">hoặc dùng ID và mật khẩu</div>
+    </div>
+
     <form id="loginForm" class="space-y-3" autocomplete="on">
       <label class="block">
-        <span class="mb-1 block text-sm font-medium">ID</span>
+        <span class="mb-1 block text-sm font-medium">ID hoặc email đã đăng ký</span>
         <input id="loginId" class="input w-full" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" required>
       </label>
       <label class="block">
@@ -106,7 +111,7 @@
       <label class="block">
         <span class="mb-1 block text-sm font-medium">ID đăng nhập</span>
         <input id="regId" class="input w-full" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" required>
-        <span class="mt-1 block text-xs text-base-content/55">3–30 ký tự: chữ thường, số, dấu - hoặc _</span>
+        <span class="mt-1 block text-xs text-base-content/55">Tên tuỳ chọn hoặc địa chỉ email, 3–64 ký tự, không dấu cách</span>
       </label>
       <label class="block">
         <span class="mb-1 block text-sm font-medium">Tên hiển thị</span>
@@ -136,6 +141,7 @@
 <script src="js/ui-kit.js"></script>
 <script src="js/ui-shell.js"></script>
 <script src="js/view-progress.js"></script>
+<script src="js/google-signin.js"></script>
 <script src="js/dashboard.js"></script>
 </body>
 </html>
