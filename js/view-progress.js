@@ -127,7 +127,7 @@
   }
 
   function chartSection(r) {
-    var list = r.skills.filter(function (s) { return s.def.kind !== 'vocab'; });
+    var list = r.skills.filter(function (s) { return Score.isAptis(s.def); });
     return '<section><h2 class="text-lg font-semibold">Điểm theo kỹ năng</h2>' +
       '<p class="mb-3 text-sm text-base-content/60">Điểm từng lượt quy ra thang Aptis 0–50 (điểm % ÷ 2, như trang Lộ trình); nền là các bậc CEFR theo ngưỡng tham khảo Aptis của từng kỹ năng. Rê chuột hoặc dùng phím ← → để xem từng lượt.</p>' +
       '<div class="grid gap-4 lg:grid-cols-2">' + list.map(chartCard).join('') + '</div></section>';
@@ -154,7 +154,7 @@
   function partSection(r) {
     var prioByKey = {};
     r.priorities.forEach(function (p) { if (p.part) prioByKey[p.def.key + '|' + p.part.code] = p.rank; });
-    var list = r.skills.filter(function (s) { return s.def.kind !== 'vocab'; });
+    var list = r.skills.filter(function (s) { return Score.isAptis(s.def); });
     return '<section><h2 class="text-lg font-semibold">Mạnh, yếu theo Part</h2>' +
       '<p class="mb-3 text-sm text-base-content/60">Tỉ lệ câu đúng theo từng Part, gộp mọi đề đã làm (% câu đúng, không phải điểm Aptis). Tốt ≥ ' + GOOD + '% · Khá ≥ ' + Score.LEVEL_MIN.fair + '%.</p>' +
       '<div class="grid gap-4 lg:grid-cols-2">' + list.map(function (s) { return partCard(s, prioByKey); }).join('') + '</div></section>';

@@ -256,7 +256,7 @@
     var ids = allIds(), now = new Date(), sm = FP.summary(frames(), ids, now), nx = FP.next(frames(), ids, now), nf = nx && FBY[nx.id], nu = nx && findFrame(nx.id);
     var weak = sm.weak.slice(0, 2);
     return '<div class="flex items-start gap-4">' +
-        '<span class="grid size-12 shrink-0 place-items-center rounded-2xl border border-base-300 bg-base-100 text-primary">' + icon('vocab', 'size-6') + '</span>' +
+        '<span class="grid size-12 shrink-0 place-items-center rounded-2xl border border-base-300 bg-base-100 text-primary">' + icon('frames', 'size-6') + '</span>' +
         '<div><p class="text-xs font-semibold uppercase tracking-[0.14em] text-base-content/55">Phản xạ khung · Frame Drills</p>' +
         '<h1 class="text-3xl font-bold tracking-tight">Frame Drills</h1>' +
         '<p class="mt-1 text-base-content/65">Luyện khung câu đến mức nói ra không cần nghĩ — dùng được khi <b>thi Aptis</b> và khi <b>làm việc</b> với đồng nghiệp, khách hàng.</p></div></div>' +
@@ -617,7 +617,7 @@
     draw(); window.scrollTo(0, 0);
   });
 
-  function render(st) { window.AptisShell.render(st, Score.dashboard(st.prog, new Date()), { current: 'vocab', onIndex: false }); }
+  function render(st) { window.AptisShell.render(st, Score.dashboard(st.prog, new Date()), { current: 'frames', onIndex: false }); }
   Store.subscribe(render);
   Store.subscribe(function () { draw(); });
   render(Store.state());

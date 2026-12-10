@@ -62,6 +62,8 @@
         (ov.scored ? 'Đạt mục tiêu ' + ov.met + '/' + ov.total + ' phần thi' : 'Chưa có điểm') + '</span>' +
       '<span class="badge badge-outline gap-1.5 border-base-300 bg-base-100 py-3 font-medium">' + icon('calendar', 'size-3.5 text-primary') +
         'Học gần nhất ' + fmtDate(d.lastActivity) + '</span>';
+    var fr = d.skills.filter(function (x) { return x.def.kind === 'frames'; })[0];      // khung Frame Drills đến hạn ôn
+    if (fr && fr.sum.due) chips += '<a href="' + fr.def.file + '" class="badge badge-error badge-soft gap-1.5 py-3 font-medium">' + icon('frames', 'size-3.5') + fr.sum.due + ' khung Frame Drills cần ôn</a>';
     var go = n.skill
       ? '<a href="' + n.skill.file + '" class="btn btn-primary shadow-sm">Ôn tiếp: ' + esc(n.skill.short || n.skill.name) + icon('arrow', 'size-4') + '</a>'
       : '<a href="' + Score.SKILLS[0].file + '" class="btn btn-primary shadow-sm">Làm đề đầu tiên' + icon('arrow', 'size-4') + '</a>';
@@ -157,7 +159,7 @@
   /* ---------- Thẻ kỹ năng ---------- */
   function skillCard(it) {
     var s = it.sum, def = it.def, lv = LEVEL[it.level], aptis = Score.isAptis(def);
-    var scoreLabel = aptis ? 'Hiện tại' : 'Đúng TB';
+    var scoreLabel = aptis ? 'Hiện tại' : (def.scoreLabel || 'Đúng TB'), fresh = s.tried != null ? !s.tried : s.done === 0;
     var scoreVal = aptis ? abText(it.ab) : pctText(s.score);
     return '<a href="' + def.file + '" class="card group border border-base-300 bg-base-100 transition hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-md">' +
       '<div class="card-body gap-3 p-5">' +
@@ -165,11 +167,11 @@
           '<span class="grid size-10 shrink-0 place-items-center rounded-xl bg-base-200 text-primary">' + icon(def.key) + '</span>' +
           '<div class="min-w-0 flex-1"><h3 class="font-semibold leading-snug group-hover:text-primary">' + esc(def.name) + '</h3>' +
           '<p class="text-sm text-base-content/60 line-clamp-2">' + esc(def.sub) + '</p></div>' +
-          (s.done === 0 ? '<span class="badge badge-ghost badge-sm shrink-0">Chưa ôn</span>' : '') +
+          (s.due ? '<span class="badge badge-error badge-soft badge-sm shrink-0">' + s.due + ' cần ôn</span>' : fresh ? '<span class="badge badge-ghost badge-sm shrink-0">Chưa ôn</span>' : '') +
         '</div>' +
         '<progress class="progress h-1.5 text-base-content/40" value="' + s.pct + '" max="100" aria-label="Đã làm ' + s.pct + '%"></progress>' +
         '<dl class="grid grid-cols-3 gap-2 text-sm">' +
-          '<div><dt class="text-xs text-base-content/50">Đã làm</dt><dd class="font-semibold">' + s.done + '/' + s.total + ' <span class="font-normal text-base-content/60">' + def.unit + '</span></dd></div>' +
+          '<div><dt class="text-xs text-base-content/50">' + (def.doneLabel || 'Đã làm') + '</dt><dd class="font-semibold">' + s.done + '/' + s.total + ' <span class="font-normal text-base-content/60">' + def.unit + '</span></dd></div>' +
           '<div><dt class="text-xs text-base-content/50">' + scoreLabel + '</dt><dd class="font-semibold whitespace-nowrap ' + lv.text + '"' +
             (it.ab ? ' title="TB 3 lượt gần nhất, thang Aptis 0–50 · ' + goalLabel(it.level, it.ab) + '"' : '') + '>' + scoreVal + '</dd></div>' +
           '<div><dt class="text-xs text-base-content/50">Gần nhất</dt><dd class="font-semibold">' + fmtDate(s.last) + '</dd></div>' +

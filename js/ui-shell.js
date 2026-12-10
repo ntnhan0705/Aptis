@@ -9,7 +9,7 @@
 
   /* Cây điều hướng: nhóm → các kỹ năng (khoá trong AptisScore.SKILLS) */
   var NAV = [
-    { id: 'skills', label: 'Luyện kỹ năng', icon: 'skills', keys: ['reading', 'listening', 'writing', 'speaking', 'gvtest', 'vocab'] }
+    { id: 'skills', label: 'Luyện kỹ năng', icon: 'skills', keys: ['reading', 'listening', 'writing', 'speaking', 'gvtest', 'vocab', 'frames'] }
   ];
   var navOpen = { skills: true };   // nhớ trạng thái đóng/mở giữa các lần vẽ lại
   var NAV_ACTIVE = 'gap-3 bg-primary/10 font-semibold text-primary', NAV_IDLE = 'gap-3';
@@ -17,8 +17,9 @@
   function initial(u) { return esc((u.name || u.id || '?').charAt(0).toUpperCase()); }
   function skillByKey(d, key) { for (var i = 0; i < d.skills.length; i++) if (d.skills[i].def.key === key) return d.skills[i]; return null; }
 
-  /* Điểm gọn cho thanh bên: "45 · B2", G&V "48/50", Từ vựng "90%" */
+  /* Điểm gọn cho thanh bên: "45 · B2", G&V "48/50", Từ vựng "90%", Frame Drills "3/63" (khung phản xạ) */
   function navScore(it) {
+    if (it.def.kind === 'frames') return it.sum.tried ? it.sum.done + '/' + it.sum.total : '—';
     if (!Score.isAptis(it.def)) return UI.pctText(it.sum.score);
     if (!it.ab) return '—';
     return it.ab.cefr ? it.ab.cur + ' · ' + it.ab.cefr : it.ab.cur + '/50';

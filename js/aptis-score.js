@@ -22,7 +22,11 @@
     { key: 'gvtest',    name: 'Đề Grammar & Vocab', short: 'Grammar & Vocab', file: 'aptis_gv_test.html', total: 10, unit: 'đề', kind: 'gv',
       sub: 'Làm như thi thật · 25 ngữ pháp + 5 nhóm từ = 50 điểm' },
     { key: 'vocab',     name: 'Từ vựng & Ngữ pháp', short: 'Từ vựng', file: 'aptis_vocab_all.html', total: 184, unit: 'từ', kind: 'vocab',
-      sub: '184 từ B2+ · lặp lại ngắt quãng · 480 câu ngữ pháp' }
+      sub: '184 từ B2+ · lặp lại ngắt quãng · 480 câu ngữ pháp' },
+    // Frame Drills: không quy ra thang Aptis. done = số khung "phản xạ"; điểm = phát âm TB (Azure) các lần chấm gần nhất; total = số khung trong data/frame-drills.js
+    { key: 'frames',    name: 'Frame Drills', short: 'Frame Drills', file: 'aptis_vocab_preview.html', total: 63, unit: 'khung', kind: 'frames',
+      doneLabel: 'Phản xạ', scoreLabel: 'Phát âm TB',
+      sub: '63 khung câu B2/C1 · nói phản xạ, Azure chấm phát âm, lịch ôn' }
   ];
 
   var LEVEL_MIN = { good: 80, fair: 60 };   // Tốt ≥ 80, Khá 60–79, Cần ôn < 60
@@ -51,7 +55,7 @@
     if (typeof v !== 'number') return 'none';
     return v >= targetOf(def) ? 'good' : v >= fairOf(def) ? 'fair' : 'weak';
   }
-  function isAptis(def) { return def.kind !== 'vocab'; }
+  function isAptis(def) { return def.kind !== 'vocab' && def.kind !== 'frames'; }   // Từ vựng, Frame Drills: luyện tập, không phải phần thi
 
   function isMap(x) { return !!x && typeof x === 'object' && !Array.isArray(x); }
   function mean(a) { return a.reduce(function (s, v) { return s + v; }, 0) / a.length; }
@@ -93,6 +97,36 @@
     return { done: Math.min(ids.length, def.total), score: accs.length ? Math.round(mean(accs)) : null, last: prog.updated || null };
   }
 
+  /* Frame Drills (prog.frames — ghi bởi js/frame-progress.js): khung phản xạ, khung đến hạn ôn, phát âm TB FRAME_RECENT lần chấm gần nhất */
+  var FRAME_RECENT = 20;
+  function summarizeFrames(prog, def, today) {
+    var F = isMap(prog.frames) ? prog.frames : {}, day = ymd(today || new Date());
+    var ids = Object.keys(F).filter(function (k) { return F[k] && F[k].attempts > 0; });
+    var reflex = 0, due = 0, last = null, pts = [];
+    ids.forEach(function (k) {
+      var r = F[k];
+      if (r.st === 2) reflex++;
+      if (r.due && r.due <= day) due++;
+      if (r.last && (!last || r.last > last)) last = r.last;
+      (Array.isArray(r.history) ? r.history : []).forEach(function (h) { if (h && h.d && typeof h.s === 'number') pts.push(h); });
+    });
+    pts.sort(function (a, b) { return a.d < b.d ? -1 : a.d > b.d ? 1 : 0; });
+    var recent = pts.slice(-FRAME_RECENT).map(function (h) { return h.s; });
+    return { done: Math.min(reflex, def.total), score: recent.length ? Math.round(mean(recent)) : null, last: last, tried: ids.length, due: due };
+  }
+  /* Hoạt động Frame Drills: một lượt = một khung được chấm trong một ngày (nhiều lần nói cụm trong ngày vẫn là 1) */
+  function frameDays(prog) {
+    var F = isMap(prog.frames) ? prog.frames : {}, seen = {}, out = [];
+    Object.keys(F).forEach(function (k) {
+      (F[k] && Array.isArray(F[k].history) ? F[k].history : []).forEach(function (h) {
+        var d = h && h.d && toDate(h.d); if (!d) return;
+        var key = k + '|' + ymd(d); if (seen[key]) return;
+        seen[key] = 1; out.push({ t: h.d, set: k });
+      });
+    });
+    return out;
+  }
+
   function levelOf(score) {
     if (typeof score !== 'number') return 'none';
     if (score >= LEVEL_MIN.good) return 'good';
@@ -100,9 +134,10 @@
     return 'weak';
   }
 
-  function summarize(prog, def) {
+  function summarize(prog, def, today) {
     prog = isMap(prog) ? prog : {};
-    var r = def.kind === 'gv' ? summarizeGv(prog, def) : def.kind === 'vocab' ? summarizeVocab(prog, def) : summarizeSets(prog, def);
+    var r = def.kind === 'gv' ? summarizeGv(prog, def) : def.kind === 'vocab' ? summarizeVocab(prog, def)
+      : def.kind === 'frames' ? summarizeFrames(prog, def, today) : summarizeSets(prog, def);
     r.total = def.total;
     r.pct = def.total ? Math.round(r.done / def.total * 100) : 0;
     r.level = levelOf(r.score);
@@ -248,6 +283,7 @@
     SKILLS.forEach(function (def) {
       scorePoints(prog, def).forEach(function (p) { var k = ymd(weekStart(toDate(p.t))); counts[k] = (counts[k] || 0) + 1; });
     });
+    frameDays(prog).forEach(function (p) { var k = ymd(weekStart(toDate(p.t))); counts[k] = (counts[k] || 0) + 1; });
     var cur = weekStart(today), list = [];
     for (var i = weeks - 1; i >= 0; i--) {
       var w = new Date(cur); w.setDate(w.getDate() - 7 * i);
@@ -279,6 +315,7 @@
   function lastActivity(prog) {
     var last = null;
     SKILLS.forEach(function (def) { scorePoints(prog, def).forEach(function (p) { if (!last || toDate(p.t) > toDate(last)) last = p.t; }); });
+    frameDays(prog).forEach(function (p) { if (!last || toDate(p.t) > toDate(last)) last = p.t; });
     return last;
   }
 
@@ -377,7 +414,7 @@
       var pts = scorePoints(prog, def), rec = record(pts);
       total += pts.length;
       if (rec && (!best || rec.s > best.rec.s)) best = { def: def, rec: rec };
-      var sum = summarize(prog, def), ab = ability(prog, def);
+      var sum = summarize(prog, def, today), ab = ability(prog, def);
       return { def: def, sum: sum, ab: ab, level: itemLevel(def, sum, ab), points: pts, trend: skillTrend(prog, def), record: rec,
                parts: partStats(prog, def), weakPart: weakestPart(prog, def) };
     });
@@ -389,7 +426,7 @@
   /* ----- Điểm vào duy nhất cho giao diện ----- */
   function dashboard(prog, today) {
     prog = isMap(prog) ? prog : {};
-    var items = SKILLS.map(function (def) { var sum = summarize(prog, def), ab = ability(prog, def);
+    var items = SKILLS.map(function (def) { var sum = summarize(prog, def, today), ab = ability(prog, def);
       return { def: def, sum: sum, ab: ab, level: itemLevel(def, sum, ab) }; });
     var ov = overview(items);
     return { skills: items, overview: ov, next: recommend(prog, ov),
@@ -401,7 +438,7 @@
     to50: to50, cefrOf: cefrOf, targetOf: targetOf, goalLevel: goalLevel, ability: ability, isAptis: isAptis,
     summarize: summarize, levelOf: levelOf, overview: overview,
     weakestPart: weakestPart, weakestSet: weakestSet, recommend: recommend,
-    scorePoints: scorePoints, weeklyActivity: weeklyActivity, trends: trends,
+    scorePoints: scorePoints, frameDays: frameDays, weeklyActivity: weeklyActivity, trends: trends,
     skillTrend: skillTrend, partStats: partStats, priorities: priorities, progressReport: progressReport,
     dashboard: dashboard, setLabel: setLabel, partLabel: partLabel
   };

@@ -285,3 +285,36 @@ test('không gợi ý làm lại đề đã đạt mốc B2', () => {
   assert.equal(p[0].part.code, 'Q4');
   assert.equal(p[0].set, null);
 });
+
+/* ---- Frame Drills (prog.frames, ghi bởi js/frame-progress.js) ---- */
+const J = (x) => JSON.parse(JSON.stringify(x));
+test('Frame Drills: không phải phần thi, tổng khung khớp data/frame-drills.js', () => {
+  const fd = {}; vm.createContext(fd);
+  vm.runInContext(fs.readFileSync(path.join(ROOT, 'data/frame-drills.js'), 'utf8'), fd);
+  assert.equal(def('frames').total, fd.FRAME_DATA.FRAMES.length);
+  assert.equal(S.isAptis(def('frames')), false);
+  // thêm Frame Drills không đổi tổng quan các phần thi (vẫn 5 phần, tính trên dữ liệu thật)
+  const d = S.dashboard(REAL, new Date(2026, 11, 10));
+  assert.equal(d.overview.total, 5);
+  assert.equal(d.skills.find((x) => x.def.key === 'frames').sum.tried, 0);
+});
+
+test('Frame Drills: số khung phản xạ, đến hạn ôn, phát âm TB, hoạt động theo ngày', () => {
+  const h = (d, s) => ({ d, k: 'c', s });
+  const prog = { frames: {
+    a: { attempts: 3, st: 2, due: '2026-12-10', last: '2026-12-09T08:00:00Z', history: [h('2026-12-08T08:00:00Z', 60), h('2026-12-09T08:00:00Z', 80), h('2026-12-09T09:00:00Z', 90)] },
+    b: { attempts: 1, st: 1, due: '2026-12-15', last: '2026-12-10T08:00:00Z', history: [h('2026-12-10T08:00:00Z', 70)] },
+    c: { attempts: 0 },
+  } };
+  const today = new Date(2026, 11, 10, 12);
+  const sum = S.summarize(prog, def('frames'), today);
+  assert.deepEqual(J(sum), J({ done: 1, score: 75, last: '2026-12-10T08:00:00Z', tried: 2, due: 1, total: 63, pct: 2, level: 'fair' }));
+  // a có 2 ngày, b 1 ngày → 3 lượt; hai lần chấm a trong ngày 09/12 chỉ tính 1
+  assert.equal(S.frameDays(prog).length, 3);
+  const wk = S.weeklyActivity(prog, today);
+  assert.equal(wk.weeks[wk.weeks.length - 1].count, 3);
+  assert.equal(S.dashboard(prog, today).lastActivity, '2026-12-10T08:00:00Z');
+  // Frame Drills không có điểm thang Aptis, không vào xu hướng
+  assert.equal(S.ability(prog, def('frames')), null);
+  assert.equal(S.dashboard(prog, today).overview.total, 5);
+});
