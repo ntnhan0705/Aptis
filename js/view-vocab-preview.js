@@ -1,5 +1,6 @@
-/* BẢN XEM TRƯỚC — trang Frame Drills (Phản xạ khung), thay cho trang Từ vựng cũ. CHỈ giao diện, dữ liệu MẪU ở dưới.
-   Chưa có logic thật: không chấm, không lưu tiến độ, không gọi AI. Điểm số hiển thị là số giả để xem bố cục.
+/* BẢN XEM TRƯỚC — trang Frame Drills (Phản xạ khung), thay cho trang Từ vựng cũ.
+   Vòng luyện 4 bước chấm phát âm THẬT bằng Azure (js/azure-speech.js thu âm, js/drill-score.js đọc điểm — trang này chỉ vẽ).
+   Chưa có: lưu tiến độ, lịch ôn, AI. Số liệu ở trang chính (khung đã phản xạ, cần ôn hôm nay…) vẫn là mẫu.
    Nhóm = các Part của Aptis. Mỗi khung = 1 câu mẫu (câu trả lời Speaking của bạn) + từ cần học (có phiên âm) + ngữ pháp. Dùng được ở cả công việc lẫn Aptis nhờ bước Thay khung (tình huống trộn Làm / Thi).
    Lưu ý Tailwind: mọi class viết đủ tên (không ghép chuỗi). */
 (function () {
@@ -82,9 +83,7 @@
   var FL = window.FRAME_LOOPS || {};
   var FBY = {}; (window.FRAME_DATA ? window.FRAME_DATA.FRAMES : []).forEach(function (x) { FBY[x.id] = x; });
   function frameLead(id) { var x = FBY[id]; return x ? x.b2.split('___')[0].trim().replace(/[,:]$/, '') : id; }
-  /* Điểm mẫu (chưa chấm thật). Riêng p3-prefer có lỗi mẫu để xem nút "Sửa từ này". */
-  var MOCK_SC = [84, 76, 91, 72, 88], START_LI = 0;   /* vòng luyện mặc định: p3-prefer */
-  var CHUNK_MOCK = { 'p3-prefer': [[66, "I'd: mất âm /d/ — máy nghe thành \"I prefer\""], [88, ''], [70, 'quiet: đọc thành "quite" /kwaɪt/ — thiếu âm /ə/']] };
+  var START_LI = 0;   /* vòng luyện mặc định: p3-prefer */
   /* Sửa một từ yếu: mẹo + thang từ ngắn đến dài, BẬC CUỐI LUÔN LÀ CỤM TRONG CÂU */
   var DRILLS = {
     "I'd": { word: "I'd", ipa: '/aɪd/', tips: ["Nói \"I\" /aɪ/ rồi chạm đầu lưỡi vào lợi sau răng trên để ra /d/ — chỉ chạm nhẹ, không thêm nguyên âm (đừng thành \"ai-đơ\").",
@@ -118,32 +117,34 @@
   var LAST = STEPS.length - 1;
   var ST = [['badge badge-ghost badge-sm', 'chưa luyện'], ['badge badge-warning badge-soft badge-sm', 'nói theo được'], ['badge badge-success badge-soft badge-sm', 'phản xạ']];
 
-  /* lu/li = nhóm + vị trí khung đang luyện · fq = câu hỏi đang chọn ở bước Dùng tự do · spoke = đã nói các cụm (điểm mẫu) */
-  var V = { screen: 'home', unit: null, step: 0, build: 0, c1: false, swap: 0, wsc: {}, drill: null, hint: 0, said: false, lu: 'p3', li: START_LI, fq: 0, spoke: false };
-  /* Điểm từng từ LẤY TỪ LẦN NÓI CỤM / CẢ CÂU (Azure chấm câu trả về điểm từng từ) — không bắt nói từ đơn.
-     Bản xem trước: điểm mẫu sau khi nói các cụm ở bước 1. */
-  var WORD_MOCK = { "I'd": [58, 'mất âm /d/ cuối — máy nghe thành "I prefer"'], personally: [85, ''], prefer: [76, 'trọng âm ở âm tiết sau: pri-FER'], 'fresh air': [90, ''], quiet: [62, 'đọc thành "quite" — thiếu âm /ə/: KWAI-ət'] };
+  /* lu/li = nhóm + vị trí khung đang luyện · fq = câu hỏi đang chọn ở bước Dùng tự do
+     Kết quả Azure của khung đang luyện (mất khi đổi khung — chưa lưu):
+       wsc {từ: [điểm, lời sửa]} = điểm từng từ cần học, LẤY TỪ LẦN NÓI CỤM / CẢ CÂU (không bắt nói từ đơn)
+       cs {cụm: lần nói} · bs {lượt ghép: lần nói} · sw {tình huống: {at, frame, used}} · fr {đề: {at, sec, frames, used, hint}} · ds {"từ|bậc": lần nói}
+       rec = lần thu đang chạy {key, long, max, hear, sec, ctl} · err = {key, msg} · azOpen = mở ô nhập key Azure */
+  var V = { screen: 'home', unit: null, step: 0, build: 0, c1: false, swap: 0, drill: null, hint: 0, lu: 'p3', li: START_LI, fq: 0,
+    wsc: {}, cs: {}, bs: {}, sw: {}, fr: {}, ds: {}, rec: null, err: null, azOpen: false };
   /* Khung đang luyện + dữ liệu vòng luyện của nó (thiếu dữ liệu → cả câu là một cụm) */
   function cur() {
     var u = unitById(V.lu) || unitById('p3'), it = u.items[V.li] || u.items[0];
     return { u: u, it: it, L: FL[it.id] || { chunks: [[it.eg, it.ipa]], links: [], swaps: [], free: [] } };
   }
-  function mockWords(it) { if (it.id === 'p3-prefer') return WORD_MOCK; var o = {}; (it.w || []).forEach(function (w, i) { o[w[0]] = [MOCK_SC[i % MOCK_SC.length], '']; }); return o; }
   function findFrame(id) { for (var a = 0; a < UNITS.length; a++) for (var b = 0; b < UNITS[a].items.length; b++) if (UNITS[a].items[b].id === id) return [UNITS[a].id, b]; return null; }
-  function openLoop(uid, i) { V.lu = uid; V.li = i; V.screen = 'loop'; V.step = 0; V.build = 0; V.c1 = false; V.wsc = {}; V.drill = null; V.hint = 0; V.said = false; V.spoke = false; V.swap = 0; V.fq = 0; }
+  function openLoop(uid, i) { cancelRec(); V.lu = uid; V.li = i; V.screen = 'loop'; V.step = 0; V.build = 0; V.c1 = false; V.drill = null; V.hint = 0; V.swap = 0; V.fq = 0;
+    V.wsc = {}; V.cs = {}; V.bs = {}; V.sw = {}; V.fr = {}; V.ds = {}; V.err = null; }
   // Mở thẳng một màn hình để xem nhanh: ?screen=loop&step=2&c1=1  ·  ?frame=f-ifdone&step=3&fq=1  ·  ?screen=unit&unit=review
   (function () { var q = new URLSearchParams(location.search);
     if (q.get('screen')) V.screen = q.get('screen'); if (q.get('unit')) V.unit = q.get('unit');
-    if (q.get('step')) V.step = +q.get('step') || 0; if (q.get('c1')) V.c1 = true; if (q.get('build')) V.build = +q.get('build') || 0; if (q.get('said')) { V.said = true; V.spoke = true; } if (q.get('hint')) V.hint = +q.get('hint') || 0; if (q.get('drill')) V.drill = q.get('drill'); if (q.get('topic')) { V.screen = 'topic'; V.topic = q.get('topic'); } if (q.get('egroup')) { V.screen = 'egroup'; V.egroup = q.get('egroup'); } if (V.screen === 'unit' && !V.unit) V.unit = 'review';
+    if (q.get('step')) V.step = +q.get('step') || 0; if (q.get('c1')) V.c1 = true; if (q.get('build')) V.build = +q.get('build') || 0; if (q.get('hint')) V.hint = +q.get('hint') || 0; if (q.get('drill')) V.drill = q.get('drill'); if (q.get('topic')) { V.screen = 'topic'; V.topic = q.get('topic'); } if (q.get('egroup')) { V.screen = 'egroup'; V.egroup = q.get('egroup'); } if (V.screen === 'unit' && !V.unit) V.unit = 'review';
     if (q.get('frame')) { var ff = findFrame(q.get('frame')); if (ff) { V.lu = ff[0]; V.li = ff[1]; V.screen = 'loop'; } }
-    if (q.get('fq')) V.fq = +q.get('fq') || 0; if (V.spoke) V.wsc = mockWords(cur().it); })();
+    if (q.get('fq')) V.fq = +q.get('fq') || 0; if (q.get('azure')) V.azOpen = true; })();
 
   /* ---------- đọc to (giọng trình duyệt) ---------- */
   var synth = window.speechSynthesis || null;
   function say(t) { if (!synth) return; synth.cancel(); var u = new SpeechSynthesisUtterance(t); u.lang = 'en-GB'; u.rate = 0.9; synth.speak(u); }
   function sayBtn(t, label) { return '<button class="btn btn-sm" data-say="' + esc(t) + '">' + icon('listening', 'size-4') + (label || 'Nghe') + '</button>'; }
   function unitById(id) { for (var i = 0; i < UNITS.length; i++) if (UNITS[i].id === id) return UNITS[i]; return null; }
-  function mock() { return '<div role="alert" class="alert alert-warning alert-soft text-sm">' + icon('alert', 'size-4') + '<span><b>Bản xem trước giao diện.</b> Dữ liệu và điểm số là mẫu, chưa chấm và chưa lưu thật. Trang Từ vựng cũ vẫn chạy bình thường.</span></div>'; }
+  function mock() { return '<div role="alert" class="alert alert-warning alert-soft text-sm">' + icon('alert', 'size-4') + '<span><b>Bản xem trước.</b> Phát âm trong vòng luyện được Azure chấm thật. Số liệu trang chính (khung đã phản xạ, cần ôn, âm hay sai) vẫn là mẫu; tiến độ chưa lưu. Trang Từ vựng cũ vẫn chạy bình thường.</span></div>'; }
   function back(label, act) { return '<button class="btn btn-ghost btn-sm -ml-2 w-fit" data-go="' + act + '">' + icon('back', 'size-4') + label + '</button>'; }
 
   /* Bảng từ cần học: từ · phiên âm · nghĩa · nút nghe. hit = các chỉ số từ đã dùng (bước Thay khung) */
@@ -340,8 +341,9 @@
         (it.src ? '<p class="text-xs text-base-content/50">Câu mẫu: ' + (wr ? 'bài mẫu của bạn ở ' + esc(it.src) : 'câu trả lời của bạn ở Speaking ' + esc(it.src)) + '</p>' : '') + '</div>' +
         '<div class="flex gap-2"><button class="btn btn-sm btn-ghost" data-jump="-1"' + (V.li === 0 ? ' disabled' : '') + ' aria-label="Khung trước">' + icon('chevLeft', 'size-4') + '</button>' +
           '<button class="btn btn-sm btn-ghost" data-jump="1"' + (V.li >= n - 1 ? ' disabled' : '') + ' aria-label="Khung sau">' + icon('chevRight', 'size-4') + '</button>' +
+          '<button class="btn btn-sm ' + (AZ.ready() ? 'btn-ghost' : 'btn-warning btn-soft') + '" data-azset title="Cài đặt chấm Azure">' + icon('speaking', 'size-4') + (AZ.ready() ? 'Azure ✓' : 'Azure: chưa có key') + '</button>' +
           '<button class="btn btn-sm ' + (V.c1 ? 'btn-secondary' : 'btn-outline btn-secondary') + '" data-c1>' + icon('up', 'size-4') + 'Nâng lên C1</button></div></div>' +
-      (V.c1 ? c1Panel(it) : '') +
+      azPanel() + (V.c1 ? c1Panel(it) : '') +
       '<details class="collapse collapse-arrow border border-base-300 bg-base-100"' + (V.step === 0 ? ' open' : '') + '><summary class="collapse-title py-3 text-sm font-semibold">Từ cần học (' + it.w.length + ') & ngữ pháp · nghĩa khung: <span class="font-normal text-base-content/60">' + esc(it.vi) + '</span></summary>' +
         '<div class="collapse-content space-y-2">' + wordTable(it.w) + gramBox(it.gr) + '</div></details>' + steps +
       '<div class="card border border-base-300 bg-base-100"><div class="card-body gap-4 p-5 sm:p-6">' + body + '</div></div>' +
@@ -350,28 +352,83 @@
           : '<button class="btn btn-secondary flex-1" data-step="' + (V.step + 1) + '">Bước tiếp' + icon('chevRight', 'size-4') + '</button>') + '</div>';
   }
   function hint(t) { return '<p class="text-sm text-base-content/60">' + t + '</p>'; }
+  /* ---------- chấm Azure: js/azure-speech.js thu âm, js/drill-score.js đọc điểm; ở đây chỉ vẽ ---------- */
+  var AZ = window.AzureSpeech, DS = window.DrillScore;
+  function clock(s) { return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); }
+  function liveTxt(r) {
+    return (r.long ? '● ' + clock(r.sec) + (r.max ? ' / ' + clock(r.max) : '') + ' · ' : '') +
+      (r.hear ? 'Máy đang nghe: “' + esc(r.hear) + '”' : r.long ? 'Đang thu — nói xong bấm <b>Dừng &amp; chấm</b> (hết giờ máy tự chấm).' : 'Nói ngay… nói xong im lặng 1–2 giây là máy tự chấm.');
+  }
+  function paintLive() { var el = $('azLive'); if (el && V.rec) el.innerHTML = liveTxt(V.rec); }
+  function cancelRec() { var r = V.rec; V.rec = null; if (r) r.ctl.cancel(); }
+  /* Bắt đầu thu. key = chỗ đang thu (nút + dòng trạng thái) · opts {ref câu mẫu ('' = nói tự do), long, max giây} · onDone(lần nói, lần thu)
+     Bấm lại đúng nút đang thu: thu liên tục → dừng & chấm; thu 1 câu → huỷ. */
+  function startRec(key, opts, onDone) {
+    if (V.rec) { var r0 = V.rec; if (r0.key === key) { if (r0.long) r0.ctl.stop(); else { cancelRec(); draw(); } return; } cancelRec(); }
+    V.err = null;
+    if (!AZ.ready()) { V.azOpen = true; V.err = { key: key, msg: 'Cần nhập key và region của Azure trước — ô ở đầu trang.' }; draw(); return; }
+    if (synth) synth.cancel();
+    var r = { key: key, long: !!opts.long, max: opts.max || 0, hear: '', sec: 0 };
+    r.ctl = AZ.assess({ ref: opts.ref || '', long: r.long, maxMs: r.max * 1000,
+      onHear: function (t) { r.hear = t; paintLive(); }, onTick: function (s) { r.sec = s; paintLive(); } });
+    V.rec = r; draw();
+    r.ctl.done.then(function (at) { if (V.rec !== r) return; V.rec = null; if (at) onDone(at, r); draw(); },
+      function (e) { if (V.rec !== r) return; V.rec = null; V.err = { key: key, msg: e.message }; draw(); });
+  }
+  function recBtn(key, attr, label) {
+    var on = V.rec && V.rec.key === key;
+    return '<button class="btn btn-sm ' + (on ? 'btn-neutral' : 'btn-primary') + '" ' + attr + '>' + icon('speaking', 'size-4') + (on ? (V.rec.long ? 'Dừng &amp; chấm' : 'Huỷ') : label) + '</button>';
+  }
+  function recLine(key) {
+    if (V.rec && V.rec.key === key) return '<p id="azLive" class="text-sm text-info">' + liveTxt(V.rec) + '</p>';
+    if (V.err && V.err.key === key) return '<p class="text-sm text-error">' + esc(V.err.msg) + '</p>';
+    return '';
+  }
+  function busy(key) { return V.rec && V.rec.key === key; }
+  function badge(v) {
+    var g = DS.grade(v), cl = g === 'good' ? 'badge badge-success badge-soft' : g === 'mid' ? 'badge badge-warning badge-soft' : g === 'low' ? 'badge badge-error badge-soft' : 'badge badge-ghost';
+    return '<span class="' + cl + '" title="Điểm phát âm (Tổng)">' + (v == null ? '—' : Math.round(v)) + '</span>';
+  }
+  /* từ nói chưa tốt trong một lần nói: "Sửa: quiet 52 — âm /ə/ 30 · …" */
+  function fixList(at) {
+    var xs = DS.issues(at, 3);
+    return xs.length ? '<p class="text-sm text-warning">Sửa: ' + xs.map(function (x) { return '<b>' + esc(x.w) + '</b> ' + x.a + (x.note ? ' — ' + esc(x.note) : ''); }).join(' · ') + '</p>' : '';
+  }
+  function keepWords(at) { Object.assign(V.wsc, DS.wordReport(at, cur().it.w.map(function (w) { return w[0]; }))); }
+  /* Ô nhập key: hiện khi chưa có key hoặc bấm nút Azure ở đầu vòng luyện */
+  function azPanel() {
+    var s = AZ.settings(), ok = AZ.ready();
+    if (ok && !V.azOpen) return '';
+    return '<div class="card border border-info/40 bg-info/5"><div class="card-body gap-3 p-4">' +
+      '<p class="text-sm"><b>Chấm phát âm bằng Azure.</b> Dùng chung key với trang Speaking; key chỉ lưu trong trình duyệt này. ' +
+        (ok ? 'Đang dùng region <b>' + esc(s.region) + '</b> · chấm ' + esc(s.locale) + (s.locale === 'en-US' ? '.' : ' (không có điểm ngữ điệu — Azure chỉ chấm ngữ điệu với en-US).')
+          : 'Chưa có key: tạo tài nguyên <b>Speech</b> (gói F0 miễn phí) trên Azure Portal, rồi dán <b>Key 1</b> và <b>Region</b> vào đây.') + '</p>' +
+      '<div class="flex flex-wrap items-center gap-2"><input id="azKeyIn" type="password" autocomplete="off" class="input input-sm w-64" placeholder="Key" value="' + esc(s.key) + '">' +
+        '<input id="azRegIn" class="input input-sm w-48" placeholder="Region, vd: southeastasia" value="' + esc(s.region) + '">' +
+        '<button class="btn btn-primary btn-sm" data-azsave>Lưu</button>' + (ok ? '<button class="btn btn-ghost btn-sm" data-azset>Đóng</button>' : '') + '</div></div></div>';
+  }
+
   function scoreRow(vals) {
     var lbl = ['Chính xác', 'Trôi chảy', 'Ngữ điệu', 'Tổng'];
     return '<div class="grid grid-cols-4 gap-2 text-center">' + vals.map(function (v, i) {
-      var c = v >= 80 ? 'text-success' : v >= 60 ? 'text-warning' : 'text-error';
-      return '<div class="rounded-box bg-base-200 py-2"><div class="text-xl font-bold ' + c + '">' + v + '</div><div class="text-xs text-base-content/60">' + lbl[i] + '</div></div>';
+      var g = DS.grade(v), c = g === 'good' ? 'text-success' : g === 'mid' ? 'text-warning' : g === 'low' ? 'text-error' : 'text-base-content/40';
+      return '<div class="rounded-box bg-base-200 py-2"><div class="text-xl font-bold ' + c + '">' + (v == null ? '—' : Math.round(v)) + '</div><div class="text-xs text-base-content/60">' + lbl[i] + '</div></div>';
     }).join('') + '</div>';
   }
-  function micBtn(label) { return '<button class="btn btn-primary btn-sm">' + icon('speaking', 'size-4') + (label || 'Thu âm & chấm') + '</button>'; }
-  /* điểm mẫu của cụm i: [điểm, lời sửa] */
-  function chunkScore(it, i) { var m = CHUNK_MOCK[it.id]; return m && m[i] ? m[i] : [MOCK_SC[(i + it.id.length) % MOCK_SC.length], '']; }
+  function scoreOf(at) { return scoreRow([at.s[0], at.s[1], at.s[3], at.s[4]]); }
 
   function stepChunks(it, L) {
+    var any = Object.keys(V.cs).length;
     return hint('Bước 1 — Nghe cả câu 1 lần để nắm giai điệu (không chấm). Sau đó luyện <b>từng cụm</b>: nghe → nói → Azure chấm từng âm. Cụm nào đạt khoảng 80 thì sang cụm sau.') +
-      '<div class="flex flex-wrap items-center gap-2 rounded-box bg-base-200/60 px-4 py-3"><div class="min-w-0 flex-1"><p class="text-lg">' + esc(it.eg) + '</p><p class="text-sm text-base-content/55">' + esc(it.ipa) + '</p></div>' + sayBtn(it.eg, 'Nghe cả câu') + '<button class="btn btn-sm btn-ghost border border-base-300">0.8×</button></div>' +
+      '<div class="flex flex-wrap items-center gap-2 rounded-box bg-base-200/60 px-4 py-3"><div class="min-w-0 flex-1"><p class="text-lg">' + esc(it.eg) + '</p><p class="text-sm text-base-content/55">' + esc(it.ipa) + '</p></div>' + sayBtn(it.eg, 'Nghe cả câu') + '</div>' +
       '<ol class="space-y-2">' + L.chunks.map(function (g, i) {
-        var sc = chunkScore(it, i), cl = sc[0] >= 80 ? 'badge badge-success badge-soft' : 'badge badge-warning badge-soft';
+        var at = V.cs[i], k = 'c' + i, more = recLine(k) + (at && !busy(k) ? fixList(at) : '');
         return '<li class="rounded-box border border-base-300 px-3 py-2"><div class="flex flex-wrap items-center gap-2">' +
           '<span class="w-14 shrink-0 text-xs font-semibold text-base-content/55">Cụm ' + (i + 1) + '</span><span class="min-w-0 flex-1">' + esc(g[0]) + '<span class="block text-sm text-base-content/55">' + esc(g[1]) + '</span></span>' +
-          sayBtn(g[0]) + '<button class="btn btn-primary btn-sm" data-chunk>' + icon('speaking', 'size-4') + 'Nói</button>' + (V.spoke ? '<span class="' + cl + '">' + sc[0] + '</span>' : '') + '</div>' +
-          (sc[1] && V.spoke ? '<p class="mt-1 pl-16 text-sm text-warning">Sửa: ' + esc(sc[1]) + '</p>' : '') + '</li>';
-      }).join('') + '</ol>' + (V.drill && DRILLS[V.drill] ? drillBox() : V.spoke ? '<p class="text-sm text-base-content/65">Điểm từng từ hiện trong bảng "Từ cần học" ở trên; từ điểm thấp có nút <b>Sửa từ này</b>.</p>' : '') +
-      '<p class="text-xs text-base-content/50">Điểm trong bản xem trước là số mẫu.</p>';
+          sayBtn(g[0]) + recBtn(k, 'data-chunk="' + i + '"', at ? 'Nói lại' : 'Nói') + (at ? badge(at.s[4]) : '') + '</div>' +
+          (more ? '<div class="mt-1 space-y-1 pl-16">' + more + '</div>' : '') + '</li>';
+      }).join('') + '</ol>' +
+      (V.drill && DRILLS[V.drill] ? drillBox() : any ? '<p class="text-sm text-base-content/65">Điểm từng từ hiện trong bảng "Từ cần học" ở trên; từ điểm thấp có lời sửa' + (Object.keys(DRILLS).length ? ', một số từ có nút <b>Sửa từ này</b>' : '') + '.</p>' : '');
   }
   /* Luyện riêng một âm khó (hiện khi chấm thấy lỗi): mẹo + thang từ ngắn đến dài, mỗi bậc có phiên âm */
   function drillBox() {
@@ -380,38 +437,45 @@
       '<button class="btn btn-ghost btn-xs" data-undrill>' + icon('x', 'size-3.5') + 'Đóng</button></div>' +
       '<ul class="mt-2 list-disc space-y-1 pl-5 text-sm">' + d.tips.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul>' +
       '<p class="mt-3 text-sm font-semibold">Nói dần từ ngắn đến dài — bậc cuối là cụm trong câu, nói đạt thì quay lại luyện cụm</p><ol class="mt-1 space-y-1.5">' + d.ladder.map(function (l, i) {
-        return '<li class="flex flex-wrap items-center gap-2"><span class="w-6 text-xs text-base-content/50">' + (i + 1) + '.</span><span class="min-w-0 flex-1"><b>' + esc(l[0]) + '</b> <span class="text-sm text-base-content/55">' + esc(l[1]) + '</span></span>' +
-          sayBtn(l[0]) + micBtn('Nói') + '</li>';
+        var at = V.ds[V.drill + '|' + i], k = 'd' + i, more = recLine(k) + (at && !busy(k) ? fixList(at) : '');
+        return '<li><div class="flex flex-wrap items-center gap-2"><span class="w-6 text-xs text-base-content/50">' + (i + 1) + '.</span><span class="min-w-0 flex-1"><b>' + esc(l[0]) + '</b> <span class="text-sm text-base-content/55">' + esc(l[1]) + '</span></span>' +
+          sayBtn(l[0]) + recBtn(k, 'data-ladder="' + i + '"', at ? 'Nói lại' : 'Nói') + (at ? badge(at.s[4]) : '') + '</div>' + (more ? '<div class="mt-1 space-y-1 pl-8">' + more + '</div>' : '') + '</li>';
       }).join('') + '</ol></div>';
   }
+  /* bước 2: ghép từ cuối câu lên — lượt k = k cụm cuối, lượt cuối = cả câu */
+  function buildLines(L) { var g = L.chunks.map(function (x) { return x[0]; }), out = []; for (var k = 1; k <= g.length; k++) out.push(g.slice(g.length - k).join(' ')); return out; }
   function stepBuild(it, L) {
-    var g = L.chunks.map(function (x) { return x[0]; }), n = g.length, lines = [];
-    for (var k = 1; k <= n; k++) lines.push(g.slice(n - k).join(' '));
-    return hint(n > 1 ? 'Bước 2 — Các cụm đã nói chuẩn, giờ ghép <b>từ cuối câu lên</b>: lần nào cũng kết thúc đúng giọng xuống, và phần sau là phần đã thuộc. Cuối cùng nói cả câu để chấm.'
+    var lines = buildLines(L), n = lines.length, full = V.bs[n - 1];
+    return hint(n > 1 ? 'Bước 2 — Các cụm đã nói chuẩn, giờ ghép <b>từ cuối câu lên</b>: lần nào cũng kết thúc đúng giọng xuống, và phần sau là phần đã thuộc. Đạt ' + DS.PASS + ' điểm thì sang lượt sau; lượt cuối là cả câu.'
         : 'Bước 2 — Câu này ngắn, chỉ có một cụm: nói cả câu liền một hơi, giọng xuống ở cuối.') +
       '<ol class="space-y-2">' + lines.map(function (t, i) {
-        var on = i === V.build, done = i < V.build, full = i === n - 1;
-        return '<li class="flex flex-wrap items-center gap-2 rounded-box border px-3 py-2 ' + (on ? 'border-primary bg-primary/5' : 'border-base-300') + '">' +
-          '<span class="w-14 shrink-0 text-xs font-semibold text-base-content/55">' + (full ? 'Cả câu' : 'Lượt ' + (i + 1)) + '</span>' +
+        var on = i === V.build, done = i < V.build, at = V.bs[i], last = i === n - 1;
+        var more = on ? recLine('b') + (at && !busy('b') ? '<p class="text-sm text-warning">Chưa đạt ' + DS.PASS + ' — nghe lại rồi nói lại. <button class="btn btn-ghost btn-xs" data-buildskip>Bỏ qua lượt này</button></p>' + fixList(at) : '') : '';
+        return '<li class="rounded-box border px-3 py-2 ' + (on ? 'border-primary bg-primary/5' : 'border-base-300') + '"><div class="flex flex-wrap items-center gap-2">' +
+          '<span class="w-14 shrink-0 text-xs font-semibold text-base-content/55">' + (last ? 'Cả câu' : 'Lượt ' + (i + 1)) + '</span>' +
           '<span class="min-w-0 flex-1 ' + (done ? 'text-base-content/60' : '') + '">' + esc(t) + '</span>' +
-          (done ? '<span class="badge badge-success badge-soft badge-sm">' + [88, 81, 79, 83, 80][i % 5] + '</span>' : on ? sayBtn(t) + ' <button class="btn btn-primary btn-sm" data-build>' + icon('speaking', 'size-4') + 'Nói</button>' : '') + '</li>';
+          (done ? (at ? badge(at.s[4]) : '<span class="badge badge-ghost badge-sm">bỏ qua</span>') : on ? sayBtn(t) + ' ' + recBtn('b', 'data-build', at ? 'Nói lại' : 'Nói') + (at ? badge(at.s[4]) : '') : '') + '</div>' +
+          (more ? '<div class="mt-1 space-y-1 pl-16">' + more + '</div>' : '') + '</li>';
       }).join('') + '</ol>' +
-      (V.build >= n ? '<p class="text-xs font-semibold uppercase tracking-wider text-base-content/50">Chấm cả câu (mẫu)</p>' + scoreRow([82, 79, 70, 78]) : '') +
+      (V.build >= n && full ? '<p class="text-xs font-semibold uppercase tracking-wider text-base-content/50">Chấm cả câu · Azure</p>' + scoreOf(full) + fixList(full) : '') +
       (L.links.length ? '<div class="text-sm"><p class="font-semibold">Nối âm khi ghép</p><ul class="mt-1 space-y-0.5 text-base-content/75">' + L.links.map(function (l) { return '<li><b>' + esc(l[0]) + '</b> — ' + esc(l[1]) + '</li>'; }).join('') + '</ul></div>' : '');
   }
   function stepSwap(it, L) {
     if (!L.swaps.length) return hint('Khung này chưa có tình huống thay khung.');
-    var sw = L.swaps[V.swap % L.swaps.length], tc = sw.tag === 'Aptis' ? 'badge badge-primary badge-soft badge-sm' : sw.tag === 'Công việc' ? 'badge badge-secondary badge-soft badge-sm' : 'badge badge-accent badge-soft badge-sm';
+    var si = V.swap % L.swaps.length, sw = L.swaps[si], res = V.sw[si], lead = frameLead(it.id);
+    var tc = sw.tag === 'Aptis' ? 'badge badge-primary badge-soft badge-sm' : sw.tag === 'Công việc' ? 'badge badge-secondary badge-soft badge-sm' : 'badge badge-accent badge-soft badge-sm';
     return hint('Bước 3 — Giữ khung, điền <b>từ mới</b> vào. Câu mẫu đã ẩn. Tình huống đổi qua lại giữa công việc, đời sống và đề Aptis — cùng một khung. Dùng ít nhất 2 từ trong kho bên dưới.') +
       '<p class="rounded-box bg-base-200/60 px-4 py-3 text-lg font-semibold">' + esc(it.f) + '</p>' +
       '<div class="space-y-3 rounded-box border border-primary/40 p-4">' +
-        '<div class="flex items-center justify-between gap-2"><span class="' + tc + '">' + esc(sw.tag) + '</span><span class="text-xs text-base-content/50">Tình huống ' + (V.swap % L.swaps.length + 1) + ' / ' + L.swaps.length + '</span></div>' +
+        '<div class="flex items-center justify-between gap-2"><span class="' + tc + '">' + esc(sw.tag) + '</span><span class="text-xs text-base-content/50">Tình huống ' + (si + 1) + ' / ' + L.swaps.length + '</span></div>' +
         '<p class="text-lg">' + esc(sw.q) + '</p>' +
-        '<div><p class="mb-1 text-sm font-semibold">Kho từ để ghép</p>' + wordTable(sw.words) + '</div>' +
-        '<div class="flex flex-wrap gap-2">' + micBtn('Nói câu của bạn') + '<button class="btn btn-sm" data-swap>' + icon('shuffle', 'size-4') + 'Tình huống khác</button></div></div>' +
-      '<p class="text-xs font-semibold uppercase tracking-wider text-base-content/50">Kết quả mẫu</p>' +
-      '<div class="space-y-2 rounded-box bg-base-200/60 px-4 py-3 text-sm"><p><span class="text-base-content/60">Máy nghe:</span> "' + esc(sw.heard) + '"</p>' +
-        '<p class="font-semibold text-success">✓ Đúng khung · dùng ' + sw.used.length + '/' + sw.words.length + ' từ mới · trôi chảy 78</p>' + wordTable(sw.words, sw.used) + '</div>';
+        '<div><p class="mb-1 text-sm font-semibold">Kho từ để ghép</p>' + wordTable(sw.words, res ? res.used : null) + '</div>' +
+        '<div class="flex flex-wrap gap-2">' + recBtn('sw', 'data-swrec', res ? 'Nói lại' : 'Nói câu của bạn') + '<button class="btn btn-sm" data-swap>' + icon('shuffle', 'size-4') + 'Tình huống khác</button></div>' + recLine('sw') + '</div>' +
+      (res && !busy('sw') ? '<p class="text-xs font-semibold uppercase tracking-wider text-base-content/50">Câu của bạn · Azure chấm</p>' +
+        '<div class="space-y-2 rounded-box bg-base-200/60 px-4 py-3 text-sm"><p><span class="text-base-content/60">Máy nghe:</span> “' + esc(res.at.h) + '”</p>' +
+          '<p class="font-semibold ' + (res.frame && res.used.length >= 2 ? 'text-success' : 'text-warning') + '">' + (res.frame ? '✓ Đúng khung' : '✗ Chưa nghe thấy khung “' + esc(lead) + '”') +
+            ' · dùng ' + res.used.length + '/' + sw.words.length + ' từ mới' + (res.used.length >= 2 ? '' : ' (cần ít nhất 2)') + '</p>' + scoreOf(res.at) + fixList(res.at) + '</div>' : '') +
+      '<details class="text-sm"><summary class="cursor-pointer text-base-content/60">Xem một câu ví dụ (câu mẫu, không phải câu của bạn)</summary><p class="mt-1 rounded-box bg-base-200/60 px-3 py-2">' + esc(sw.heard) + '</p></details>';
   }
   /* Ảnh đề Speaking: nạp data/speaking-deck.js khi cần (file lớn, chỉ tải ở bước này) */
   var deckLoading = false;
@@ -426,11 +490,11 @@
       return '<div class="relative overflow-hidden rounded-box border border-base-300"><img class="block aspect-video w-full object-cover" src="' + src + '" alt="Ảnh ' + (i + 1) + '"><span class="badge badge-neutral badge-sm absolute left-2 top-2">Ảnh ' + (i + 1) + '</span></div>';
     }).join('') + '</div>';
   }
-  /* Bảng từ gợi ý: groups [[tên, [[từ, IPA, nghĩa, có trong bài mẫu]]]]; sau khi nói đánh dấu từ đã dùng */
+  /* Bảng từ gợi ý: groups [[tên, [[từ, IPA, nghĩa, có trong bài mẫu]]]]; used = các từ máy nghe thấy trong lần nói */
   function picWords(groups, used) {
     return '<div class="grid gap-3 lg:grid-cols-2">' + groups.map(function (g) {
       return '<div><p class="mb-1 text-sm font-semibold">' + esc(g[0]) + '</p><div class="divide-y divide-base-200 rounded-box border border-base-300 bg-base-100">' + g[1].map(function (w) {
-        var on = V.said && used.indexOf(w[0]) >= 0;
+        var on = used.indexOf(w[0]) >= 0;
         return '<div class="flex items-center gap-2 px-2 py-1.5"><button class="btn btn-ghost btn-xs btn-square" data-say="' + esc(w[0]) + '" aria-label="Nghe ' + esc(w[0]) + '">' + icon('listening', 'size-3.5') + '</button>' +
           '<span class="min-w-0 flex-1 text-sm"><b>' + esc(w[0]) + '</b> <span class="text-base-content/55">' + esc(w[1]) + '</span><span class="block text-xs text-base-content/60">' + esc(w[2]) + (w[3] ? ' · <span class="text-primary">có trong bài mẫu</span>' : '') + '</span></span>' +
           (on ? '<span class="badge badge-success badge-xs">✓</span>' : '') + '</div>';
@@ -439,9 +503,9 @@
   }
   function stepFree(it, L) {
     if (!L.free.length) return hint('Khung này chưa có câu hỏi để dùng tự do.');
-    var f = L.free[V.fq % L.free.length], said = V.said, wr = f.kind === 'writing';
+    var fi = V.fq % L.free.length, f = L.free[fi], res = busy('fr') ? null : V.fr[fi], wr = f.kind === 'writing';
     var groups = [[f.img ? 'Từ cho tranh · trong bài mẫu của đề' : 'Từ trong bài mẫu của đề', f.words.map(function (w) { return [w[0], w[1], w[2], 1]; })], ['Từ của khung', it.w.map(function (w) { return [w[0], w[1], w[2], 0]; })]].filter(function (g) { return g[1].length; });
-    var used = f.words.slice(0, 2).map(function (w) { return w[0]; }), done = Math.max(1, f.need.length - 1);
+    var used = res ? res.used : [], miss = res ? f.need.filter(function (id, i) { return !res.frames[i]; }) : [];
     var hintBtn = function (lv, label) { return '<button class="btn btn-sm ' + (V.hint >= lv ? 'btn-info btn-soft' : 'btn-outline border-base-300') + '" data-hint="' + lv + '">' + label + '</button>'; };
     return hint(wr ? 'Bước 4 — Đọc đề Writing thật. Nói câu trả lời thành tiếng trước (luyện phản xạ), rồi viết ra; <b>bắt buộc</b> dùng các khung bên dưới. Bí ý hay bí từ thì mở gợi ý — mở càng ít càng tốt.'
         : 'Bước 4 — ' + (f.img ? 'Nhìn tranh, ' : '') + 'trả lời câu hỏi thật trong đề (' + esc(f.time) + ') và <b>bắt buộc</b> dùng các khung bên dưới. Bí ý hay bí từ thì mở gợi ý — mở càng ít càng tốt; lần ôn sau app gợi ý ít dần.') +
@@ -451,17 +515,22 @@
       (wr ? '<div class="space-y-1 rounded-box bg-base-200/60 px-4 py-3">' + (f.scenario ? '<p class="text-sm text-base-content/70">' + esc(f.scenario) + '</p>' : '') + (f.who ? '<p class="text-xs font-semibold text-base-content/55">' + esc(f.who) + '</p>' : '') + '<p class="text-lg">' + esc(f.q) + '</p>' + (f.meta ? '<p class="text-xs text-base-content/55">' + esc(f.meta) + '</p>' : '') + '</div>'
         : '<div><p class="text-lg">' + esc(f.q) + '</p>' + (f.follow ? '<p class="text-sm text-base-content/65">Câu hỏi tiếp: ' + esc(f.follow) + '</p>' : '') + '</div>') +
       '<div class="flex flex-wrap items-center gap-2"><span class="text-sm text-base-content/60">Phải dùng:</span>' + f.need.map(function (id, i) {
-        var ok = said && i < done;
+        var ok = res && res.frames[i];
         return '<span class="' + (ok ? 'badge badge-success' : 'badge badge-outline border-base-300') + '">' + (ok ? '✓ ' : '') + esc(frameLead(id)) + '</span>';
       }).join('') + '</div>' +
       '<div class="space-y-3 rounded-box border border-info/30 bg-info/5 p-4"><div class="flex flex-wrap items-center gap-2"><span class="text-sm font-semibold">Cần gợi ý?</span>' +
         hintBtn(1, '1 · Gợi ý ý') + hintBtn(2, f.img ? '2 · Gợi ý từ cho tranh' : '2 · Gợi ý từ') + (V.hint ? '<button class="btn btn-ghost btn-sm" data-hint="0">Ẩn gợi ý</button>' : '') + '</div>' +
         (V.hint >= 1 ? '<p class="text-xs text-base-content/55">Thứ tự khung trong bài mẫu của bạn cho đề này:</p><ol class="space-y-1 text-sm">' + f.outline.map(function (id, i) { var x = FBY[id]; return x ? '<li><b>' + (i + 1) + '. ' + esc(x.vi) + ':</b> <span class="text-base-content/75">' + esc(x.b2) + '</span></li>' : ''; }).join('') + '</ol>' : '') +
         (V.hint >= 2 ? picWords(groups, used) : '') + '</div>' +
-      '<div class="flex flex-wrap items-center gap-3"><button class="btn btn-primary btn-sm" data-free>' + icon(wr ? 'writing' : 'speaking', 'size-4') + (wr ? 'Nói trước rồi viết' : 'Bắt đầu nói · ' + esc(f.time)) + '</button>' + (said ? '<span class="text-sm tabular-nums text-base-content/60">' + (wr ? '42 từ' : '00:38') + '</span>' : '') + '</div>' +
-      (said ? '<p class="text-sm text-base-content/70">Kết quả mẫu: dùng ' + done + '/' + f.need.length + ' khung · ' + used.length + ' từ gợi ý · trôi chảy 71' + (V.hint ? ' · có mở gợi ý mức ' + V.hint : '') + '.' +
-        (f.need.length > 1 ? ' Khung <b>' + esc(frameLead(f.need[f.need.length - 1])) + '</b> chưa dùng — sẽ được đưa lên đầu lần ôn sau.' : '') + '</p>' : '');
+      '<div class="flex flex-wrap items-center gap-3">' + recBtn('fr', 'data-free', (res ? 'Nói lại' : wr ? 'Nói trước rồi viết' : 'Bắt đầu nói') + ' · ' + (wr ? clock(freeMax(f)) : esc(f.time))) + '</div>' + recLine('fr') +
+      (res ? '<p class="text-xs font-semibold uppercase tracking-wider text-base-content/50">Bài nói của bạn · ' + clock(res.sec) + ' · Azure chấm</p>' +
+        '<div class="space-y-2 rounded-box bg-base-200/60 px-4 py-3 text-sm"><p><span class="text-base-content/60">Máy nghe:</span> “' + esc(res.at.h) + '”</p>' +
+          '<p class="font-semibold ' + (miss.length ? 'text-warning' : 'text-success') + '">Dùng ' + (f.need.length - miss.length) + '/' + f.need.length + ' khung · ' + used.length + ' từ gợi ý' + (res.hint ? ' · có mở gợi ý mức ' + res.hint : '') + '</p>' +
+          (miss.length ? '<p>Chưa nghe thấy: <b>' + miss.map(function (id) { return esc(frameLead(id)); }).join('</b>, <b>') + '</b> — nói lại và thêm khung này vào.</p>' : '') +
+          scoreOf(res.at) + fixList(res.at) + '</div>' : '');
   }
+  /* thời gian tối đa của bước 4: như đề Speaking; Writing nói ý trước khi viết — 2 phút */
+  function freeMax(f) { return DS.seconds(f.time) || 120; }
   function c1Panel(it) {
     return '<div class="card border border-secondary/40 bg-secondary/5"><div class="card-body gap-3 p-5">' +
       '<div class="flex items-center justify-between"><p class="font-semibold">Nâng lên C1</p><span class="badge badge-ghost badge-sm">AI · cần đăng nhập</span></div>' +
@@ -485,17 +554,36 @@
     if (t.hasAttribute('data-say')) { say(t.getAttribute('data-say')); return; }
     if (t.hasAttribute('data-drill')) { V.drill = t.getAttribute('data-drill'); draw(); var el = $('drillBox'); if (el) el.scrollIntoView({ block: 'center' }); return; }
     if (t.hasAttribute('data-hint')) { V.hint = +t.getAttribute('data-hint'); draw(); return; }
-    if (t.hasAttribute('data-free')) { V.said = true; draw(); return; }
+    if (t.hasAttribute('data-azset')) { V.azOpen = !V.azOpen; draw(); return; }
+    if (t.hasAttribute('data-azsave')) { AZ.saveKey($('azKeyIn').value, $('azRegIn').value); V.azOpen = !AZ.ready(); V.err = null; draw(); return; }
+    if (t.hasAttribute('data-chunk')) { var ci = +t.getAttribute('data-chunk'); startRec('c' + ci, { ref: cur().L.chunks[ci][0] }, function (at) { V.cs[ci] = at; keepWords(at); }); return; }
+    if (t.hasAttribute('data-ladder')) { var dk = V.drill, di = +t.getAttribute('data-ladder'); startRec('d' + di, { ref: DRILLS[dk].ladder[di][0] }, function (at) { V.ds[dk + '|' + di] = at; }); return; }
+    if (t.hasAttribute('data-build')) {
+      var bl = buildLines(cur().L), bi = V.build;
+      startRec('b', { ref: bl[bi] }, function (at) { V.bs[bi] = at; keepWords(at); if (at.s[4] != null && at.s[4] >= DS.PASS) V.build = Math.min(bl.length, bi + 1); }); return;
+    }
+    if (t.hasAttribute('data-buildskip')) { cancelRec(); V.build = Math.min(buildLines(cur().L).length, V.build + 1); draw(); return; }
+    if (t.hasAttribute('data-swrec')) {
+      var c3 = cur(), si = V.swap % c3.L.swaps.length, terms = c3.L.swaps[si].words.map(function (w) { return w[0]; }), lead = frameLead(c3.it.id);
+      startRec('sw', {}, function (at) { V.sw[si] = { at: at, frame: DS.hasFrame(at.h, lead), used: DS.termsUsed(at.h, terms) }; }); return;
+    }
+    if (t.hasAttribute('data-free')) {
+      var c4 = cur(), fi = V.fq % c4.L.free.length, f = c4.L.free[fi];
+      var all = f.words.concat(c4.it.w).map(function (w) { return w[0]; }), hintLv = V.hint;
+      startRec('fr', { long: true, max: freeMax(f) }, function (at, r) {
+        V.fr[fi] = { at: at, sec: r.sec, hint: hintLv, frames: f.need.map(function (id) { return DS.hasFrame(at.h, frameLead(id)); }),
+          used: DS.termsUsed(at.h, all).map(function (i) { return all[i]; }) };
+      }); return;
+    }
     if (t.hasAttribute('data-undrill')) { V.drill = null; draw(); return; }
-    if (t.hasAttribute('data-chunk')) { V.spoke = true; V.wsc = mockWords(cur().it); draw(); return; }
+    if (V.rec && !t.hasAttribute('data-c1')) cancelRec();     // rời chỗ đang thu → huỷ lần thu
     if (t.hasAttribute('data-unit')) { V.screen = 'unit'; V.unit = t.getAttribute('data-unit'); }
     else if (t.hasAttribute('data-topic')) { V.screen = 'topic'; V.topic = t.getAttribute('data-topic'); }
     else if (t.hasAttribute('data-egroup')) { V.screen = 'egroup'; V.egroup = t.getAttribute('data-egroup'); }
     else if (t.hasAttribute('data-go')) { V.screen = t.getAttribute('data-go'); if (V.screen === 'loop') { if (t.hasAttribute('data-i') && V.unit) openLoop(V.unit, +t.getAttribute('data-i')); else openLoop(V.lu, V.li); } }
     else if (t.hasAttribute('data-jump')) { var c = cur(), j = V.li + +t.getAttribute('data-jump'); if (j >= c.u.items.length) { V.screen = 'unit'; V.unit = c.u.id; } else openLoop(c.u.id, Math.max(0, j)); }
-    else if (t.hasAttribute('data-fq')) { V.fq++; V.said = false; V.hint = 0; }
+    else if (t.hasAttribute('data-fq')) { V.fq++; V.hint = 0; }
     else if (t.hasAttribute('data-step')) { var s = +t.getAttribute('data-step'); if (s > LAST) { V.screen = 'home'; } else V.step = s; }
-    else if (t.hasAttribute('data-build')) V.build = Math.min(cur().L.chunks.length, V.build + 1);
     else if (t.hasAttribute('data-swap')) V.swap++;
     else if (t.hasAttribute('data-c1')) V.c1 = !V.c1;
     else return;
