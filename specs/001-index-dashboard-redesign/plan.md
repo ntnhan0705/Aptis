@@ -54,7 +54,7 @@ Giao diện dùng daisyUI 5 + Tailwind v4, **biên dịch sẵn** thành một f
   - Tỉ lệ đúng theo Part vẫn là %, ghi rõ "không phải điểm Aptis".
   - Đối chiếu kết quả thi thật 07/12/2026 (R 40 → B2, L 42 → C1, S 33 → B1, W 36 → B1): ngưỡng trong app khớp.
 - **Nạp tiến độ** giờ **gộp** với dữ liệu trên máy (cùng luật với đồng bộ mây) thay vì ghi đè, để không mất lượt mới.
-- **Ô nhập mã đồng bộ cũ** được giữ lại tạm (trái với bước 5 và FR-028) vì server đăng nhập chưa có. Bỏ khi 6b xong.
+- **Ô nhập mã đồng bộ cũ**: đã bỏ (2026-12-10). Server đặt `LEGACY_SYNC="off"`; mã cũ trên máy bị xoá khi mở trang. Bỏ luôn `/api/progress` (server cục bộ cũ, trên web luôn 404). Dữ liệu `p_<mã>` vẫn còn trong KV.
 
 ### Việc tiếp theo
 

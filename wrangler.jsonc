@@ -5,7 +5,7 @@
   "placement": { "mode": "smart" },
   // Không phải bí mật: OAuth Client ID (Google Cloud → Credentials) cho nút "Đăng nhập bằng Google". Để trống = tắt.
   // ADMIN_TOKEN là bí mật — đặt ở Cloudflare (Variables and Secrets, loại Secret), không ghi vào đây.
-  "vars": { "GOOGLE_CLIENT_ID": "" },
+  "vars": { "GOOGLE_CLIENT_ID": "", "LEGACY_SYNC": "off" },   // LEGACY_SYNC off: tắt đồng bộ bằng mã riêng (p_<mã>); dữ liệu cũ vẫn nằm trong KV
   "assets": {
     "directory": "./",
     "binding": "ASSETS"

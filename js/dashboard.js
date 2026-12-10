@@ -199,16 +199,6 @@
       acc = '<p class="text-sm text-base-content/70">Đăng nhập để lưu tiến độ theo tài khoản và dùng chung trên điện thoại ↔ laptop.</p>' +
         '<div class="mt-3 flex flex-wrap gap-2"><button class="btn btn-primary btn-sm" data-act="login">Đăng nhập</button>' +
         '<button class="btn btn-sm" data-act="register">Đăng ký (cần mã mời)</button></div>';
-      acc += '<div class="mt-4 rounded-box border border-base-300 p-3">' +
-        '<p class="flex items-center gap-1.5 text-sm font-semibold">' + icon('cloud', 'size-4') + 'Đồng bộ bằng mã</p>' +
-        (st.legacyCode
-          ? '<p class="mt-1 text-sm text-base-content/70">Đang bật — mã <code class="font-mono">' + esc(st.legacyCode) + '</code>. Nhập đúng mã này trên máy khác để dùng chung tiến độ. Lần đăng nhập đầu tiên sẽ chuyển tiến độ sang tài khoản.</p>' +
-            '<div class="mt-2 flex flex-wrap gap-2"><button class="btn btn-sm" data-act="sync">' + icon('cloud', 'size-4') + 'Đồng bộ ngay</button>' +
-            '<button class="btn btn-ghost btn-sm" data-act="syncOff">Tắt trên máy này</button></div>'
-          : '<p class="mt-1 text-sm text-base-content/70">Đã dùng mã đồng bộ ở trang cũ? Nhập lại mã đó để tải tiến độ trên mây về máy này.</p>' +
-            '<form id="codeForm" class="join mt-2 w-full"><input id="codeInput" class="input input-sm join-item flex-1" placeholder="Mã đồng bộ của bạn" autocomplete="off" aria-label="Mã đồng bộ">' +
-            '<button class="btn btn-sm btn-secondary join-item" id="codeBtn">Bật đồng bộ</button></form>') +
-        '</div>';
     }
     $('settingsBody').innerHTML =
       '<section><h4 class="mb-2 text-xs font-semibold uppercase tracking-wider text-base-content/50">Tài khoản</h4>' + acc + '</section>' +
@@ -216,7 +206,7 @@
       '<section><h4 class="mb-2 text-xs font-semibold uppercase tracking-wider text-base-content/50">Dữ liệu</h4>' +
         '<div class="flex flex-wrap gap-2"><button class="btn btn-sm" data-act="export">Xuất tiến độ (.json)</button>' +
         '<button class="btn btn-sm" data-act="import">Nạp tiến độ</button></div>' +
-        '<p class="mt-2 text-xs text-base-content/55">' + (st.served ? 'Đang chạy qua server — tiến độ lưu tự động.' : 'Đang mở từ file — tiến độ lưu tạm trong trình duyệt.') + '</p></section>' +
+        '<p class="mt-2 text-xs text-base-content/55">' + (st.fileMode ? 'Đang mở từ file — tiến độ chỉ lưu tạm trong trình duyệt.' : st.user ? 'Tiến độ lưu trên máy này và tự đồng bộ vào tài khoản sau mỗi bài.' : 'Tiến độ đang chỉ lưu trên máy này — đăng nhập để lưu vào tài khoản và dùng trên máy khác.') + '</p></section>' +
       '<div class="divider my-4"></div>' +
       '<section><h4 class="mb-2 text-xs font-semibold uppercase tracking-wider text-error/80">Vùng nguy hiểm</h4>' +
         '<button class="btn btn-outline btn-error btn-sm" data-act="reset">Xoá toàn bộ tiến độ</button></section>';
@@ -311,10 +301,6 @@
       var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'aptis_progress.json'; a.click();
       setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
     },
-    syncOff: function () {
-      if (!confirm('Tắt đồng bộ trên máy này? Tiến độ vẫn giữ, chỉ ngừng đồng bộ.')) return;
-      Store.syncOff(); toast('Đã tắt đồng bộ trên máy này.', 'info');
-    },
     gUnlink: function (btn) {
       if (!confirm('Bỏ gắn Gmail? Sau đó chỉ đăng nhập được bằng ID và mật khẩu.')) return;
       withBusy(btn, Store.googleUnlink()).then(function () { GOOG.signOut(); toast('Đã bỏ gắn Gmail.', 'info'); },
@@ -340,17 +326,6 @@
       catch (err) { toast('File không hợp lệ — tiến độ không thay đổi.', 'err'); }
     };
     r.readAsText(f);
-  });
-
-  document.addEventListener('submit', function (e) {
-    if (e.target.id !== 'codeForm') return;
-    e.preventDefault();
-    var code = $('codeInput').value.trim();
-    if (!code) { toast('Nhập mã đồng bộ trước.', 'err'); return; }
-    withBusy($('codeBtn'), Store.useSyncCode(code)).then(function (r) {
-      if (r.ok) toast(r.pushed ? 'Đã bật đồng bộ và tải tiến độ về.' : 'Đã tải tiến độ về, nhưng đẩy lên lỗi — bấm Đồng bộ ngay.', r.pushed ? 'ok' : 'info');
-      else toast(Store.state().fileMode ? 'Mở app qua web để đồng bộ.' : 'Không kết nối được máy chủ đồng bộ (mạng?).', 'err');
-    });
   });
 
   $('tabLogin').addEventListener('click', function () { setAuthTab('login'); });

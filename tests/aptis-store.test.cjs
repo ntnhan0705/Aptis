@@ -39,11 +39,22 @@ test('update(): sửa tiến độ, ghi "updated", lưu máy và báo giao diệ
   assert.equal(seen.prog.reading.de7.attempts, 1);
 });
 
-test('update(): tạo nhánh kỹ năng nếu chưa có; chạy qua server thì gửi /api/progress và đẩy mây khi có mã', () => {
-  const { S, calls } = makeStore({ protocol: 'https:', stored: {}, code: 'my-code' });
+test('update(): đã đăng nhập → đẩy lên tài khoản; không còn gửi /api/progress (server cục bộ cũ)', () => {
+  const tok = 's.' + 'b'.repeat(64);
+  const { S, calls } = makeStore({ protocol: 'https:', stored: {}, code: tok });
   S.update((p) => { p.reading = p.reading || {}; p.reading.de9 = { attempts: 1 }; });
-  assert.ok(calls.some((c) => c.url === '/api/progress' && c.method === 'POST'));
-  assert.ok(calls.some((c) => c.url.indexOf('/progress?code=my-code') === 0 && c.method === 'POST'));
+  assert.ok(calls.some((c) => c.url.indexOf('/progress?code=' + encodeURIComponent(tok)) === 0 && c.method === 'POST'));
+  assert.equal(calls.some((c) => c.url.indexOf('/api/progress') >= 0), false);
+});
+
+test('mã đồng bộ riêng kiểu cũ: không dùng để đồng bộ, bị xoá khi mở trang', async () => {
+  const { S, calls, ls } = makeStore({ protocol: 'https:', stored: {}, code: 'my-code' });
+  assert.equal(S.state().syncOn, false);
+  S.update((p) => { p.x = { attempts: 1 }; });
+  assert.equal(calls.some((c) => c.url.indexOf('my-code') >= 0), false);
+  await S.init({ seedGv: false });
+  assert.equal(ls.aptis_sync_code, undefined);
+  assert.equal(typeof S.useSyncCode, 'undefined');
 });
 
 test('update(): fn trả về false thì không lưu, không báo', () => {
@@ -58,7 +69,16 @@ test('init({seedGv:false}): trang kỹ năng không tải trang Grammar & Vocab'
   const { S, calls } = makeStore({ protocol: 'https:' });
   await S.init({ seedGv: false });
   assert.equal(calls.some((c) => c.url.indexOf('aptis_gv_test.html') >= 0), false);
-  const t2 = makeStore({ protocol: 'https:' });
+  const t2 = makeStore({ protocol: 'https:', code: 's.' + 'a'.repeat(64) });
   await t2.S.init();
-  assert.equal(t2.calls.some((c) => c.url.indexOf('aptis_gv_test.html') >= 0), true);   // trang tổng: vẫn như cũ
+  assert.equal(t2.calls.some((c) => c.url.indexOf('aptis_gv_test.html') >= 0), true);   // trang tổng + đã đăng nhập: vẫn chép điểm
+});
+
+test('init(): chưa đăng nhập thì KHÔNG chép điểm Grammar & Vocab làm ở web khác (người lạ không thấy điểm của chủ)', async () => {
+  for (const code of ['', 'old-sync-code']) {
+    const { S, calls, ls } = makeStore({ protocol: 'https:', code });
+    await S.init();
+    assert.equal(calls.some((c) => c.url.indexOf('aptis_gv_test.html') >= 0), false, code);
+    assert.equal(JSON.parse(ls.aptis_progress).gvtest, undefined, code);
+  }
 });
