@@ -39,6 +39,8 @@
              summary: data.summary, criteria: data.criteria, tokens: data.tokens };
   }
   function gradeSpeaking(body) { return post('/grade-speaking', body); }
+  /* AI coach (trang Lộ trình): gửi bản tóm tắt tiến độ từ PlanEngine.coachSnapshot() — không có bài làm */
+  function coach(snapshot) { return post('/coach', { snapshot: snapshot }); }
 
-  root.AptisAI = { LOGIN_URL: LOGIN_URL, canUse: canUse, post: post, gradeWriting: gradeWriting, gradeSummary: gradeSummary, compactResult: compactResult, gradeSpeaking: gradeSpeaking };
+  root.AptisAI = { LOGIN_URL: LOGIN_URL, canUse: canUse, post: post, gradeWriting: gradeWriting, gradeSummary: gradeSummary, compactResult: compactResult, gradeSpeaking: gradeSpeaking, coach: coach };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

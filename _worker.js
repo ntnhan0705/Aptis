@@ -570,26 +570,21 @@ async function handleGradeSummary(request, env) {
 }
 
 // ---------- /coach — AI coach: phân tích tiến độ + đề xuất lịch 7 ngày tới ----------
-const COACH_SKILLS = ["listening", "reading", "writing", "speaking", "vocab", "all"];
-const COACH_SYSTEM_PROMPT = `Bạn là huấn luyện viên luyện thi Aptis General (mục tiêu B2) cho một người đi làm, đang ôn bằng một ứng dụng có sẵn bộ đề.
-Bạn nhận một bản tóm tắt tiến độ dạng JSON (KHÔNG có bài làm gốc): ngày hôm nay, ngày thi, quỹ thời gian mỗi ngày, số đề của từng kỹ năng, điểm từng đề (lần đầu / gần nhất / tốt nhất), Part hay sai (wrongRate = tỉ lệ câu sai), danh sách đề CHƯA LÀM LẦN NÀO, mức thuộc từ vựng, tình trạng so với lịch, lịch hiện tại 7 ngày tới, và lời khuyên lần trước (nếu có).
+// Trang Lộ trình (plan.html) gửi bản tóm tắt do js/plan-engine.js coachSnapshot() tạo: không có bài làm, không có thông tin cá nhân.
+// AI chỉ phân tích + nêu ưu tiên; lịch hằng ngày do app tự xếp theo quy tắc.
+const COACH_SYSTEM_PROMPT = `Bạn là huấn luyện viên luyện thi Aptis General (4 kỹ năng + Grammar & Vocab), nói chuyện với người học bằng tiếng Việt.
+Bạn nhận một bản tóm tắt tiến độ dạng JSON (KHÔNG có bài làm gốc):
+- today, examDate, daysLeft; target = mức CEFR người học muốn đạt (B1, B2 hoặc C); minutesPerDay = số phút học ngày thường / cuối tuần, restDays = ngày nghỉ (0 = Chủ nhật … 6 = thứ Bảy).
+- skills: mỗi kỹ năng có score50 (điểm hiện tại thang Aptis 0–50, null = chưa có điểm), cefr, targetScore50 (mốc của mục tiêu), gap (= mốc − điểm; > 0 là còn thiếu), testsNotDone / testsTotal, minutesPerTest (thời gian làm thực tế), weakestPart (Part sai nhiều nhất, wrongPct = % câu sai), planned / plannedDone (số buổi trong lịch và đã làm).
+- plan: tổng việc trong lịch, đã xong, late = số việc trễ, lateMinutes.
+- vocab: số từ đã học / tổng.
+- next7: lịch app đã xếp cho 7 ngày tới (mỗi ngày: quỹ phút + danh sách việc).
 Nhiệm vụ:
-1. "levels": ước tính trình độ CEFR hiện tại cho từng kỹ năng (A2, B1, B1+, B2, C) dựa trên điểm; ghi "Chưa đủ dữ liệu" nếu kỹ năng đó chưa có điểm.
-2. "overall": 3-5 câu tiếng Việt — đang vượt hay chậm lịch, tiến bộ ra sao so với lần đầu / lần coach trước, kỹ năng nào kéo điểm xuống. Đi thẳng vào vấn đề, không khen sáo rỗng.
-3. "priorities": đúng 3 ưu tiên cho 7 ngày tới, mỗi cái có "title" ngắn, "reason" (dẫn số liệu cụ thể trong JSON), "action" (việc làm cụ thể trong app).
-4. "next7": lịch cho ĐÚNG 7 ngày bắt đầu từ "today" (mỗi ngày một phần tử, "date" dạng YYYY-MM-DD).
-   - Tổng "minutes" của mỗi ngày không vượt quỹ thời gian của ngày đó (xem "capacity" trong JSON). Ngày thi và sau ngày thi không xếp việc.
-   - Mỗi task: "skill" ∈ listening|reading|writing|speaking|vocab|all; "de" = số đề (1..tổng số đề của kỹ năng) hoặc 0 nếu không gắn đề cụ thể; "kind": "new" (đề chưa làm lần nào), "redo" (làm lại đề đã làm, ưu tiên đề điểm thấp), "drill" (luyện chuyên sâu một Part/dạng yếu, ghi rõ trong note), "mock" (thi thử đủ kỹ năng, skill = "all").
-   - BẮT BUỘC: mọi đề trong "neverDone" phải được xếp hết trước ngày thi — nếu không vừa 7 ngày tới thì ưu tiên kỹ năng có nhiều đề chưa làm nhất; trong "note" của task cuối ghi đề nào còn lại để tuần sau.
-   - KHỐI LƯỢNG: thứ Hai–Sáu mỗi ngày 1 task vocab (gói từ ~25 phút) + 1 đề Listening + 1 đề Reading + 2 đề Writing + 1 task khởi động Speaking (skill "speaking", de 0, kind "drill", minutes 15, note "Thu âm 3 câu Part 1 → Gửi AI chấm") — ngày thường KHÔNG xếp đề Speaking đầy đủ. Thứ Bảy và Chủ nhật: 1 task vocab ~10 phút (chỉ ôn từ đến hạn) + khoảng 3 đề Speaking (~60 phút/đề, ghi note Buổi sáng/chiều/tối); không xếp Listening, Reading, Writing vào cuối tuần. Speaking là kỹ năng yếu nhất. Thi thử tách theo kỹ năng: Speaking thi bấm giờ vào cuối tuần, Listening/Reading/Writing thi bấm giờ vào ngày thường (không dùng task mock skill "all"). Chỉ xếp đề trong neverDone và các đề đã làm; Writing bỏ W4, W9, W11, W17, W18 và Speaking bỏ S7, S11, S15, S19, S20 (trùng với đề khác). Trường "de" luôn là SỐ GỐC; nhưng khi nhắc tên đề Writing/Speaking trong văn bản (overall, priorities, note) phải dùng số hiển thị trong deLabels (VD de 12 Writing = "Đề 9"). L/R đã làm hết thì làm lại đề điểm thấp.
-   - Chỉ tạo task KIỂM TRA ĐƯỢC bằng bài nộp: mỗi task listening/reading/writing/speaking = nộp đúng 1 đề (de=0 nghĩa là 1 đề bất kỳ — muốn 2 đề thì tạo 2 task); vocab = gói từ vựng hằng ngày (kind "new", de=0, ~25 phút): app tự lấy 40–45 từ B2+ (≥8 từ mới) — từ đến hạn ôn theo lặp lại ngắt quãng + từ mới của chính các đề trong ngày — mỗi ngày đúng 1 task vocab (cuối tuần ~10 phút chỉ ôn từ đến hạn). Không tạo task kiểu "ôn sổ lỗi", "tổng hợp" không đo được.
-   - DỰ BÁO: planStatus.forecast = dự báo đến ngày thi (pacePct = % việc làm đề xong đúng hạn, projectedPct = % lộ trình xong nếu giữ tốc độ, lateCount/lateMin = việc trễ, extraMinPerDay7 = phút cần thêm mỗi ngày để bù trong 7 ngày). Nếu đang trễ: nói rõ trong overall con số trễ (%) và cách bù; xếp các đề trễ vào next7 (ưu tiên Writing/Speaking) mà không vượt quỹ thời gian từng ngày — nếu không đủ chỗ thì thay bớt đề làm lại L/R bằng đề trễ. Gói từ vựng của ngày đã qua KHÔNG phải việc trễ (từ đến hạn tự dồn sang gói mới), đừng nhắc tới.
-   - PHÚT MỖI ĐỀ: dùng realMinutesPerSet / timePerTask (đo từ thời gian làm thực tế của người học) làm "minutes" cho task L/R/W/S thay vì 50/45 mặc định. Nếu một ngày còn dư thời gian ≥ phút của 1 đề thì thêm đề (ưu tiên đề trễ, rồi Writing/Speaking chưa làm hoặc điểm thấp).
-   - THỜI GIAN THỰC TẾ: skills.<kỹ năng>.timing là số liệu các lần làm ở chế độ thi bấm giờ theo Part (timeUsedPct = % thời gian cho phép đã dùng, accuracy = % đúng; Writing là điểm AI ×10). Part dùng ≥90% thời gian mà accuracy < 80% là Part KHÓ NHẤT với người học — nêu rõ trong overall/priorities và xếp drill cho Part đó. Part làm nhanh và đúng cao thì chỉ duy trì. Nếu timing = null hoặc lastTimed đã cũ hơn 7 ngày, ghi trong note của task L/R/W là "chọn ⏱ Thi bấm giờ".
-   - Kỹ năng điểm cao ổn định (≥90%) chỉ cần duy trì nhẹ; dồn thời gian cho kỹ năng/Part yếu nhất. Writing và Speaking thường là nơi kéo điểm Aptis xuống.
-   - Tuần cuối trước thi: mỗi kỹ năng 1–2 lần thi bấm giờ như thật (Speaking vào cuối tuần), ngày trước thi chỉ 1 đề Speaking ôn nhẹ.
-   - "note" ngắn gọn bằng tiếng Việt, nói rõ cần làm gì (VD: "Làm lại, tập trung Part 3 — sai 40%").
-5. "message": 1 câu động viên/nhắc nhở thực tế.`;
+1. "levels": ước tính CEFR hiện tại cho listening, reading, writing, speaking (A2, B1, B1+, B2, C). Kỹ năng chưa có điểm ghi "Chưa đủ dữ liệu".
+2. "overall": 3–5 câu. Đang ở đâu so với mục tiêu, kỹ năng nào kéo điểm xuống, có kịp trước ngày thi với quỹ thời gian này không, có đang trễ lịch không. Dẫn số liệu cụ thể trong JSON. Không khen sáo rỗng, không hứa điểm.
+3. "priorities": đúng 3 ưu tiên cho 7 ngày tới. Mỗi cái: "title" ngắn; "reason" dẫn số liệu; "action" là việc làm được ngay trong app (VD: làm đề Speaking chưa làm ở chế độ thi bấm giờ, xem lại Part có wrongPct cao, ôn gói từ vựng mỗi ngày, làm bù việc trễ). Nếu lịch next7 có điểm chưa hợp lý (quá tải, thiếu kỹ năng yếu nhất, dồn quá nhiều kỹ năng đã đạt) thì nói rõ trong một ưu tiên.
+4. "message": 1 câu nhắc nhở / động viên thực tế.
+Không bịa số liệu không có trong JSON. Không nhắc tới thông tin cá nhân.`;
 const COACH_SCHEMA = {
   type: "OBJECT",
   properties: {
@@ -614,35 +609,9 @@ const COACH_SCHEMA = {
         required: ["title", "reason", "action"],
       },
     },
-    next7: {
-      type: "ARRAY",
-      minItems: "7",
-      maxItems: "7",
-      items: {
-        type: "OBJECT",
-        properties: {
-          date: { type: "STRING" },
-          tasks: {
-            type: "ARRAY",
-            items: {
-              type: "OBJECT",
-              properties: {
-                skill: { type: "STRING", enum: COACH_SKILLS },
-                de: { type: "INTEGER" },
-                kind: { type: "STRING", enum: ["new", "redo", "drill", "mock"] },
-                minutes: { type: "INTEGER" },
-                note: { type: "STRING" },
-              },
-              required: ["skill", "de", "kind", "minutes", "note"],
-            },
-          },
-        },
-        required: ["date", "tasks"],
-      },
-    },
     message: { type: "STRING" },
   },
-  required: ["levels", "overall", "priorities", "next7", "message"],
+  required: ["levels", "overall", "priorities", "message"],
 };
 
 async function handleCoach(request, env) {
@@ -666,7 +635,7 @@ async function handleCoach(request, env) {
   }
 
   try {
-    const { parsed, tokens } = await callGemini(env, COACH_SYSTEM_PROMPT, JSON.stringify(body.snapshot), COACH_SCHEMA, 6144);
+    const { parsed, tokens } = await callGemini(env, COACH_SYSTEM_PROMPT, JSON.stringify(body.snapshot), COACH_SCHEMA, 2048);
     parsed.tokens = tokens;
     return new Response(JSON.stringify(parsed), { status: 200, headers: JH });
   } catch (e) {
@@ -791,13 +760,13 @@ async function handleGradeSpeaking(request, env) {
 }
 
 // ---------- Router ----------
-const AI_LOGIN_ONLY = new Set(["/grade-writing", "/grade-summary", "/grade-speaking"]);
+const AI_LOGIN_ONLY = new Set(["/grade-writing", "/grade-summary", "/grade-speaking", "/coach"]);
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
     if (url.pathname === "/progress") return handleProgress(request, env);
     if (url.pathname.startsWith("/auth/")) return handleAuth(request, env, url.pathname);
-    // AI chấm Writing / Speaking chỉ dành cho người đã đăng nhập (tránh người lạ đốt quota Gemini).
+    // AI chấm Writing / Speaking và AI coach chỉ dành cho người đã đăng nhập (tránh người lạ đốt quota Gemini).
     if (AI_LOGIN_ONLY.has(url.pathname)) {
       if (request.method === "OPTIONS") return new Response("", { status: 204, headers: CORS });
       if (!(await sessionUser(env, bearer(request)))) return jres({ error: "login" }, 401);
