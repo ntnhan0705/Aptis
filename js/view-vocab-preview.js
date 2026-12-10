@@ -74,7 +74,8 @@
       { f: "That's why I believe ___.", vi: 'Đó là lý do tôi tin rằng…', eg: "That's why I believe outdoor activities are not only healthy but also fun.", ipa: "/ˈðæts waɪ aɪ bɪˈliːv ˌaʊtdɔːr ækˈtɪvətiz ə ˌnɒt ˈəʊnli ˈhelθi bət ˈɔːlsəʊ ˈfʌn/", src: 'Đề 3 · P2Q3',
         w: [['believe', '/bɪˈliːv/', 'tin rằng'], ['activities', '/ækˈtɪvətiz/', 'hoạt động']], st: 0 }
     ] },
-    { id: 'writing', name: 'Writing · Email', life: 'Email với khách hàng và đồng nghiệp', exam: 'Writing Part 4', done: 0, items: [], note: 'Lấy từ khung Writing' },
+    { id: 'wshort', name: 'Writing · Trả lời ngắn', life: '', exam: 'Writing Part 2–3', done: 0, items: [], note: 'Lấy từ khung Writing' },
+    { id: 'wemail', name: 'Writing · Email', life: 'Email với khách hàng và đồng nghiệp', exam: 'Writing Part 4', done: 0, items: [], note: 'Lấy từ khung Writing' },
     { id: 'mine', name: 'Từ của tôi', life: 'Từ, cụm bạn gặp ở công việc và đời sống', exam: 'Gắn vào khung để luyện', done: 0, items: [], note: 'Bạn tự thêm' }
   ];
   /* Ví dụ cho vòng luyện: khung Part 3 "Personally, I'd prefer ___, because ___." (câu trả lời Đề 3 · P3Q1) */
@@ -127,10 +128,10 @@
   (function () {
     var FD = window.FRAME_DATA; if (!FD) return;
     UNITS.forEach(function (u) {
-      var part = u.id === 'writing' ? 'W' : u.id.toUpperCase(), list = FD.FRAMES.filter(function (x) { return x.part === part; });
+      var part = ({ wshort: 'WS', wemail: 'WE' })[u.id] || u.id.toUpperCase(), list = FD.FRAMES.filter(function (x) { return x.part === part; });
       var pd = FD.PARTS.filter(function (x) { return x.id === part; })[0]; if (pd) { u.name = pd.name; u.life = pd.life; u.exam = pd.exam; u.note = ''; }
       if (!list.length) return;
-      u.items = list.map(function (x) { return { id: x.id, f: x.b2, vi: x.vi, eg: x.eg, ipa: x.ipa, src: x.src, w: x.w, gr: x.gr, st: 0, c1: x.c1, c1eg: x.c1eg, c1ipa: x.c1ipa, up: x.up, c1w: x.c1w || [] }; });
+      u.items = list.map(function (x) { return { id: x.id, f: x.b2, vi: x.vi, eg: x.eg, ipa: x.ipa, src: x.src, w: x.w, gr: x.gr, st: 0, c1: x.c1, c1eg: x.c1eg, c1ipa: x.c1ipa, up: x.up, c1w: x.c1w || [], part: x.part, wuse: x.wuse || null, sp: x.sp || '', spn: x.spn || 0 }; });
       u.done = 0;
     });
     var p3 = unitById('p3'); if (p3) { var k = p3.items.map(function (i) { return i.id; }).indexOf('p3-prefer'); if (k >= 0) LOOP.idx = k; }
@@ -190,6 +191,37 @@
       '<table class="table table-sm"><thead><tr><th>B2</th><th>C1</th><th>Vì sao</th></tr></thead><tbody>' + it.up.map(function (u) {
         return '<tr><td class="text-base-content/60">' + esc(u[0]) + '</td><td class="font-semibold text-secondary">' + esc(u[1]) + '</td><td>' + esc(u[2]) + '</td></tr>';
       }).join('') + '</tbody></table></div></details>';
+  }
+  /* Khung dùng chung Speaking ↔ Writing trả lời ngắn */
+  function shareLine(it) {
+    var out = [];
+    if (it.part === 'WS') {
+      out.push('<span class="badge badge-accent badge-soft badge-sm mr-1.5">Nói được</span>' + esc(it.sp) + (it.spn ? ' <b>Câu Speaking của bạn đã mở đầu bằng khung này ' + it.spn + ' lần.</b>' : ' <span class="text-base-content/55">Câu Speaking của bạn chưa dùng khung này — thử dùng ở lần nói tới.</span>'));
+      if (it.wuse) out.push('<span class="badge badge-ghost badge-sm mr-1.5">Writing</span>Câu trả lời ngắn của bạn dùng khung này ' + it.wuse.n + ' lần.');
+    } else if (it.wuse && /^P/.test(it.part)) {
+      out.push('<span class="badge badge-accent badge-soft badge-sm mr-1.5">Dùng chung</span>Câu trả lời ngắn Writing của bạn cũng dùng khung này ' + it.wuse.n + ' lần' + (it.wuse.ex[0] ? ', ví dụ: <i>' + esc(it.wuse.ex[0][0]) + '</i>' : '') + '.');
+    }
+    return out.length ? '<div class="space-y-1 text-sm">' + out.map(function (x) { return '<p>' + x + '</p>'; }).join('') + '</div>' : '';
+  }
+  /* Đầu nhóm Writing · Trả lời ngắn: các khung Speaking bạn đã dùng lại khi viết */
+  function sharedSection() {
+    var list = [];
+    UNITS.forEach(function (u) { if (/^p\d$/.test(u.id)) u.items.forEach(function (it, i) { if (it.wuse) list.push({ u: u, it: it }); }); });
+    if (!list.length) return '';
+    list.sort(function (a, b) { return b.it.wuse.n - a.it.wuse.n; });
+    var total = list.reduce(function (a, x) { return a + x.it.wuse.n; }, 0);
+    return '<div class="card border border-accent/40 bg-accent/5"><div class="card-body gap-3 p-4">' +
+      '<div><p class="text-lg font-semibold">Dùng lại khung Speaking</p><p class="text-sm text-base-content/70">Câu trả lời ngắn Writing của bạn đã mở đầu bằng ' + list.length + ' khung Speaking này ' + total + ' lần. Không cần học khung mới: luyện ở Speaking là viết được. Bấm để mở khung (có bản C1, từ và ngữ pháp).</p></div>' +
+      '<div class="divide-y divide-base-200 rounded-box border border-base-300 bg-base-100">' + list.map(function (x) {
+        var it = x.it, alias = it.id === 'p1-ontop' ? '<p class="text-xs text-warning">Writing của bạn thường mở bằng “Also,” — đổi sang On top of that (B2) hoặc What&#39;s more (C1) cho đa dạng.</p>' : '';
+        return '<div class="space-y-1 px-3 py-2.5"><div class="flex flex-wrap items-center justify-between gap-2"><p><span class="badge badge-primary badge-soft badge-sm mr-2">' + esc(x.u.name.split(' · ')[0]) + '</span><b>' + esc(it.f) + '</b></p>' +
+          '<span class="text-sm tabular-nums text-base-content/60">Writing dùng ' + it.wuse.n + ' lần</span></div>' +
+          '<p class="text-sm"><span class="text-base-content/55">Writing của bạn:</span> ' + esc(it.wuse.ex[0] ? it.wuse.ex[0][0] : it.eg) + (it.wuse.ex[0] ? ' <span class="text-xs text-base-content/45">(' + esc(it.wuse.ex[0][1]) + ')</span>' : '') + '</p>' +
+          '<p class="text-sm"><span class="text-base-content/55">Speaking của bạn:</span> ' + esc(it.eg) + '</p>' +
+          '<p class="text-sm"><span class="badge badge-secondary badge-xs mr-1.5">C1</span>' + esc(it.c1) + '</p>' + alias +
+          '<button class="btn btn-ghost btn-xs -ml-2" data-unit="' + x.u.id + '">' + icon('play', 'size-3.5') + 'Mở khung ở ' + esc(x.u.name.split(' · ')[0]) + '</button></div>';
+      }).join('') + '</div>' +
+      '<p class="text-sm font-semibold">Bên dưới: khung riêng cho Writing trả lời ngắn — cũng nói được ở Speaking</p></div></div>';
   }
   /* Câu có đoạn tô đậm */
   function hlText(t, part, cls) {
@@ -278,7 +310,7 @@
       return '<div class="card border border-base-300 bg-base-100"><div class="card-body gap-2 p-4">' +
         '<div class="flex flex-wrap items-center justify-between gap-2"><p class="text-lg font-semibold"><span class="badge badge-primary badge-soft badge-sm mr-2 align-middle">B2</span>' + esc(it.f) + '</p><span class="' + ST[it.st][0] + '">' + ST[it.st][1] + '</span></div>' +
         '<p class="text-sm text-base-content/55">' + esc(it.vi) + (it.src ? ' · <span class="text-base-content/45">câu của bạn ở ' + esc(/^Writing /.test(it.src) ? it.src : 'Speaking ' + it.src) + '</span>' : '') + '</p>' +
-        '<div class="rounded-box bg-base-200/60 px-3 py-2"><p>' + esc(it.eg) + '</p>' + (it.ipa ? '<p class="mt-0.5 text-sm text-base-content/55">' + esc(it.ipa) + '</p>' : '') + '</div>' + wordTable(it.w || []) + gramBox(it.gr) + fillBlock(it) + c1Block(it) +
+        '<div class="rounded-box bg-base-200/60 px-3 py-2"><p>' + esc(it.eg) + '</p>' + (it.ipa ? '<p class="mt-0.5 text-sm text-base-content/55">' + esc(it.ipa) + '</p>' : '') + '</div>' + shareLine(it) + wordTable(it.w || []) + gramBox(it.gr) + fillBlock(it) + c1Block(it) +
         '<div class="flex flex-wrap gap-2">' + sayBtn(it.eg, 'Nghe câu') +
           '<button class="btn btn-sm btn-primary" data-go="loop" data-i="' + i + '">' + icon('play', 'size-4') + 'Luyện cụm này</button></div>' +
         '</div></div>';
@@ -288,7 +320,7 @@
     return back('Tất cả nhóm', 'home') +
       '<div><h1 class="text-2xl font-bold">' + esc(u.name) + '</h1>' +
       '<p class="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-sm text-base-content/70"><span><b>Ngoài đời:</b> ' + esc(u.life) + '</span><span><b>Thi:</b> ' + esc(u.exam) + '</span></p></div>' +
-      '<div class="space-y-3">' + body + '</div>';
+      (u.id === 'wshort' ? sharedSection() : '') + '<div class="space-y-3">' + body + '</div>';
   }
 
   /* ---------- VÒNG LUYỆN 4 BƯỚC ---------- */

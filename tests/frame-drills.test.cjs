@@ -61,11 +61,12 @@ test('id không trùng, part hợp lệ, Part nào cũng có khung', () => {
 
 test('câu mẫu B2 là câu trả lời thật, nguyên văn trong đề Speaking / Writing, đúng nguồn', () => {
   FRAMES.forEach((x) => {
-    const map = x.part === 'W' ? WSRC : SRC;
+    const map = /^W/.test(x.part) ? WSRC : SRC;
     assert.ok(map[x.eg], x.id + ': câu mẫu không có trong đề — không được bịa');
     assert.equal(x.src, map[x.eg], x.id + ': nguồn đề sai');
   });
-  assert.ok(FRAMES.filter((x) => x.part === 'W').length >= 20, 'ít nhất 20 khung Writing');
+  assert.ok(FRAMES.filter((x) => x.part === 'WS').length >= 8, 'ít nhất 8 khung Writing trả lời ngắn');
+  assert.ok(FRAMES.filter((x) => x.part === 'WE').length >= 15, 'ít nhất 15 khung Writing email');
 });
 
 test('khung khớp câu: phần cố định đầu khung có trong câu', () => {
@@ -115,4 +116,20 @@ test('kho từ: bản C1 thay đúng một chỗ trong chính câu của ngườ
     assert.ok(w.c1eg.includes(w.c1hl), w.en + ': đoạn C1 không có trong câu C1');
     assert.equal(w.eg.replace(w.hl, w.c1hl), w.c1eg, w.en + ': câu C1 phải là câu B2 chỉ thay đúng đoạn từ');
   });
+});
+
+test('dùng chung: câu Writing trả lời ngắn ghi ở khung là câu thật, mở đầu đúng khung', () => {
+  const withUse = FRAMES.filter((x) => x.wuse);
+  assert.ok(withUse.filter((x) => /^P/.test(x.part)).length >= 5, 'ít nhất 5 khung Speaking được Writing dùng lại');
+  withUse.forEach((x) => {
+    assert.notEqual(x.part, 'WE', x.id + ': email không tính vào dùng chung');
+    assert.ok(x.wuse.n >= x.wuse.ex.length, x.id + ': đếm sai');
+    x.wuse.ex.forEach(([t, where]) => {
+      assert.equal(WSRC[t], where, x.id + ': câu Writing không có trong đề hoặc sai nguồn — ' + t);
+      assert.ok(!/email/.test(where), x.id + ': phải là câu trả lời ngắn, không phải email');
+      const L = x.id === 'p1-ontop' && /^Also,/.test(t) ? 'also' : lead(x.b2);
+      assert.ok(t.toLowerCase().startsWith(L), x.id + ': câu không mở đầu bằng khung — ' + t);
+    });
+  });
+  FRAMES.filter((x) => x.part === 'WS').forEach((x) => assert.ok(x.sp, x.id + ' thiếu chỗ dùng ở Speaking'));
 });
