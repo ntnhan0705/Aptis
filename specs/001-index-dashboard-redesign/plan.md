@@ -35,9 +35,9 @@ Giao diện dùng daisyUI 5 + Tailwind v4, **biên dịch sẵn** thành một f
 | 4. User Story 2, tổng kết năng lực | ✅ Xong, đã đổi thiết kế | Thành **tab Tiến bộ** riêng (`#tien-bo`), chấm theo **thang Aptis 0–50 + CEFR** — xem mục "Thay đổi so với spec" |
 | 5. User Story 3, Cài đặt | ✅ Xong | Hộp Cài đặt có Tài khoản, Dữ liệu, Vùng nguy hiểm. **Tạm giữ lại ô nhập mã đồng bộ cũ** cho tới khi có server đăng nhập |
 | 6a. Đăng nhập — giao diện | ✅ Xong | Hộp Đăng nhập/Đăng ký có tab, gộp dữ liệu R15, đăng xuất có hỏi xoá, báo phiên hết hạn, ghi chú khi mở bằng file:// |
-| 6b. Đăng nhập — server | ⬜ Chưa làm | `_worker.js` chưa có `/auth/*`. Phải chạy `impact` cho `handleProgress` và viết `tests/auth.test.mjs` trước |
-| 6c. Quản trị | ⬜ Chưa làm | `scripts/aptis-admin.mjs`, `.dev.vars` vào `.gitignore`, hướng dẫn `ADMIN_TOKEN` |
-| 6d. Đo CPU đăng nhập | ⬜ Chưa làm | Cần 6b trước |
+| 6b. Đăng nhập — server | ✅ Xong (nhánh `003-login-accounts`) | `/auth/*`, `/progress?code=s.<token>`, `LEGACY_SYNC`. Thêm: AI chấm Writing/Speaking (`/grade-writing`, `/grade-summary`, `/grade-speaking`) chỉ cho người đã đăng nhập. `tests/auth.test.mjs` 13 test |
+| 6c. Quản trị | ✅ Xong | `scripts/aptis-admin.mjs` (invite / reset / list), `.dev.vars` trong `.gitignore`. Người dùng tự đặt `ADMIN_TOKEN` |
+| 6d. Đo CPU đăng nhập | 🟡 Đo một phần | PBKDF2 100.000 vòng ≈ 16–23 ms trên máy (Node). Cần thử đăng nhập thật sau khi triển khai; lỗi 1102 thì hạ `PBKDF2_ITER` rồi `reset` mật khẩu |
 | 7. Skill và tài liệu | ⬜ Chưa làm | Chưa có `.claude/skills/daisyui`, `frontend-design`, `aptis-ui`; chưa ghi chú `CLAUDE.md`. Cũng chưa cập nhật `spec.md` theo các thay đổi bên dưới |
 | 8. Kiểm tra và commit | 🟡 Một phần | ✅ `npm test`; ✅ ảnh chụp 1440px và 390px, không cuộn ngang; ✅ không có URL ngoài (offline). ⬜ `detect_changes()` — GitNexus đang lỗi khi lập chỉ mục (FTS extension), phải sửa trước. ⬜ Commit (loại trừ `aptis_reading_all.html` đang có thay đổi của người khác) |
 | T-OPT `.assetsignore` | ⏸ Chờ đồng ý | Chưa làm |

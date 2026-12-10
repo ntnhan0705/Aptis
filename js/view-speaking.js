@@ -292,7 +292,7 @@
   function aiBox() {
     var A = S.ai; if (!A) return '';
     if (A.busy) return '<div class="flex items-center gap-2 rounded-box bg-base-200 px-4 py-3 text-sm"><span class="loading loading-spinner loading-sm"></span>AI đang nghe bản thu và chấm…</div>';
-    if (A.err) return '<div role="alert" class="alert alert-error alert-soft text-sm">' + icon('alert', 'size-4') + '<span>' + esc(A.err) + '</span></div>';
+    if (A.err) return RUN.aiErrHtml(A.err, A.login);
     var r = A.data, crit = (r.criteria || []).map(function (c) {
       var sc = +c.score, k = sc < 0 ? 'na' : sc >= 4 ? 'good' : sc >= 3 ? 'mid' : 'low';
       return '<li><span class="' + CRIT[k] + '">' + (sc < 0 ? '—' : sc + '/5') + '</span> <b>' + esc(c.name) + '</b>' + (c.comment && c.comment.trim() ? '<br><span class="text-base-content/70">' + esc(c.comment) + '</span>' : '') + '</li>';
@@ -350,7 +350,8 @@
       '<div class="flex flex-wrap items-center gap-2">' +
         '<button class="btn ' + (recOn ? 'btn-error' : 'btn-primary') + '" data-s="rec"' + (SR_OK ? '' : ' disabled') + '>' + icon(recOn ? 'x' : 'speaking', 'size-4') + (recOn ? 'Dừng thu âm' : 'Thu âm') + '</button>' +
         (S.rec || !S.recUrl ? '' : '<button class="btn btn-ghost btn-sm" data-s="playback">' + icon('redo', 'size-4') + 'Nghe lại bản thu</button>') +
-        (S.take && S.take.q === cur() && !recOn ? '<button class="btn btn-secondary btn-sm" data-s="grade"' + (S.ai && (S.ai.busy || S.ai.data) ? ' disabled' : '') + '>' + icon('checks', 'size-4') + (S.ai && S.ai.data ? 'Đã chấm bản này' : 'Gửi AI chấm') + '</button>' : '') +
+        (S.take && S.take.q === cur() && !recOn ? (!AI.canUse() && !(S.ai && S.ai.data) ? RUN.aiLoginBtn('btn-secondary btn-outline btn-sm') :
+          '<button class="btn btn-secondary btn-sm" data-s="grade"' + (S.ai && (S.ai.busy || S.ai.data) ? ' disabled' : '') + '>' + icon('checks', 'size-4') + (S.ai && S.ai.data ? 'Đã chấm bản này' : 'Gửi AI chấm') + '</button>') : '') +
         '<span class="text-sm text-base-content/60">' + (!SR_OK ? 'Trình duyệt này không hỗ trợ micro / nhận giọng nói — hãy dùng Chrome hoặc Edge.' : recOn ? 'Đang nghe… trả lời bằng tiếng Anh rồi bấm Dừng.' : S.take ? 'Ưng bản thu thì bấm Gửi AI chấm (10–30 giây), chưa ưng thì thu lại.' : 'Bấm rồi trả lời bằng tiếng Anh — bấm Dừng để xem máy bắt chữ.') + '</span></div>' +
       aiBox() + compareBox(d) +
       // bản dịch
@@ -492,7 +493,7 @@
       Store.update(function (p) { if (!p.speaking) p.speaking = {}; pr = E.pron(p.speaking, key, pct, now); E.slog(p, now); });
       if (cur() === qi) { S.ai = { data: r, pct: pct, pr: pr, dur: take.dur }; renderRun(); }
     }).catch(function (e) {
-      if (cur() === qi) { S.ai = { err: 'Không chấm được bằng AI: ' + (e.message || e) + '. Phần đối chiếu vẫn dùng được.' }; renderRun(); }
+      if (cur() === qi) { S.ai = { err: 'Không chấm được bằng AI: ' + (e.message || e) + (e.code === 'login' ? '' : '.') + ' Phần đối chiếu vẫn dùng được.', login: e.code === 'login' }; renderRun(); }
     });
   }
 
@@ -532,6 +533,7 @@
   function startExam(de) {
     if (!SR_OK || !window.MediaRecorder) { alert('Trình duyệt này không hỗ trợ micro/nhận giọng nói — hãy dùng Chrome hoặc Edge.'); return; }
     if (EX && !EX.done) return;
+    if (!AI.canUse() && !confirm('Bạn chưa đăng nhập nên AI sẽ không chấm và không lưu điểm bài thi này (AI chấm chỉ dành cho tài khoản đã đăng nhập).\n\nVẫn thi thử?')) return;
     stopAll(); stopRec(); stopOne(); if (S.timer && S.timer.id) { clearInterval(S.timer.id); S.timer.id = null; }
     navigator.mediaDevices.getUserMedia({ audio: true }).then(function (stream) {
       EX = { de: de, steps: E.exSteps(DECK[de]), i: 0, t0: Date.now(), stream: stream, done: false };
@@ -630,7 +632,8 @@
     var table = R ? '<div class="overflow-x-auto"><table class="table table-sm"><thead><tr><th>Phần</th><th>Thời gian nói</th><th>Điểm AI</th></tr></thead><tbody>' +
       R.rows.map(function (r) { return '<tr><td>Part ' + r.part.slice(1) + '</td><td class="tabular-nums">' + fmt(r.used) + ' / ' + fmt(r.budget) + '</td><td class="tabular-nums">' + (r.avg == null ? '—' : r.avg + '/10') + '</td></tr>'; }).join('') + '</tbody></table></div>' : '';
     var score = !EX.graded ? '<div class="flex items-center gap-2 text-sm"><span class="loading loading-spinner loading-sm"></span>AI đang nghe và chấm ' + EX.steps.length + ' bản ghi…</div>'
-      : !R.graded.length ? '<div role="alert" class="alert alert-error alert-soft text-sm">AI chưa chấm được bản ghi nào nên chưa lưu kết quả. Kiểm tra mạng / micro rồi bấm Thi lại.</div>'
+      : !R.graded.length ? (!AI.canUse() ? RUN.aiErrHtml('Bạn chưa đăng nhập nên AI không chấm và chưa lưu kết quả bài thi này.', true)
+          : '<div role="alert" class="alert alert-error alert-soft text-sm">AI chưa chấm được bản ghi nào nên chưa lưu kết quả. Kiểm tra mạng / micro rồi bấm Thi lại.</div>')
       : (function () { var a = Score.to50(R.pct), c = Score.cefrOf('speaking', a);
           return '<div class="flex flex-wrap items-end gap-x-5 gap-y-1"><span class="text-4xl font-bold tabular-nums">' + R.avg10.toFixed(1) + '/10</span>' +
             '<span class="pb-1 text-lg"><b class="' + LEVEL[Score.goalLevel(DEF, a)].text + '">≈ ' + a + '/50' + (c ? ' · ' + c : '') + '</b> <span class="text-sm text-base-content/55">(ước tính)</span></span></div>' +

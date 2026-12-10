@@ -17,3 +17,6 @@ src
 CLAUDE.md
 AGENTS.md
 aptis-architecture.excalidraw
+scripts
+.dev.vars
+.gitignore

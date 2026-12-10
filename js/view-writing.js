@@ -188,9 +188,10 @@
       '<textarea id="wInp" class="textarea w-full resize-none text-base leading-relaxed' + (match ? ' textarea-success' : '') + '" rows="4" spellcheck="false" autocomplete="off" placeholder="Gõ câu trả lời của bạn…" aria-label="Câu trả lời">' + esc(s.value) + '</textarea>' +
       '<div class="flex flex-wrap items-center justify-between gap-2"><span id="wWc">' + wordCountLine(it, s.value) + '</span>' +
         (match ? '<span class="badge badge-soft badge-success gap-1">' + icon('check', 'size-3') + 'Khớp đáp án mẫu</span>' : '') + '</div>' +
-      '<div class="flex flex-wrap gap-2"><button class="btn btn-primary" data-w="grade"' + (W.busy ? ' disabled' : '') + '>' + (W.busy === 'one' ? '<span class="loading loading-spinner loading-sm"></span>Đang chấm…' : icon('checks', 'size-4') + 'Chấm bằng AI') + '</button>' +
+      '<div class="flex flex-wrap gap-2">' + (!AI.canUse() ? RUN.aiLoginBtn('btn-primary btn-outline') :
+        '<button class="btn btn-primary" data-w="grade"' + (W.busy ? ' disabled' : '') + '>' + (W.busy === 'one' ? '<span class="loading loading-spinner loading-sm"></span>Đang chấm…' : icon('checks', 'size-4') + 'Chấm bằng AI') + '</button>') +
         (W.mode !== 'practice' ? '<button class="btn btn-ghost" data-w="answer">' + icon('eye', 'size-4') + (showAns ? 'Ẩn đáp án mẫu' : 'Hiện đáp án mẫu') + '</button>' : '') + '</div>' +
-      (s.aiErr ? '<div role="alert" class="alert alert-error alert-soft text-sm">' + icon('alert', 'size-4') + '<span>Không chấm được: ' + esc(s.aiErr) + '</span></div>' : '') +
+      (s.aiErr ? RUN.aiErrHtml('Không chấm được: ' + s.aiErr, s.aiLogin) : '') +
       (s.ai ? '<div class="rounded-box border border-base-300 bg-base-200/50 px-4 py-3 text-sm">' + aiHtml(s.ai) + '</div>' : '') +
       (showAns ? block('ex', 'Đáp án mẫu · <span class="' + HL.voc + ' normal-case">từ vựng</span> · <span class="' + HL.fw + ' normal-case">khung dùng lại</span>',
           '<p class="text-[15px] leading-relaxed">' + E.highlightAnswer(it.answer, EXAMS[W.ex].vocab, it.tag, HL) + '</p>' + (it.vi ? '<p class="mt-2 text-base-content/70">' + esc(it.vi) + '</p>' : '')) : '') +
@@ -227,9 +228,11 @@
       '<h2 class="text-sm font-semibold uppercase tracking-wider text-base-content/60">Bản đồ câu</h2>' +
       '<p class="text-xs text-base-content/60">Xanh lá = khớp đáp án mẫu (' + match + '/' + W.items.length + ') · số nhỏ = điểm AI</p>' +
       '<div id="wMap" class="grid grid-cols-6 gap-1.5 sm:grid-cols-8 lg:grid-cols-5">' + mapCells() + '</div>' +
+      (!AI.canUse() ? RUN.aiLoginBtn('btn-primary btn-outline w-full', 'Đăng nhập để tổng kết') +
+        '<p class="text-xs text-base-content/55">Chấm và tổng kết bằng AI chỉ dành cho tài khoản đã đăng nhập. Bạn vẫn làm bài và xem đáp án mẫu được.</p>' :
       '<button class="btn btn-primary w-full" data-w="summary"' + (a === 0 || W.busy ? ' disabled' : '') + '>' +
         (W.busy === 'sum' ? '<span class="loading loading-spinner loading-sm"></span>Đang tổng kết…' : icon('checks', 'size-4') + 'Tổng kết cả đề (AI)') + '</button>' +
-      '<p class="text-xs text-base-content/55">Đã chấm ' + g + '/' + W.items.length + ' câu. Tổng kết sẽ chấm nốt các câu đã làm, rồi lưu điểm đề.</p>' +
+      '<p class="text-xs text-base-content/55">Đã chấm ' + g + '/' + W.items.length + ' câu. Tổng kết sẽ chấm nốt các câu đã làm, rồi lưu điểm đề.</p>') +
       '<button class="btn btn-ghost btn-sm w-full" data-w="reset">' + icon('redo', 'size-4') + 'Làm lại đề</button>' +
       '<p class="text-xs text-base-content/55">Shift+Enter: câu tiếp · ← →: chuyển câu (khi không gõ).</p></div></div>';
   }
@@ -237,7 +240,7 @@
   function summaryCard() {
     var S = W.summary; if (!S) return '';
     if (S.progress) return '<div class="card border border-primary/30 bg-base-100"><div class="card-body flex-row items-center gap-3 p-5"><span class="loading loading-spinner"></span><span>' + esc(S.progress) + '</span></div></div>';
-    if (S.error) return '<div role="alert" class="alert alert-error alert-soft">' + icon('alert', 'size-4') + '<span>' + esc(S.error) + '</span></div>';
+    if (S.error) return RUN.aiErrHtml(S.error, S.login);
     var d = S.data, res = S.res, a = Score.to50(res.pct), c = Score.cefrOf('writing', a);
     var per = W.st.map(function (s, i) {
       return s.ai ? '<li><b>Câu ' + (i + 1) + ' · ' + esc(s.ai.tag) + '</b> — ' + esc(String(s.ai.score)) + '/10' + (s.ai.cefr ? ' · ' + esc(s.ai.cefr) : '') + (s.ai.summary ? '<br><span class="text-base-content/70">' + esc(s.ai.summary) + '</span>' : '') + '</li>' : '';
@@ -322,7 +325,7 @@
     if (!s.value || !s.value.trim()) { alert('Hãy gõ câu trả lời trước khi chấm.'); return; }
     W.busy = 'one'; s.aiErr = null; renderRun();
     AI.gradeWriting(it, s.value).then(function (data) { W.st[idx].ai = AI.compactResult(it.tag, data); W.dirty = true; })
-      .catch(function (e) { W.st[idx].aiErr = e.message; })
+      .catch(function (e) { W.st[idx].aiErr = e.message; W.st[idx].aiLogin = e.code === 'login'; })
       .then(function () { W.busy = false; if (W.screen === 'run') renderRun(); });
   }
 
@@ -330,13 +333,13 @@
   function summarize() {
     if (!hasWork()) { alert('Chưa có câu nào có bài làm để chấm.'); return; }
     W.busy = 'sum';
-    var todo = [], failed = 0;
+    var todo = [], failed = 0, loginFail = false;
     W.st.forEach(function (s, i) { if (s.value && s.value.trim() && !s.ai) todo.push(i); });
     var step = Promise.resolve();
     todo.forEach(function (i, k) {
       step = step.then(function () {
         W.summary = { progress: 'Đang chấm nốt câu ' + (k + 1) + '/' + todo.length + ' (' + W.items[i].tag + ') trước khi tổng kết…' }; renderRun();
-        return AI.gradeWriting(W.items[i], W.st[i].value).then(function (d) { W.st[i].ai = AI.compactResult(W.items[i].tag, d); }, function () { failed++; });
+        return AI.gradeWriting(W.items[i], W.st[i].value).then(function (d) { W.st[i].ai = AI.compactResult(W.items[i].tag, d); }, function (e) { failed++; if (e.code === 'login') loginFail = true; });
       });
     });
     step.then(function () {
@@ -352,7 +355,7 @@
         saved = { amended: amend, attempts: r.attempts }; W.saved = true; W.dirty = false;
       }
       W.summary = { data: data, res: res, failed: failed, saved: saved };
-    }).catch(function (e) { W.summary = { error: 'Không tổng kết được: ' + e.message }; })
+    }).catch(function (e) { W.summary = { error: 'Không tổng kết được: ' + e.message, login: e.code === 'login' || loginFail }; })
       .then(function () { W.busy = false; if (W.screen === 'run') { renderRun(); window.scrollTo(0, 0); } });
   }
 

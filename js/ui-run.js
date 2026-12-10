@@ -350,7 +350,18 @@
     return R;
   }
 
+  /* Nút thay cho nút AI khi chưa đăng nhập (AI chấm chỉ dành cho người có tài khoản) */
+  function aiLoginBtn(cls, label) {
+    return '<a href="index.html#dang-nhap" class="btn ' + (cls || 'btn-primary') + '">' + icon('lock', 'size-4') + (label || 'Đăng nhập để dùng AI chấm') + '</a>';
+  }
+  /* Thông báo lỗi AI; lỗi do chưa đăng nhập thì kèm nút đăng nhập */
+  function aiErrHtml(msg, isLogin) {
+    return '<div role="alert" class="alert ' + (isLogin ? 'alert-warning' : 'alert-error') + ' alert-soft text-sm">' + icon(isLogin ? 'lock' : 'alert', 'size-4') +
+      '<span>' + esc(msg) + '</span>' + (isLogin ? '<a href="index.html#dang-nhap" class="btn btn-sm">' + icon('login', 'size-4') + 'Đăng nhập</a>' : '') + '</div>';
+  }
+
   window.AptisRun = {
+    aiLoginBtn: aiLoginBtn, aiErrHtml: aiErrHtml,
     CLS: CLS, fmt: fmt, block: block, verdict: verdict, passage: passage, pickField: pickField,
     statTile: statTile, pageHeader: pageHeader, deCard: deCard, partCard: partCard, abLine: abLine,
     shuffleToggle: shuffleToggle, renderNotice: renderNotice, createRunner: createRunner
