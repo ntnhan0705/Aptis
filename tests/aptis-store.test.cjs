@@ -58,7 +58,16 @@ test('init({seedGv:false}): trang kỹ năng không tải trang Grammar & Vocab'
   const { S, calls } = makeStore({ protocol: 'https:' });
   await S.init({ seedGv: false });
   assert.equal(calls.some((c) => c.url.indexOf('aptis_gv_test.html') >= 0), false);
-  const t2 = makeStore({ protocol: 'https:' });
+  const t2 = makeStore({ protocol: 'https:', code: 's.' + 'a'.repeat(64) });
   await t2.S.init();
-  assert.equal(t2.calls.some((c) => c.url.indexOf('aptis_gv_test.html') >= 0), true);   // trang tổng: vẫn như cũ
+  assert.equal(t2.calls.some((c) => c.url.indexOf('aptis_gv_test.html') >= 0), true);   // trang tổng + đã đăng nhập: vẫn chép điểm
+});
+
+test('init(): chưa đăng nhập thì KHÔNG chép điểm Grammar & Vocab làm ở web khác (người lạ không thấy điểm của chủ)', async () => {
+  for (const code of ['', 'old-sync-code']) {
+    const { S, calls, ls } = makeStore({ protocol: 'https:', code });
+    await S.init();
+    assert.equal(calls.some((c) => c.url.indexOf('aptis_gv_test.html') >= 0), false, code);
+    assert.equal(JSON.parse(ls.aptis_progress).gvtest, undefined, code);
+  }
 });

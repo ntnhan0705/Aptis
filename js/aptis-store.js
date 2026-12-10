@@ -157,7 +157,8 @@
       if (remote) PROG = CLOUD.merge(PROG, remote);
       persistLocal();
       return CLOUD.pushNow(PROG);
-    }).then(function () { emit(); return state(); });
+    }).then(function () { return seedWanted ? seedGvExt() : false; })     // vừa đăng nhập ở trang tổng → chép điểm GV ngay
+      .then(function () { emit(); return state(); });
   }
 
   function login(id, password) {
@@ -255,12 +256,14 @@
     PROG = {}; postLocalServer('{}'); lsDel(PROG_KEY); CLOUD.push(PROG); emit();
   }
 
-  /* opts.seedGv (mặc định true): ghi điểm Grammar & Vocab làm ở web khác — chỉ trang tổng cần. */
+  /* opts.seedGv (mặc định true): ghi điểm Grammar & Vocab làm ở web khác — chỉ trang tổng cần.
+     Điểm đó là của chủ tài khoản nên chỉ chép khi đã đăng nhập — người mở web mà chưa đăng nhập không thấy. */
+  var seedWanted = false;
   function init(opts) {
-    var seed = !(opts && opts.seedGv === false);
+    var seed = seedWanted = !(opts && opts.seedGv === false);
     return checkSession()
       .then(loadProg)
-      .then(function () { emit(); return seed ? seedGvExt() : false; })
+      .then(function () { emit(); return seed && isSession(CLOUD.code()) ? seedGvExt() : false; })
       .then(function (changed) { if (changed) emit(); return state(); });
   }
 
