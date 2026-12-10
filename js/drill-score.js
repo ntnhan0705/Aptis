@@ -153,9 +153,21 @@
       .sort(function (a, b) { return (a.e === 'Omission' ? -1 : a.a) - (b.e === 'Omission' ? -1 : b.a); })
       .slice(0, max || 3).map(function (w) { return { w: w.w, a: w.e === 'Omission' ? 0 : Math.round(w.a), note: wordNote(w) }; });
   }
+  /* Sửa một từ trong lần nói (bấm vào từ cam/đỏ): từ, điểm, lời sửa, các âm, và các bậc nói lại
+     từ ngắn đến dài — từ đơn → cụm 3 từ quanh nó → cụm dài hơn trong câu (để sửa xong vẫn nói đúng khi nối âm) */
+  function fixPlan(at, i) {
+    var w = at && at.w && at.w[i]; if (!w || w.e === 'Insertion') return null;
+    var ws = at.w.filter(function (x) { return x.e !== 'Insertion'; }), k = ws.indexOf(w);
+    var around = function (n) { return ws.slice(Math.max(0, k - n), k + n + 1).map(function (x) { return x.w; }).join(' '); };
+    var steps = [w.w];
+    [around(1), around(3)].forEach(function (t) { if (t && steps.indexOf(t) < 0) steps.push(t); });
+    return { w: w.w, a: w.e === 'Omission' ? 0 : w.a, note: wordNote(w), ph: (w.ph || []).filter(function (p) { return p.p; }), steps: steps };
+  }
+  /* điểm của một từ/cụm cần sửa trong lần nói lại (từ kém nhất của cụm; bỏ sót = 0; không nói tới = null) */
+  function termScore(at, term) { var r = wordReport(at, [term])[term]; return r ? r[0] : null; }
   /* "45 giây" → 45 · "2 phút" → 120 */
   function seconds(t) { var m = /(\d+)\s*(giây|phút)/.exec(String(t || '')); return m ? +m[1] * (m[2] === 'phút' ? 60 : 1) : 0; }
 
   root.DrillScore = { PASS: PASS, grade: grade, parse: parse, merge: merge, mergeRef: mergeRef, align: align, key: key, norm: norm, hasFrame: hasFrame, termWords: termWords,
-    termsUsed: termsUsed, wordReport: wordReport, issues: issues, wordNote: wordNote, seconds: seconds };
+    termsUsed: termsUsed, wordReport: wordReport, issues: issues, wordNote: wordNote, fixPlan: fixPlan, termScore: termScore, seconds: seconds };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

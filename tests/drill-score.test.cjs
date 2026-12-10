@@ -76,6 +76,22 @@ test('align + mergeRef: cả bài — tự so khớp câu mẫu, tìm từ thi�
   assert.equal(DS.key("It’s OK, Bob!"), "it's ok bob");
 });
 
+test('fixPlan + termScore: bấm từ sai → các bậc nói lại, chấm lại đúng từ đó', () => {
+  const at = DS.parse(AZ_JSON);
+  const p = DS.fixPlan(at, 1);
+  assert.equal(p.w, "I'd");
+  assert.equal(p.a, 55);
+  assert.equal(p.note, 'âm /d/ 20 — máy nghe thành /t/');
+  assert.deepEqual(plain(p.steps), ["I'd", "Personally I'd prefer", "Personally I'd prefer the first"]);
+  assert.equal(p.ph.length, 3);
+  // từ cuối: cụm chỉ lấy phía trước, không lặp bậc trùng nhau
+  assert.deepEqual(plain(DS.fixPlan(at, 5).steps), ['one', 'first one', 'prefer the first one']);
+  assert.equal(DS.fixPlan(at, 99), null);
+  assert.equal(DS.termScore(at, "I'd"), 55);
+  assert.equal(DS.termScore(at, 'first'), 90);
+  assert.equal(DS.termScore(at, 'quiet'), null);
+});
+
 test('hasFrame: khớp khung kể cả dạng rút gọn và dấu câu khác', () => {
   assert.ok(DS.hasFrame('Personally I would prefer working from home.', "Personally, I'd prefer"));
   assert.ok(DS.hasFrame("well i'd like to talk about a time when", "Well, I'd like to talk about a time when"));
