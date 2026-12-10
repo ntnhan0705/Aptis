@@ -138,6 +138,8 @@
   })();
   /* Kho từ theo chủ đề: data/frame-words.js — từ bạn đã dùng trong câu trả lời Speaking + bản C1 */
   var FW = window.FRAME_WORDS || { TOPICS: [], WORDS: [] };
+  var EW = window.EMAIL_WORDS || { GROUPS: [], WORDS: [] };   /* từ vựng email công việc: câu mẫu công việc + bản C1 */
+  function egroupById(id) { for (var i = 0; i < EW.GROUPS.length; i++) if (EW.GROUPS[i].id === id) return EW.GROUPS[i]; return null; }
   var FRAME_TXT = {}; (window.FRAME_DATA ? window.FRAME_DATA.FRAMES : []).forEach(function (x) { FRAME_TXT[x.id] = x.b2; });
   function topicById(id) { for (var i = 0; i < FW.TOPICS.length; i++) if (FW.TOPICS[i].id === id) return FW.TOPICS[i]; return null; }
   function wordsOf(key, val) { return FW.WORDS.filter(function (w) { return w[key] === val; }); }
@@ -152,7 +154,7 @@
   // Mở thẳng một màn hình để xem nhanh: ?screen=loop&step=2&c1=1  hoặc  ?screen=unit&unit=review
   (function () { var q = new URLSearchParams(location.search);
     if (q.get('screen')) V.screen = q.get('screen'); if (q.get('unit')) V.unit = q.get('unit');
-    if (q.get('step')) V.step = +q.get('step') || 0; if (q.get('c1')) V.c1 = true; if (q.get('build')) V.build = +q.get('build') || 0; if (q.get('said')) { V.wsc = WORD_MOCK; V.said = true; } if (q.get('hint')) V.hint = +q.get('hint') || 0; if (q.get('drill')) V.drill = q.get('drill'); if (q.get('topic')) { V.screen = 'topic'; V.topic = q.get('topic'); } if (V.screen === 'unit' && !V.unit) V.unit = 'review'; })();
+    if (q.get('step')) V.step = +q.get('step') || 0; if (q.get('c1')) V.c1 = true; if (q.get('build')) V.build = +q.get('build') || 0; if (q.get('said')) { V.wsc = WORD_MOCK; V.said = true; } if (q.get('hint')) V.hint = +q.get('hint') || 0; if (q.get('drill')) V.drill = q.get('drill'); if (q.get('topic')) { V.screen = 'topic'; V.topic = q.get('topic'); } if (q.get('egroup')) { V.screen = 'egroup'; V.egroup = q.get('egroup'); } if (V.screen === 'unit' && !V.unit) V.unit = 'review'; })();
 
   /* ---------- đọc to (giọng trình duyệt) ---------- */
   var synth = window.speechSynthesis || null;
@@ -233,7 +235,7 @@
     var b2 = '<div class="flex flex-wrap items-center gap-x-3 gap-y-1"><button class="btn btn-ghost btn-xs btn-square" data-say="' + esc(w.en) + '" aria-label="Nghe ' + esc(w.en) + '">' + icon('listening', 'size-3.5') + '</button>' +
       '<span class="min-w-0 flex-1"><span class="badge badge-primary badge-soft badge-xs mr-1.5 align-middle">B2</span><b>' + esc(w.en) + '</b> <span class="text-sm text-base-content/55">' + esc(w.ipa) + '</span></span><span class="text-sm text-base-content/65">' + esc(w.vi) + '</span></div>' +
       '<div class="mt-1 flex items-start gap-2 pl-9 text-sm"><p class="flex-1">' + hlText(w.eg, w.hl, 'text-primary') + '</p><button class="btn btn-ghost btn-xs" data-say="' + esc(w.eg) + '">' + icon('listening', 'size-3.5') + 'Câu</button></div>' +
-      '<p class="pl-9 text-xs text-base-content/45">Câu của bạn ở Speaking ' + esc(w.src[0]) + (w.src.length > 1 ? ' (+' + (w.src.length - 1) + ' đề khác)' : '') + (showFrame && w.fr && FRAME_TXT[w.fr] ? ' · khung: ' + esc(FRAME_TXT[w.fr]) : '') + '</p>';
+      '<p class="pl-9 text-xs text-base-content/45">' + (w.src ? 'Câu của bạn ở Speaking ' + esc(w.src[0]) + (w.src.length > 1 ? ' (+' + (w.src.length - 1) + ' đề khác)' : '') : 'Câu mẫu công việc') + (showFrame && w.fr && FRAME_TXT[w.fr] ? ' · khung: ' + esc(FRAME_TXT[w.fr]) : (showFrame && !w.src && !w.fr ? ' · câu công việc hay dùng' : '')) + '</p>';
     var c1 = w.c1 ? '<div class="mt-2 rounded-box bg-secondary/5 py-1.5 pr-2"><div class="flex flex-wrap items-center gap-x-3 gap-y-1"><button class="btn btn-ghost btn-xs btn-square" data-say="' + esc(w.c1[0].replace(/ sb /, ' someone ')) + '" aria-label="Nghe ' + esc(w.c1[0]) + '">' + icon('listening', 'size-3.5') + '</button>' +
       '<span class="min-w-0 flex-1"><span class="badge badge-secondary badge-xs mr-1.5 align-middle">C1</span><b class="text-secondary">' + esc(w.c1[0]) + '</b> <span class="text-sm text-base-content/55">' + esc(w.c1[1]) + '</span></span><span class="text-sm text-base-content/65">' + esc(w.c1[2]) + '</span></div>' +
       '<div class="mt-1 flex items-start gap-2 pl-9 text-sm"><p class="flex-1">' + hlText(w.c1eg, w.c1hl, 'text-secondary') + '</p><button class="btn btn-ghost btn-xs" data-say="' + esc(w.c1eg) + '">' + icon('listening', 'size-3.5') + 'Câu</button></div></div>' : '';
@@ -241,9 +243,9 @@
   }
   /* Từ để điền vào một khung: các từ bạn đã dùng trong câu có khung này */
   function fillBlock(it) {
-    var ws = wordsOf('fr', it.id); if (!ws.length) return '';
+    var own = wordsOf('fr', it.id), work = EW.WORDS.filter(function (w) { return w.fr === it.id; }), ws = own.concat(work); if (!ws.length) return '';
     var n1 = ws.filter(function (w) { return w.c1; }).length;
-    return '<details class="collapse collapse-arrow border border-base-300 bg-base-100"><summary class="collapse-title py-2.5 text-sm"><b>Từ để điền vào khung</b> <span class="text-base-content/60">· ' + ws.length + ' từ bạn đã dùng với khung này' + (n1 ? ', ' + n1 + ' từ có bản C1' : '') + '</span></summary>' +
+    return '<details class="collapse collapse-arrow border border-base-300 bg-base-100"><summary class="collapse-title py-2.5 text-sm"><b>Từ để điền vào khung</b> <span class="text-base-content/60">· ' + (own.length ? own.length + ' từ bạn đã dùng với khung này' : '') + (own.length && work.length ? ', ' : '') + (work.length ? work.length + ' từ email công việc' : '') + (n1 ? ' · ' + n1 + ' từ có bản C1' : '') + '</span></summary>' +
       '<div class="collapse-content p-0"><div class="divide-y divide-base-200 border-t border-base-200">' + ws.map(function (w) { return wordCard(w, false); }).join('') + '</div></div></details>';
   }
   function wordScore(en) {
@@ -271,7 +273,7 @@
           '<p class="text-sm text-base-content/65">Mỗi khung đi 4 bước: Nói từng cụm → Ghép cả câu → Thay khung → Dùng tự do.</p></div>' +
         '<button class="btn btn-primary shrink-0" data-go="loop">' + icon('play', 'size-4') + 'Bắt đầu vòng luyện</button></div></div>' +
       '<div><h2 class="mb-3 text-lg font-semibold">Khung theo từng Part của Aptis</h2><div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">' +
-        UNITS.map(unitCard).join('') + '</div></div>' + topicSection();
+        UNITS.map(unitCard).join('') + '</div></div>' + topicSection() + emailSection();
   }
   function topicSection() {
     if (!FW.TOPICS.length) return '';
@@ -281,6 +283,25 @@
         return '<button class="flex items-center justify-between gap-2 rounded-box border border-base-300 bg-base-100 px-4 py-3 text-left transition hover:border-primary/50" data-topic="' + t.id + '"><span class="font-medium">' + esc(t.name) + '</span>' +
           '<span class="flex shrink-0 gap-1"><span class="badge badge-primary badge-soft badge-sm">' + t.n + ' từ</span><span class="badge badge-secondary badge-soft badge-sm">' + t.c1 + ' C1</span></span></button>';
       }).join('') + '</div></div>';
+  }
+  function egroupBtn(g) {
+    return '<button class="flex items-center justify-between gap-2 rounded-box border border-base-300 bg-base-100 px-4 py-3 text-left transition hover:border-primary/50" data-egroup="' + g.id + '"><span class="font-medium">' + esc(g.name) + '</span>' +
+      '<span class="flex shrink-0 gap-1"><span class="badge badge-primary badge-soft badge-sm">' + g.n + ' từ</span><span class="badge badge-secondary badge-soft badge-sm">' + g.c1 + ' C1</span></span></button>';
+  }
+  function emailSection() {
+    if (!EW.GROUPS.length) return '';
+    var n = EW.WORDS.length, n1 = EW.WORDS.filter(function (w) { return w.c1; }).length;
+    return '<div><h2 class="text-lg font-semibold">Từ vựng email công việc</h2><p class="mb-3 text-sm text-base-content/65">' + n + ' từ cho email với khách hàng, nhà cung cấp, đồng nghiệp — mỗi từ nằm trong một câu dùng khung email · ' + n1 + ' từ có bản C1. Dùng được cả cho Writing Part 4.</p>' +
+      '<div class="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">' + EW.GROUPS.map(egroupBtn).join('') + '</div></div>';
+  }
+  /* ---------- MỘT NHÓM TỪ EMAIL CÔNG VIỆC ---------- */
+  function egroupView() {
+    var g = egroupById(V.egroup) || EW.GROUPS[0], ws = EW.WORDS.filter(function (w) { return w.g === g.id; });
+    return back('Trang chính', 'home') +
+      '<div><p class="text-xs font-semibold uppercase tracking-wider text-base-content/55">Từ vựng email công việc</p><h1 class="text-2xl font-bold">' + esc(g.name) + '</h1>' +
+      '<p class="mt-1 text-sm text-base-content/70">' + g.n + ' từ · ' + g.c1 + ' từ có bản C1. Câu mẫu là câu công việc chung, dùng khung email — nghe → nói cả câu, rồi nói lại với từ C1.</p></div>' +
+      '<div class="flex flex-wrap gap-2">' + EW.GROUPS.filter(function (x) { return x.id !== g.id; }).map(function (x) { return '<button class="btn btn-sm btn-ghost border-base-300" data-egroup="' + x.id + '">' + esc(x.name) + '</button>'; }).join('') + '</div>' +
+      '<div class="divide-y divide-base-200 rounded-box border border-base-300 bg-base-100">' + ws.map(function (w) { return wordCard(w, true); }).join('') + '</div>';
   }
   /* ---------- MỘT CHỦ ĐỀ ---------- */
   function topicView() {
@@ -320,7 +341,8 @@
     return back('Tất cả nhóm', 'home') +
       '<div><h1 class="text-2xl font-bold">' + esc(u.name) + '</h1>' +
       '<p class="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-sm text-base-content/70"><span><b>Ngoài đời:</b> ' + esc(u.life) + '</span><span><b>Thi:</b> ' + esc(u.exam) + '</span></p></div>' +
-      (u.id === 'wshort' ? sharedSection() : '') + '<div class="space-y-3">' + body + '</div>';
+      (u.id === 'wshort' ? sharedSection() : '') + (u.id === 'wemail' && EW.GROUPS.length ? '<div class="card border border-secondary/30 bg-secondary/5"><div class="card-body gap-2 p-4"><p class="font-semibold">Từ vựng email công việc · ' + EW.WORDS.length + ' từ</p><p class="text-sm text-base-content/70">Từ để điền vào các khung bên dưới, theo tình huống công việc. Mỗi khung cũng có mục <b>Từ để điền vào khung</b>.</p><div class="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">' + EW.GROUPS.map(egroupBtn).join('') + '</div></div></div>' : '') +
+      '<div class="space-y-3">' + body + '</div>';
   }
 
   /* ---------- VÒNG LUYỆN 4 BƯỚC ---------- */
@@ -457,7 +479,7 @@
 
   /* ---------- vẽ & sự kiện ---------- */
   function draw() {
-    var html = V.screen === 'unit' ? unitView() : V.screen === 'loop' ? loopView() : V.screen === 'topic' ? topicView() : home();
+    var html = V.screen === 'unit' ? unitView() : V.screen === 'loop' ? loopView() : V.screen === 'topic' ? topicView() : V.screen === 'egroup' ? egroupView() : home();
     $('vocabApp').innerHTML = '<div class="space-y-6">' + html + '</div>';
   }
   document.addEventListener('click', function (e) {
@@ -470,6 +492,7 @@
     if (t.hasAttribute('data-chunk')) { V.wsc = WORD_MOCK; draw(); return; }
     if (t.hasAttribute('data-unit')) { V.screen = 'unit'; V.unit = t.getAttribute('data-unit'); }
     else if (t.hasAttribute('data-topic')) { V.screen = 'topic'; V.topic = t.getAttribute('data-topic'); }
+    else if (t.hasAttribute('data-egroup')) { V.screen = 'egroup'; V.egroup = t.getAttribute('data-egroup'); }
     else if (t.hasAttribute('data-go')) { V.screen = t.getAttribute('data-go'); if (V.screen === 'loop') { V.step = 0; V.build = 0; V.c1 = false; V.wsc = {}; V.drill = null; V.hint = 0; V.said = false; } }
     else if (t.hasAttribute('data-step')) { var s = +t.getAttribute('data-step'); if (s > LAST) { V.screen = 'home'; } else V.step = s; }
     else if (t.hasAttribute('data-build')) V.build = Math.min(LOOP.groups.length, V.build + 1);

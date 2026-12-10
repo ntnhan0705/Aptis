@@ -9,10 +9,11 @@ const vm = require('node:vm');
 const ROOT = path.join(__dirname, '..');
 const CTX = {};
 vm.createContext(CTX);
-['data/speaking-deck.js', 'js/attempt-core.js', 'js/speaking-engine.js', 'data/frame-drills.js', 'data/frame-words.js']
+['data/speaking-deck.js', 'js/attempt-core.js', 'js/speaking-engine.js', 'data/frame-drills.js', 'data/frame-words.js', 'data/email-words.js']
   .forEach((f) => vm.runInContext(fs.readFileSync(path.join(ROOT, f), 'utf8'), CTX));
 const { PARTS, FRAMES } = CTX.FRAME_DATA;
 const { TOPICS, WORDS } = CTX.FRAME_WORDS;
+const EMAIL = CTX.EMAIL_WORDS;
 // Writing: câu trong đáp án mẫu → "Writing Đề X · Q…" (số đề như trang Writing hiển thị)
 const WCTX = {};
 vm.createContext(WCTX);
@@ -132,4 +133,41 @@ test('dùng chung: câu Writing trả lời ngắn ghi ở khung là câu thật
     });
   });
   FRAMES.filter((x) => x.part === 'WS').forEach((x) => assert.ok(x.sp, x.id + ' thiếu chỗ dùng ở Speaking'));
+});
+
+// ---------- Từ vựng email công việc ----------
+test('từ email công việc: đủ trường, IPA, nhóm hợp lệ, không trùng', () => {
+  const gids = EMAIL.GROUPS.map((g) => g.id);
+  assert.ok(EMAIL.WORDS.length >= 50, 'ít nhất 50 từ');
+  const ens = EMAIL.WORDS.map((w) => w.en.toLowerCase());
+  assert.equal(new Set(ens).size, ens.length, 'từ không được trùng');
+  EMAIL.WORDS.forEach((w) => {
+    ['en', 'ipa', 'vi', 'g', 'eg', 'hl'].forEach((k) => assert.ok(w[k], w.en + ' thiếu ' + k));
+    assert.match(w.ipa, /^\/.+\/$/, w.en + ' IPA phải nằm trong /…/');
+    assert.ok(gids.includes(w.g), w.en + ' nhóm lạ');
+    assert.ok(!w.src, w.en + ': câu mẫu công việc không được ghi là câu của người học');
+  });
+  EMAIL.GROUPS.forEach((g) => {
+    assert.equal(g.n, EMAIL.WORDS.filter((w) => w.g === g.id).length, g.id + ' đếm sai số từ');
+    assert.equal(g.c1, EMAIL.WORDS.filter((w) => w.g === g.id && w.c1).length, g.id + ' đếm sai số từ C1');
+  });
+});
+
+test('từ email công việc: câu dùng đúng khung email, bản C1 chỉ thay đúng một đoạn', () => {
+  const byId = Object.fromEntries(FRAMES.map((x) => [x.id, x]));
+  assert.ok(EMAIL.WORDS.filter((w) => w.fr).length >= 40, 'ít nhất 40 từ gắn khung email');
+  assert.ok(EMAIL.WORDS.filter((w) => w.c1).length >= 40, 'ít nhất 40 từ có bản C1');
+  EMAIL.WORDS.forEach((w) => {
+    assert.equal(w.eg.split(w.hl).length, 2, w.en + ': đoạn tô đậm phải có đúng 1 lần trong câu');
+    if (w.fr) {
+      assert.ok(byId[w.fr] && byId[w.fr].part === 'WE', w.en + ': phải gắn khung email, không phải ' + w.fr);
+      assert.ok(w.eg.toLowerCase().startsWith(lead(byId[w.fr].b2)), w.en + ': câu không mở đầu bằng khung ' + w.fr);
+    }
+    if (w.c1) {
+      assert.equal(w.c1.length, 3, w.en + ': C1 phải có [từ, IPA, nghĩa]');
+      assert.match(w.c1[1], /^\/.+\/$/, w.en + ': IPA C1 phải nằm trong /…/');
+      assert.equal(w.eg.replace(w.hl, w.c1hl), w.c1eg, w.en + ': câu C1 phải là câu B2 chỉ thay đúng đoạn từ');
+      assert.notEqual(w.c1eg, w.eg, w.en + ': câu C1 phải khác câu B2');
+    }
+  });
 });
