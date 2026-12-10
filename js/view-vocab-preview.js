@@ -416,6 +416,20 @@
     var xs = DS.issues(at, 3);
     return xs.length ? '<p class="text-sm text-warning">Sửa: ' + xs.map(function (x) { return '<b>' + esc(x.w) + '</b> ' + x.a + (x.note ? ' — ' + esc(x.note) : ''); }).join(' · ') + '</p>' : '';
   }
+  /* câu đã nói, tô màu từng từ theo điểm Azure: xanh ≥80 · cam 60–79 · đỏ <60 · gạch ngang = bỏ sót · xám nghiêng = đọc thừa */
+  function colorWords(at, big) {
+    if (!at || !at.w || !at.w.length) return '';
+    return '<p class="' + (big ? 'text-lg ' : '') + 'leading-relaxed">' + at.w.map(function (w) {
+      if (w.e === 'Omission') return '<span class="text-error line-through decoration-2 opacity-70" title="Chưa đọc từ này">' + esc(w.w) + '</span>';
+      if (w.e === 'Insertion') return '<span class="italic text-base-content/50" title="Đọc thừa — câu mẫu không có">' + esc(w.w) + '<sup>+</sup></span>';
+      var g = DS.grade(w.a), c = g === 'good' ? 'text-success' : g === 'mid' ? 'font-medium text-warning' : g === 'low' ? 'font-semibold text-error underline decoration-wavy' : 'text-base-content/60';
+      return '<span class="' + c + '" title="' + (w.a == null ? 'Không có điểm' : 'Điểm ' + Math.round(w.a) + '/100') + '">' + esc(w.w) + '</span>';
+    }).join(' ') + '</p>';
+  }
+  function colorKey() {
+    return '<p class="flex flex-wrap gap-x-3 gap-y-0.5 text-xs text-base-content/60"><span><span class="font-semibold text-success">xanh</span> ≥80 tốt</span><span><span class="font-semibold text-warning">cam</span> 60–79 tạm</span>' +
+      '<span><span class="font-semibold text-error">đỏ</span> &lt;60 cần sửa</span><span><span class="text-error line-through">gạch</span> bỏ sót</span><span>rê chuột lên từ để xem điểm</span></p>';
+  }
   function keepWords(at) { var r = DS.wordReport(at, cur().it.w.map(function (w) { return w[0]; })); Object.assign(V.wsc, r); return r; }
   /* Ô nhập key: hiện khi chưa có key hoặc bấm nút Azure ở đầu vòng luyện */
   function azPanel() {
@@ -445,12 +459,12 @@
     return hint('Bước 1 — Nghe cả câu 1 lần để nắm giai điệu (không chấm). Sau đó luyện <b>từng cụm</b>: nghe → nói → Azure chấm từng âm. Cụm nào đạt khoảng 80 thì sang cụm sau.') +
       '<div class="flex flex-wrap items-center gap-2 rounded-box bg-base-200/60 px-4 py-3"><div class="min-w-0 flex-1"><p class="text-lg">' + esc(it.eg) + '</p><p class="text-sm text-base-content/55">' + esc(it.ipa) + '</p></div>' + sayBtn(it.eg, 'Nghe cả câu') + '</div>' +
       '<ol class="space-y-2">' + L.chunks.map(function (g, i) {
-        var at = V.cs[i], k = 'c' + i, more = recLine(k) + (at && !busy(k) ? fixList(at) : '');
+        var at = V.cs[i], k = 'c' + i, more = recLine(k) + (at && !busy(k) ? colorWords(at) + fixList(at) : '');
         return '<li class="rounded-box border border-base-300 px-3 py-2"><div class="flex flex-wrap items-center gap-2">' +
           '<span class="w-14 shrink-0 text-xs font-semibold text-base-content/55">Cụm ' + (i + 1) + '</span><span class="min-w-0 flex-1">' + esc(g[0]) + '<span class="block text-sm text-base-content/55">' + esc(g[1]) + '</span></span>' +
           sayBtn(g[0]) + recBtn(k, 'data-chunk="' + i + '"', at ? 'Nói lại' : 'Nói') + (at ? badge(at.s[4]) : bestC(it.id, i)) + '</div>' +
           (more ? '<div class="mt-1 space-y-1 pl-16">' + more + '</div>' : '') + '</li>';
-      }).join('') + '</ol>' +
+      }).join('') + '</ol>' + (any ? colorKey() : '') +
       (V.drill && DRILLS[V.drill] ? drillBox() : any ? '<p class="text-sm text-base-content/65">Điểm từng từ hiện trong bảng "Từ cần học" ở trên; từ điểm thấp có lời sửa' + (Object.keys(DRILLS).length ? ', một số từ có nút <b>Sửa từ này</b>' : '') + '.</p>' : '');
   }
   /* Luyện riêng một âm khó (hiện khi chấm thấy lỗi): mẹo + thang từ ngắn đến dài, mỗi bậc có phiên âm */
@@ -460,7 +474,7 @@
       '<button class="btn btn-ghost btn-xs" data-undrill>' + icon('x', 'size-3.5') + 'Đóng</button></div>' +
       '<ul class="mt-2 list-disc space-y-1 pl-5 text-sm">' + d.tips.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul>' +
       '<p class="mt-3 text-sm font-semibold">Nói dần từ ngắn đến dài — bậc cuối là cụm trong câu, nói đạt thì quay lại luyện cụm</p><ol class="mt-1 space-y-1.5">' + d.ladder.map(function (l, i) {
-        var at = V.ds[V.drill + '|' + i], k = 'd' + i, more = recLine(k) + (at && !busy(k) ? fixList(at) : '');
+        var at = V.ds[V.drill + '|' + i], k = 'd' + i, more = recLine(k) + (at && !busy(k) ? colorWords(at) + fixList(at) : '');
         return '<li><div class="flex flex-wrap items-center gap-2"><span class="w-6 text-xs text-base-content/50">' + (i + 1) + '.</span><span class="min-w-0 flex-1"><b>' + esc(l[0]) + '</b> <span class="text-sm text-base-content/55">' + esc(l[1]) + '</span></span>' +
           sayBtn(l[0]) + recBtn(k, 'data-ladder="' + i + '"', at ? 'Nói lại' : 'Nói') + (at ? badge(at.s[4]) : '') + '</div>' + (more ? '<div class="mt-1 space-y-1 pl-8">' + more + '</div>' : '') + '</li>';
       }).join('') + '</ol></div>';
@@ -473,14 +487,14 @@
         : 'Bước 2 — Câu này ngắn, chỉ có một cụm: nói cả câu liền một hơi, giọng xuống ở cuối.') +
       '<ol class="space-y-2">' + lines.map(function (t, i) {
         var on = i === V.build, done = i < V.build, at = V.bs[i], last = i === n - 1;
-        var more = on ? recLine('b') + (at && !busy('b') ? '<p class="text-sm text-warning">Chưa đạt ' + DS.PASS + ' — nghe lại rồi nói lại. <button class="btn btn-ghost btn-xs" data-buildskip>Bỏ qua lượt này</button></p>' + fixList(at) : '') : '';
+        var more = on ? recLine('b') + (at && !busy('b') ? colorWords(at) + '<p class="text-sm text-warning">Chưa đạt ' + DS.PASS + ' — nghe lại rồi nói lại. <button class="btn btn-ghost btn-xs" data-buildskip>Bỏ qua lượt này</button></p>' + fixList(at) + colorKey() : '') : '';
         return '<li class="rounded-box border px-3 py-2 ' + (on ? 'border-primary bg-primary/5' : 'border-base-300') + '"><div class="flex flex-wrap items-center gap-2">' +
           '<span class="w-14 shrink-0 text-xs font-semibold text-base-content/55">' + (last ? 'Cả câu' : 'Lượt ' + (i + 1)) + '</span>' +
           '<span class="min-w-0 flex-1 ' + (done ? 'text-base-content/60' : '') + '">' + esc(t) + '</span>' +
           (done ? (at ? badge(at.s[4]) : '<span class="badge badge-ghost badge-sm">bỏ qua</span>') : on ? sayBtn(t) + ' ' + recBtn('b', 'data-build', at ? 'Nói lại' : 'Nói') + (at ? badge(at.s[4]) : '') : '') + '</div>' +
           (more ? '<div class="mt-1 space-y-1 pl-16">' + more + '</div>' : '') + '</li>';
       }).join('') + '</ol>' +
-      (V.build >= n && full ? '<p class="text-xs font-semibold uppercase tracking-wider text-base-content/50">Chấm cả câu · Azure</p>' + scoreOf(full) + fixList(full) : '') +
+      (V.build >= n && full ? '<p class="text-xs font-semibold uppercase tracking-wider text-base-content/50">Chấm cả câu · Azure</p>' + '<div class="space-y-1 rounded-box bg-base-200/60 px-4 py-3">' + colorWords(full, true) + colorKey() + '</div>' + scoreOf(full) + fixList(full) : '') +
       (L.links.length ? '<div class="text-sm"><p class="font-semibold">Nối âm khi ghép</p><ul class="mt-1 space-y-0.5 text-base-content/75">' + L.links.map(function (l) { return '<li><b>' + esc(l[0]) + '</b> — ' + esc(l[1]) + '</li>'; }).join('') + '</ul></div>' : '');
   }
   function stepSwap(it, L) {
@@ -495,7 +509,7 @@
         '<div><p class="mb-1 text-sm font-semibold">Kho từ để ghép</p>' + wordTable(sw.words, res ? res.used : null) + '</div>' +
         '<div class="flex flex-wrap gap-2">' + recBtn('sw', 'data-swrec', res ? 'Nói lại' : 'Nói câu của bạn') + '<button class="btn btn-sm" data-swap>' + icon('shuffle', 'size-4') + 'Tình huống khác</button></div>' + recLine('sw') + '</div>' +
       (res && !busy('sw') ? '<p class="text-xs font-semibold uppercase tracking-wider text-base-content/50">Câu của bạn · Azure chấm</p>' +
-        '<div class="space-y-2 rounded-box bg-base-200/60 px-4 py-3 text-sm"><p><span class="text-base-content/60">Máy nghe:</span> “' + esc(res.at.h) + '”</p>' +
+        '<div class="space-y-2 rounded-box bg-base-200/60 px-4 py-3 text-sm"><p class="text-base-content/60">Máy nghe — từng từ tô màu theo điểm phát âm:</p>' + (colorWords(res.at, true) || '<p>“' + esc(res.at.h) + '”</p>') + colorKey() +
           '<p class="font-semibold ' + (res.frame && res.used.length >= 2 ? 'text-success' : 'text-warning') + '">' + (res.frame ? '✓ Đúng khung' : '✗ Chưa nghe thấy khung “' + esc(lead) + '”') +
             ' · dùng ' + res.used.length + '/' + sw.words.length + ' từ mới' + (res.used.length >= 2 ? '' : ' (cần ít nhất 2)') + '</p>' + scoreOf(res.at) + fixList(res.at) + '</div>' : '') +
       '<details class="text-sm"><summary class="cursor-pointer text-base-content/60">Xem một câu ví dụ (câu mẫu, không phải câu của bạn)</summary><p class="mt-1 rounded-box bg-base-200/60 px-3 py-2">' + esc(sw.heard) + '</p></details>';
@@ -547,7 +561,7 @@
         (V.hint >= 2 ? picWords(groups, used) : '') + '</div>' +
       '<div class="flex flex-wrap items-center gap-3">' + recBtn('fr', 'data-free', (res ? 'Nói lại' : wr ? 'Nói trước rồi viết' : 'Bắt đầu nói') + ' · ' + (wr ? clock(freeMax(f)) : esc(f.time))) + '</div>' + recLine('fr') +
       (res ? '<p class="text-xs font-semibold uppercase tracking-wider text-base-content/50">Bài nói của bạn · ' + clock(res.sec) + ' · Azure chấm</p>' +
-        '<div class="space-y-2 rounded-box bg-base-200/60 px-4 py-3 text-sm"><p><span class="text-base-content/60">Máy nghe:</span> “' + esc(res.at.h) + '”</p>' +
+        '<div class="space-y-2 rounded-box bg-base-200/60 px-4 py-3 text-sm"><p class="text-base-content/60">Máy nghe — từng từ tô màu theo điểm phát âm:</p>' + (colorWords(res.at, true) || '<p>“' + esc(res.at.h) + '”</p>') + colorKey() +
           '<p class="font-semibold ' + (miss.length ? 'text-warning' : 'text-success') + '">Dùng ' + (f.need.length - miss.length) + '/' + f.need.length + ' khung · ' + used.length + ' từ gợi ý' + (res.hint ? ' · có mở gợi ý mức ' + res.hint : '') + '</p>' +
           (miss.length ? '<p>Chưa nghe thấy: <b>' + miss.map(function (id) { return esc(frameLead(id)); }).join('</b>, <b>') + '</b> — nói lại và thêm khung này vào.</p>' : '') +
           scoreOf(res.at) + fixList(res.at) +

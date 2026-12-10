@@ -1,6 +1,8 @@
 /* Luyện phát âm với Azure (trang Speaking) — chuyển NGUYÊN VĂN từ aptis_speaking_all.html (commit c745ae5, dòng 905–1430).
    Dùng các biến toàn cục do js/view-speaking.js cung cấp: DATA, DATALAB, current, plainText, renderAll, stopAll, makeUtterance, synth.
-   Hộp thoại nằm trong trang (#azOv); kiểu ở css/speaking-azure.css. Khoá Azure chỉ lưu trong trình duyệt (localStorage 'aptis_azure'). */
+   Hộp thoại nằm trong trang (#azOv); kiểu ở css/speaking-azure.css. Khoá Azure chỉ lưu trong trình duyệt (localStorage 'aptis_azure').
+   Phần gọi Azure (tải SDK, thu & chấm, giọng mẫu TTS, ghép cả bài) dùng CHUNG với Frame Drills: js/azure-speech.js + js/drill-score.js —
+   file này chỉ còn giao diện, lịch sử từng câu và điều khiển nghe mẫu. */
 /* ===== 🎯 LUYỆN PHÁT ÂM VỚI AZURE SPEECH (Pronunciation Assessment) =====
    Mở bằng nút 🎯 trên từng câu, hoặc nút "🎯 Luyện phát âm" của câu hỏi.
    - Mỗi lần 1 câu. ◀ ▶ (hoặc phím ← →) để đổi câu; không bao giờ tự chuyển câu.
@@ -11,20 +13,18 @@
    - Key/region: localStorage 'aptis_azure'. Chỉ ở trình duyệt này, không nằm trong file, không đồng bộ lên máy chủ.
    - Lịch sử từng câu: localStorage 'aptis_pron_hist', tối đa 30 lần mỗi câu.
    Khối này chạy TRƯỚC script chính; nó chỉ dùng DATA/DATALAB/current/plainText/renderAll/stopAll/makeUtterance/synth lúc người dùng bấm. */
-var AZ_SDK_URL='https://cdn.jsdelivr.net/npm/microsoft-cognitiveservices-speech-sdk@1.53.0/distrib/browser/microsoft.cognitiveservices.speech.sdk.bundle-min.js';
-var AZ_SET_KEY='aptis_azure', AZ_HIST_KEY='aptis_pron_hist', AZ_HIST_MAX=30;
-var AZ={list:[],i:0,open:false,busy:false,token:0,rec:null,mr:null,stream:null,mineURL:null,audio:null,viewing:null,long:null};
-var _azSdkP=null, _azTts={}, _azHistC=null;
+var AZ_HIST_KEY='aptis_pron_hist', AZ_HIST_MAX=30;
+var AZ={list:[],i:0,open:false,busy:false,token:0,job:null,long:false,mineURL:null,audio:null,viewing:null};
+var _azHistC=null;
 var AZ_LBL=[['Chính xác','Accuracy'],['Trôi chảy','Fluency'],['Đầy đủ','Completeness'],['Ngữ điệu','Prosody'],['Tổng','PronScore']];
 var AZ_ERR={Mispronunciation:'phát âm sai',Omission:'bỏ sót — chưa đọc từ này',Insertion:'đọc thừa — câu mẫu không có từ này',UnexpectedBreak:'ngắt nghỉ sai chỗ',MissingBreak:'thiếu ngắt nghỉ',Monotone:'giọng đều đều'};
 
 function azEl(id){ return document.getElementById(id); }
 function azEsc(t){ return String(t==null?'':t).replace(/[&<>"']/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
-function azSettings(){ var s={}; try{ s=JSON.parse(localStorage.getItem(AZ_SET_KEY)||'{}')||{}; }catch(e){}
-  return Object.assign({key:'',region:'',locale:'en-US',voice:'en-GB-SoniaNeural',rate:0.9},s); }
-function azSaveSettings(s){ try{ localStorage.setItem(AZ_SET_KEY,JSON.stringify(s)); }catch(e){} }
-function azReady(){ var s=azSettings(); return !!(s.key&&s.region); }
-function azKey(text){ return String(text).toLowerCase().replace(/[’‘]/g,"'").replace(/[^a-z0-9'\s]/g,' ').replace(/\s+/g,' ').trim(); }
+function azSettings(){ return AzureSpeech.settings(); }
+function azSaveSettings(s){ AzureSpeech.save(s); }
+function azReady(){ return AzureSpeech.ready(); }
+function azKey(text){ return DrillScore.key(text); }   // khoá lịch sử từng câu — giữ nguyên cách tính cũ
 function azHist(){ if(!_azHistC){ try{ _azHistC=JSON.parse(localStorage.getItem(AZ_HIST_KEY)||'{}')||{}; }catch(e){ _azHistC={}; } } return _azHistC; }
 function azHistSave(){ try{ localStorage.setItem(AZ_HIST_KEY,JSON.stringify(_azHistC||{})); }catch(e){} }
 function azCls(v){ return (v==null||isNaN(v))?'na':v>=80?'good':v>=60?'mid':'low'; }
@@ -50,25 +50,6 @@ function azPaintBadge(b){
 }
 function azRefreshBadges(){ document.querySelectorAll('.s-az').forEach(azPaintBadge); }
 
-// ---- tải SDK khi cần (không làm chậm trang) ----
-function azSdk(){
-  if(window.SpeechSDK) return Promise.resolve(window.SpeechSDK);
-  if(!_azSdkP) _azSdkP=new Promise(function(res,rej){
-    var s=document.createElement('script'); s.src=AZ_SDK_URL; s.async=true;
-    s.onload=function(){ window.SpeechSDK?res(window.SpeechSDK):rej(new Error('Azure Speech SDK tải xong nhưng không dùng được.')); };
-    s.onerror=function(){ _azSdkP=null; s.remove(); rej(new Error('Không tải được Azure Speech SDK — kiểm tra mạng rồi thử lại.')); };
-    document.head.appendChild(s);
-  });
-  return _azSdkP;
-}
-function azErrMsg(d){
-  d=String(d||'');
-  if(/1006|401|403|auth|unauthori|subscription|invalid.*key|forbidden/i.test(d))
-    return '🔑 Azure từ chối: key hoặc region chưa đúng, hoặc đã hết hạn mức miễn phí tháng này. Mở ⚙️ Cài đặt Azure để kiểm tra. <span class="az-mut">('+azEsc(d.slice(0,140))+')</span>';
-  if(/1007|quota|429|throttl|too many/i.test(d)) return '⏳ Azure đang giới hạn lượt dùng (gói F0) — đợi vài giây rồi thử lại.';
-  if(/microphone|getUserMedia|NotAllowed|Permission|NotFound/i.test(d)) return '🎙 Không mở được micro — cho phép quyền micro cho trang này (biểu tượng 🔒 trên thanh địa chỉ).';
-  return '⚠️ Lỗi Azure: '+azEsc(d.slice(0,220)||'không rõ nguyên nhân');
-}
 function azStatus(html, kind){ var el=azEl('azStatus'); if(!el) return; el.className='az-status'+(kind?' '+kind:''); el.innerHTML=html||''; }
 function azSetMsg(html, kind){ var el=azEl('azSetMsg'); el.className=kind||''; el.innerHTML=html||''; }
 
@@ -228,25 +209,6 @@ function azToggleLoop(){
   if(!AZ.loop) azStopAudio();
   azShowLoop();
 }
-function azTtsURL(text){
-  var s=azSettings(), rate=+s.rate||0.9, k=s.voice+'|'+rate+'|'+text;
-  if(_azTts[k]) return _azTts[k];
-  var p=azSdk().then(function(sdk){ return new Promise(function(res,rej){
-    var cfg=sdk.SpeechConfig.fromSubscription(s.key,s.region);
-    cfg.speechSynthesisOutputFormat=sdk.SpeechSynthesisOutputFormat.Audio24Khz48KBitRateMonoMp3;
-    var syn=new sdk.SpeechSynthesizer(cfg,null);   // null = không tự phát, lấy dữ liệu MP3 về
-    var pct=Math.round((rate-1)*100);
-    var ssml='<speak version="1.0" xmlns="http://www.w3.org/2001/10/synthesis" xml:lang="en-GB"><voice name="'+azEsc(s.voice)+'">'
-      +'<prosody rate="'+(pct<0?pct:'+'+pct)+'%">'+azEsc(text)+'</prosody></voice></speak>';
-    syn.speakSsmlAsync(ssml,function(r){ try{ syn.close(); }catch(e){}
-      if(r.reason===sdk.ResultReason.SynthesizingAudioCompleted&&r.audioData&&r.audioData.byteLength)
-        res(URL.createObjectURL(new Blob([r.audioData],{type:'audio/mpeg'})));
-      else rej(new Error(r.errorDetails||'Azure không trả về âm thanh.'));
-    },function(err){ try{ syn.close(); }catch(e){} rej(new Error(String(err))); });
-  }); });
-  _azTts[k]=p; p.catch(function(){ delete _azTts[k]; });
-  return p;
-}
 function azSpeak(text, canLoop){
   if(!azReady()){
     try{ azStopAudio(); azSayBrowser(text,canLoop?AZ.loopTok:-1); }catch(e){}
@@ -254,168 +216,43 @@ function azSpeak(text, canLoop){
     return;
   }
   azStatus('⏳ Đang tải giọng mẫu…');
-  azTtsURL(text).then(function(url){ azPlayModel(url,canLoop); azStatus(''); })
-    .catch(function(e){ azStatus(azErrMsg(e.message),'err'); });
+  AzureSpeech.tts(text).then(function(url){ azPlayModel(url,canLoop); azStatus(''); })
+    .catch(function(e){ azStatus(azEsc(e.message),'err'); });
 }
 
-// ---- thu & chấm (Pronunciation Assessment, 1 lượt — miscue chỉ chạy ở chế độ 1 lượt) ----
-function azRecUI(on){ var b=azEl('azRecBtn'), it=azItem(), all=!!(it&&it.all); b.classList.toggle('recording',on);
-  b.textContent=on?(all?'⏹ Dừng & chấm':'⏹ Huỷ lần thu'):(all?'🎙 Thu cả bài & chấm':'🎙 Thu & chấm'); }
-function azStopMine(){
-  try{ if(AZ.mr&&AZ.mr.state!=='inactive') AZ.mr.stop(); }catch(e){}
-  try{ if(AZ.stream) AZ.stream.getTracks().forEach(function(t){ t.stop(); }); }catch(e){}
-  AZ.mr=null; AZ.stream=null;
-}
-function azEnd(){ var r=AZ.rec; AZ.rec=null; if(r){ try{ r.close(); }catch(e){} }
-  if(AZ.long){ clearInterval(AZ.long.timer); AZ.long=null; }
-  azStopMine(); AZ.busy=false; azRecUI(false); }
-function azCancel(){ if(!AZ.busy) return; AZ.token++; azEnd(); }
-async function azRecord(){
-  if(AZ.busy&&AZ.long){ azLongStop(); return; }
-  if(AZ.busy){ azCancel(); azStatus('Đã huỷ lần thu này.'); return; }
-  if(!azReady()){ azEl('azSet').open=true; azStatus('Cần nhập key và region của Azure trước — xem hướng dẫn trong ⚙️ Cài đặt Azure.','err'); return; }
-  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia||!window.MediaRecorder){ azStatus('Trình duyệt này không hỗ trợ micro — hãy dùng Chrome hoặc Edge.','err'); return; }
-  azStopAudio(); if(typeof stopAll==='function') stopAll();
-  var it=azItem(), ref=azText(it), s=azSettings(), loc=s.locale||'en-US', long=!!it.all;
-  var token=++AZ.token; AZ.busy=true; azRecUI(true); azStatus('⏳ Đang chuẩn bị micro…');
-  var sdk;
-  try{ sdk=await azSdk(); }catch(e){ if(token===AZ.token) azEnd(); azStatus(azEsc(e.message),'err'); return; }
-  if(token!==AZ.token) return;
-  // ghi song song bằng MediaRecorder để nghe lại giọng mình
-  try{
-    var stream=await navigator.mediaDevices.getUserMedia({audio:true});
-    if(token!==AZ.token){ stream.getTracks().forEach(function(t){ t.stop(); }); return; }
-    var chunks=[], mr=new MediaRecorder(stream);
-    mr.ondataavailable=function(e){ if(e.data&&e.data.size) chunks.push(e.data); };
-    mr.onstop=function(){ if(token!==AZ.token||!chunks.length) return;
-      if(AZ.mineURL) URL.revokeObjectURL(AZ.mineURL);
-      AZ.mineURL=URL.createObjectURL(new Blob(chunks,{type:chunks[0].type||'audio/webm'})); azEl('azMine').disabled=false; };
-    mr.start(); AZ.stream=stream; AZ.mr=mr;
-  }catch(e){
-    if(e&&(e.name==='NotAllowedError'||e.name==='SecurityError'||e.name==='NotFoundError')){ if(token===AZ.token) azEnd(); azStatus(azErrMsg(e.name),'err'); return; }
-  }
-  var rec;
-  try{
-    var cfg=sdk.SpeechConfig.fromSubscription(s.key,s.region);
-    cfg.speechRecognitionLanguage=loc;
-    cfg.setProperty(sdk.PropertyId.Speech_SegmentationSilenceTimeoutMs,'1500');   // cho phép ngập ngừng ~1,5 giây giữa câu
-    // cả bài: tắt miscue của Azure (chỉ đúng ở chế độ 1 lượt), tự so khớp từ thiếu/thừa sau khi ghép các đoạn
-    var pa=new sdk.PronunciationAssessmentConfig(ref,sdk.PronunciationAssessmentGradingSystem.HundredMark,sdk.PronunciationAssessmentGranularity.Phoneme,!long);
-    if(loc==='en-US'){ pa.phonemeAlphabet='IPA'; pa.nbestPhonemeCount=5; pa.enableProsodyAssessment=true; }   // IPA + ngữ điệu: Azure chỉ hỗ trợ en-US
-    rec=new sdk.SpeechRecognizer(cfg,sdk.AudioConfig.fromDefaultMicrophoneInput());
-    pa.applyTo(rec);
-  }catch(e){ azEnd(); azStatus(azErrMsg(e.message||e),'err'); return; }
-  AZ.rec=rec;
-  if(long){ azLongRun(sdk,rec,ref,token); return; }
-  rec.recognizing=function(r,e){ if(token===AZ.token) azStatus('🎙 Đang nghe: <i>'+azEsc(e.result.text)+'</i>','rec'); };
-  azStatus('🎙 Đọc câu ngay bây giờ… nói xong im lặng khoảng 1–2 giây là máy tự chấm.','rec');
-  rec.recognizeOnceAsync(function(result){ if(token===AZ.token) azFinish(sdk,result,ref); },
-    function(err){ if(token!==AZ.token) return; azEnd(); azStatus(azErrMsg(err),'err'); });
-}
-function azFinish(sdk, result, ref){
-  azEnd();
-  if(result.reason===sdk.ResultReason.RecognizedSpeech){
-    var j={}; try{ j=JSON.parse(result.properties.getProperty(sdk.PropertyId.SpeechServiceResponse_JsonResult)||'{}'); }catch(e){}
-    var at=azParse(j,result.text);
-    if(!at){ azStatus('Không đọc được kết quả chấm — thử lại.','err'); return; }
-    at.t=Date.now(); azHistAdd(ref,at);
-    azShowAttempt(at,false); azRenderHist(); azStatus('');
-  } else if(result.reason===sdk.ResultReason.NoMatch){
-    azStatus('Máy không nghe rõ — đọc to, rõ và gần micro hơn rồi thử lại.','err');
-  } else if(result.reason===sdk.ResultReason.Canceled){
-    var d=''; try{ var cd=sdk.CancellationDetails.fromResult(result); d=(cd.errorDetails||'')+' '+(cd.ErrorCode!=null?cd.ErrorCode:''); }catch(e){}
-    azStatus(azErrMsg(d),'err');
-  } else azStatus('Không chấm được lần này — thử lại.','err');
-}
-function azParse(j, text){
-  var nb=(j&&j.NBest&&j.NBest[0])||null; if(!nb) return null;
-  var pa=nb.PronunciationAssessment||nb;
-  var num=function(v){ return (v==null||isNaN(+v))?null:+v; };
-  var words=(nb.Words||[]).map(function(w){
-    var wp=w.PronunciationAssessment||w, pr=(wp.Feedback&&wp.Feedback.Prosody)||{}, br=pr.Break||{}, bt=br.ErrorTypes||[];
-    var ub=bt.indexOf('UnexpectedBreak')>=0||((br.UnexpectedBreak&&br.UnexpectedBreak.Confidence)||0)>0.75||wp.ErrorType==='UnexpectedBreak';
-    var mb=bt.indexOf('MissingBreak')>=0||((br.MissingBreak&&br.MissingBreak.Confidence)||0)>0.75||wp.ErrorType==='MissingBreak';
-    var it=(pr.Intonation&&pr.Intonation.ErrorTypes)||[];
-    return {w:w.Word||'', a:num(wp.AccuracyScore), e:wp.ErrorType||'None', ub:ub, mb:mb,
-      mono:it.indexOf('Monotone')>=0||wp.ErrorType==='Monotone',
-      ph:(w.Phonemes||[]).map(function(p){ var pp=p.PronunciationAssessment||p, top=(pp.NBestPhonemes||[])[0];
-        return {p:p.Phoneme||'', a:num(pp.AccuracyScore), alt:(top&&top.Phoneme&&p.Phoneme&&top.Phoneme!==p.Phoneme)?top.Phoneme:''}; })};
-  });
-  return {s:[num(pa.AccuracyScore),num(pa.FluencyScore),num(pa.CompletenessScore),num(pa.ProsodyScore),num(pa.PronScore)],
-    h:j.DisplayText||text||'', w:words};
-}
-
-// ---- cả câu trả lời: thu liên tục, ghép các đoạn Azure trả về ----
+// ---- thu & chấm: 1 câu = 1 lượt (Azure chấm cả từ thiếu/thừa); cả câu trả lời = thu liên tục, ghép các đoạn rồi tự so khớp câu mẫu ----
 var AZ_LONG_MAX_MS=240000;   // tự dừng sau 4 phút
 function azClock(sec){ return Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0'); }
-function azLongRun(sdk, rec, ref, token){
-  var L=AZ.long={segs:[],texts:[],live:'',t0:Date.now(),timer:null,stopping:false,done:false,ref:ref,token:token};
-  var tick=function(){ if(token!==AZ.token||L.stopping) return;
-    if(Date.now()-L.t0>AZ_LONG_MAX_MS){ azLongStop(); return; }
-    azStatus('🎙 Đang thu cả bài · <b>'+azClock(Math.round((Date.now()-L.t0)/1000))+'</b> — đọc hết rồi bấm <b>⏹ Dừng &amp; chấm</b>.'
-      +(L.live?'<br><i>… '+azEsc(L.live.slice(-160))+'</i>':''),'rec'); };
-  rec.recognizing=function(r,e){ if(token===AZ.token) L.live=L.texts.concat(e.result.text).join(' '); };
-  rec.recognized=function(r,e){ if(token!==AZ.token||e.result.reason!==sdk.ResultReason.RecognizedSpeech) return;
-    var j={}; try{ j=JSON.parse(e.result.properties.getProperty(sdk.PropertyId.SpeechServiceResponse_JsonResult)||'{}'); }catch(x){}
-    L.segs.push(j); L.texts.push(e.result.text); L.live=L.texts.join(' '); };
-  rec.canceled=function(r,e){ if(token!==AZ.token||e.reason!==sdk.CancellationReason.Error) return;
-    azEnd(); azStatus(azErrMsg((e.errorDetails||'')+' '+(e.errorCode!=null?e.errorCode:'')),'err'); };
-  L.timer=setInterval(tick,500); tick();
-  rec.startContinuousRecognitionAsync(function(){},function(err){ if(token!==AZ.token) return; azEnd(); azStatus(azErrMsg(err),'err'); });
-}
-function azLongStop(){
-  var L=AZ.long, rec=AZ.rec; if(!L||!rec||L.stopping) return;
-  L.stopping=true; azStatus('⏳ Đang chấm cả bài…');
-  rec.stopContinuousRecognitionAsync(function(){ if(L.token===AZ.token) azLongFinish(L); },
-    function(err){ if(L.token!==AZ.token) return; azEnd(); azStatus(azErrMsg(err),'err'); });
-}
-function azLongFinish(L){
-  if(L.done) return; L.done=true; azEnd();
-  var at=azMerge(L.segs,L.ref);
-  if(!at){ azStatus('Máy không nghe được gì — đọc to, rõ và gần micro hơn rồi thử lại.','err'); return; }
-  at.t=Date.now(); azHistAdd(L.ref,at);
-  azShowAttempt(at,false); azRenderHist(); azStatus('');
-}
-// so khớp từ (LCS): cặp [i ref, j hyp], i hoặc j = -1 khi bên kia không có
-function azAlign(a, b){
-  var n=a.length, m=b.length, D=[], i, j;
-  for(i=0;i<=n;i++){ D.push(new Array(m+1).fill(0)); }
-  for(i=n-1;i>=0;i--) for(j=m-1;j>=0;j--) D[i][j]=a[i]===b[j]?D[i+1][j+1]+1:Math.max(D[i+1][j],D[i][j+1]);
-  var out=[]; i=0; j=0;
-  while(i<n||j<m){
-    if(i<n&&j<m&&a[i]===b[j]){ out.push([i++,j++]); }
-    else if(j<m&&(i>=n||D[i][j+1]>=D[i+1][j])){ out.push([-1,j++]); }
-    else out.push([i++,-1]);
-  }
-  return out;
-}
-// ghép điểm như mẫu "continuous" của Microsoft: Fluency theo thời lượng, Accuracy/Completeness tính lại trên cả bài
-function azMerge(segs, ref){
-  var hyp=[], flu=[], dur=[], pro=[], texts=[];
-  segs.forEach(function(j){ var at=azParse(j,''); if(!at) return;
-    var d=((j.NBest[0].Words)||[]).reduce(function(a,w){ return a+(+w.Duration||0); },0);
-    if(at.s[1]!=null&&d>0){ flu.push(at.s[1]); dur.push(d); }
-    if(at.s[3]!=null) pro.push(at.s[3]);
-    if(at.h) texts.push(at.h);
-    at.w.forEach(function(w){ if(w.e!=='Omission'&&w.e!=='Insertion'&&azKey(w.w)) hyp.push(w); }); });
-  if(!hyp.length) return null;
-  var refW=azKey(ref).split(' ').filter(Boolean);
-  var words=[], match=0;
-  azAlign(refW,hyp.map(function(w){ return azKey(w.w); })).forEach(function(p){
-    if(p[0]>=0&&p[1]>=0){ match++; words.push(hyp[p[1]]); }
-    else if(p[1]>=0) words.push(Object.assign({},hyp[p[1]],{e:'Insertion'}));
-    else words.push({w:refW[p[0]],a:null,e:'Omission',ub:false,mb:false,mono:false,ph:[]});
-  });
-  var said=words.filter(function(w){ return w.e!=='Omission'&&w.e!=='Insertion'&&w.a!=null; });
-  var avg=function(a){ return a.length?a.reduce(function(x,y){ return x+y; },0)/a.length:null; };
-  var acc=avg(said.map(function(w){ return w.a; }));
-  var totD=dur.reduce(function(x,y){ return x+y; },0);
-  var fl=totD?flu.reduce(function(x,v,k){ return x+v*dur[k]; },0)/totD:null;
-  var comp=refW.length?Math.min(100,match/refW.length*100):null;
-  var pr=avg(pro);
-  var parts=[acc,fl,comp].concat(pr!=null?[pr]:[]).map(function(v){ return v==null?0:v; }).sort(function(x,y){ return x-y; });
-  var tot=pr!=null?parts[0]*0.4+parts[1]*0.2+parts[2]*0.2+parts[3]*0.2:parts[0]*0.6+parts[1]*0.2+parts[2]*0.2;
-  return {s:[acc,fl,comp,pr,tot], h:texts.join(' '), w:words};
+function azRecUI(on){ var b=azEl('azRecBtn'), it=azItem(), all=!!(it&&it.all); b.classList.toggle('recording',on);
+  b.textContent=on?(all?'⏹ Dừng & chấm':'⏹ Huỷ lần thu'):(all?'🎙 Thu cả bài & chấm':'🎙 Thu & chấm'); }
+function azEnd(){ AZ.job=null; AZ.long=false; AZ.busy=false; azRecUI(false); }
+function azCancel(){ if(!AZ.busy) return; AZ.token++; var j=AZ.job; azEnd(); if(j) j.cancel(); }
+function azRecord(){
+  if(AZ.busy&&AZ.long){ if(AZ.job&&!AZ.job.stopping){ AZ.job.stopping=true; AZ.job.stop(); azStatus('⏳ Đang chấm cả bài…'); } return; }
+  if(AZ.busy){ azCancel(); azStatus('Đã huỷ lần thu này.'); return; }
+  if(!azReady()){ azEl('azSet').open=true; azStatus('Cần nhập key và region của Azure trước — xem hướng dẫn trong ⚙️ Cài đặt Azure.','err'); return; }
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){ azStatus('Trình duyệt này không hỗ trợ micro — hãy dùng Chrome hoặc Edge.','err'); return; }
+  azStopAudio(); if(typeof stopAll==='function') stopAll();
+  var it=azItem(), ref=azText(it), long=!!it.all;
+  var token=++AZ.token, live='', sec=0, alive=function(){ return token===AZ.token&&!(AZ.job&&AZ.job.stopping); };
+  AZ.busy=true; AZ.long=long; azRecUI(true); azStatus('⏳ Đang chuẩn bị micro…');
+  var showLong=function(){ if(alive()) azStatus('🎙 Đang thu cả bài · <b>'+azClock(sec)+'</b> — đọc hết rồi bấm <b>⏹ Dừng &amp; chấm</b>.'
+    +(live?'<br><i>… '+azEsc(live.slice(-160))+'</i>':''),'rec'); };
+  var job=AzureSpeech.assess({ref:ref, long:long, align:long, maxMs:long?AZ_LONG_MAX_MS:0, keepAudio:true,
+    onAudio:function(url){
+      if(token!==AZ.token){ URL.revokeObjectURL(url); return; }
+      if(AZ.mineURL) URL.revokeObjectURL(AZ.mineURL);
+      AZ.mineURL=url; azEl('azMine').disabled=false; },
+    onReady:function(){ if(!alive()) return;
+      if(long) showLong(); else azStatus('🎙 Đọc câu ngay bây giờ… nói xong im lặng khoảng 1–2 giây là máy tự chấm.','rec'); },
+    onHear:function(t){ live=t; if(long) showLong(); else if(token===AZ.token) azStatus('🎙 Đang nghe: <i>'+azEsc(t)+'</i>','rec'); },
+    onTick:function(n){ sec=n; if(n*1000>=AZ_LONG_MAX_MS&&token===AZ.token) azStatus('⏳ Đang chấm cả bài…'); else showLong(); }});
+  AZ.job=job;
+  job.done.then(function(at){
+    if(token!==AZ.token) return; azEnd(); if(!at) return;
+    at.t=Date.now(); azHistAdd(ref,at);
+    azShowAttempt(at,false); azRenderHist(); azStatus('');
+  }).catch(function(e){ if(token!==AZ.token) return; azEnd(); azStatus(azEsc(e.message),'err'); });
 }
 
 // ---- lịch sử (gọn: không lưu từng âm) ----
@@ -516,8 +353,8 @@ function azRenderHist(){
     azSaveSettings(azReadForm()); azFillSettings(); azEl('azSet').open=true;
     if(!azReady()){ azSetMsg('Nhập key và region trước.','err'); return; }
     azSetMsg('⏳ Đang kiểm tra…');
-    azTtsURL('Hello! Your Azure key works.').then(function(url){ azSetMsg('✓ Key hợp lệ — đang phát thử giọng mẫu.','ok'); azPlayURL(url); })
-      .catch(function(e){ azSetMsg(azErrMsg(e.message),'err'); });
+    AzureSpeech.tts('Hello! Your Azure key works.').then(function(url){ azSetMsg('✓ Key hợp lệ — đang phát thử giọng mẫu.','ok'); azPlayURL(url); })
+      .catch(function(e){ azSetMsg(azEsc(e.message),'err'); });
   };
   // phím tắt khi bảng đang mở: ← → đổi câu, Esc đóng (chặn phím ← → của trang chính)
   window.addEventListener('keydown',function(e){

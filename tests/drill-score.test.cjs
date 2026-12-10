@@ -47,6 +47,35 @@ test('merge: điểm các đoạn thu liên tục tính theo số từ', () => {
   assert.equal(DS.merge([]), null);
 });
 
+test('parse: cờ ngắt nghỉ / giọng đều (trang Speaking) và thời lượng nói', () => {
+  const j = JSON.parse(JSON.stringify(AZ_JSON));
+  const w = j.NBest[0].Words;
+  w[0].Duration = 5000000; w[1].Duration = 3000000;
+  w[2].PronunciationAssessment.Feedback = { Prosody: { Break: { ErrorTypes: ['UnexpectedBreak'] }, Intonation: { ErrorTypes: ['Monotone'] } } };
+  w[3].PronunciationAssessment.Feedback = { Prosody: { Break: { ErrorTypes: [], MissingBreak: { Confidence: 0.9 } } } };
+  const at = DS.parse(j);
+  assert.equal(at.d, 8000000);
+  assert.deepEqual([at.w[2].ub, at.w[2].mb, at.w[2].mono], [true, false, true]);
+  assert.deepEqual([at.w[3].ub, at.w[3].mb, at.w[3].mono], [false, true, false]);
+  assert.deepEqual([at.w[0].ub, at.w[0].mb, at.w[0].mono], [false, false, false]);
+});
+
+test('align + mergeRef: cả bài — tự so khớp câu mẫu, tìm từ thiếu/thừa, trôi chảy theo thời lượng', () => {
+  assert.deepEqual(plain(DS.align(['a', 'b', 'c'], ['a', 'c', 'd'])), [[0, 0], [1, -1], [2, 1], [-1, 2]]);
+  const W = (w, a) => ({ w, a, e: 'None', ph: [] });
+  const p1 = { s: [90, 80, null, 70, 85], h: 'I like', w: [W('I', 90), W('like', 80)], d: 10 };
+  const p2 = { s: [70, 60, null, null, 65], h: 'dogs very', w: [W('dogs', 70), W('very', 50)], d: 30 };
+  const m = DS.mergeRef([p1, p2], 'I like cats and dogs.');
+  assert.deepEqual(plain(m.w.map((x) => [x.w, x.e])), [['I', 'None'], ['like', 'None'], ['cats', 'Omission'], ['and', 'Omission'], ['dogs', 'None'], ['very', 'Insertion']]);
+  assert.equal(Math.round(m.s[0]), 80);          // Chính xác: trung bình 3 từ khớp (90, 80, 70)
+  assert.equal(m.s[1], 65);                      // Trôi chảy: (80×10 + 60×30) / 40
+  assert.equal(m.s[2], 60);                      // Đầy đủ: 3/5 từ
+  assert.equal(m.s[3], 70);
+  assert.equal(m.h, 'I like dogs very');
+  assert.equal(DS.mergeRef([], 'x'), null);
+  assert.equal(DS.key("It’s OK, Bob!"), "it's ok bob");
+});
+
 test('hasFrame: khớp khung kể cả dạng rút gọn và dấu câu khác', () => {
   assert.ok(DS.hasFrame('Personally I would prefer working from home.', "Personally, I'd prefer"));
   assert.ok(DS.hasFrame("well i'd like to talk about a time when", "Well, I'd like to talk about a time when"));

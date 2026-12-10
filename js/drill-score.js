@@ -2,7 +2,8 @@
    Đọc kết quả Azure Pronunciation Assessment → lần nói {s, h, w}; điểm từng từ cần học; lời sửa tiếng Việt;
    kiểm tra câu nói tự do có dùng khung / từ mới không. Phần thu âm + gọi Azure ở js/azure-speech.js.
    Lần nói (attempt): s = [Chính xác, Trôi chảy, Đầy đủ, Ngữ điệu, Tổng] (null = Azure không chấm mục đó)
-                      h = câu máy nghe được · w = [{w từ, a điểm, e lỗi, ph [{p âm, a điểm, alt âm máy nghe thành}]}]
+                      h = câu máy nghe được · d = thời lượng nói (đơn vị 100 ns, cộng các từ)
+                      w = [{w từ, a điểm, e lỗi, ub ngắt sai chỗ, mb thiếu ngắt, mono giọng đều, ph [{p âm, a điểm, alt âm máy nghe thành}]}]
    Gắn vào globalThis.DrillScore. */
 (function (root) {
   'use strict';
@@ -17,15 +18,20 @@
     var nb = (j && j.NBest && j.NBest[0]) || null; if (!nb) return null;
     var pa = nb.PronunciationAssessment || nb;
     var words = (nb.Words || []).map(function (w) {
-      var wp = w.PronunciationAssessment || w;
+      var wp = w.PronunciationAssessment || w, pr = (wp.Feedback && wp.Feedback.Prosody) || {}, br = pr.Break || {}, bt = br.ErrorTypes || [];
+      var it = (pr.Intonation && pr.Intonation.ErrorTypes) || [];
       return { w: w.Word || '', a: num(wp.AccuracyScore), e: wp.ErrorType || 'None',
+        ub: bt.indexOf('UnexpectedBreak') >= 0 || ((br.UnexpectedBreak && br.UnexpectedBreak.Confidence) || 0) > 0.75 || wp.ErrorType === 'UnexpectedBreak',
+        mb: bt.indexOf('MissingBreak') >= 0 || ((br.MissingBreak && br.MissingBreak.Confidence) || 0) > 0.75 || wp.ErrorType === 'MissingBreak',
+        mono: it.indexOf('Monotone') >= 0 || wp.ErrorType === 'Monotone',
         ph: (w.Phonemes || []).map(function (p) {
           var pp = p.PronunciationAssessment || p, top = (pp.NBestPhonemes || [])[0];
           return { p: p.Phoneme || '', a: num(pp.AccuracyScore), alt: (top && top.Phoneme && p.Phoneme && top.Phoneme !== p.Phoneme) ? top.Phoneme : '' };
         }) };
     });
     return { s: [num(pa.AccuracyScore), num(pa.FluencyScore), num(pa.CompletenessScore), num(pa.ProsodyScore), num(pa.PronScore)],
-      h: (j.DisplayText || text || '').trim(), w: words };
+      h: (j.DisplayText || text || '').trim(), w: words,
+      d: (nb.Words || []).reduce(function (a, w) { return a + (+w.Duration || 0); }, 0) };
   }
 
   /* Ghép các đoạn Azure trả về khi thu liên tục (bước 4): điểm = trung bình theo số từ của từng đoạn */
@@ -37,6 +43,48 @@
       return n ? Math.round(sum / n * 10) / 10 : null;
     });
     return { s: s, h: parts.map(function (p) { return p.h; }).join(' ').trim(), w: [].concat.apply([], parts.map(function (p) { return p.w; })) };
+  }
+
+  /* Ghép các đoạn khi đọc cả bài theo câu mẫu (trang Speaking): Azure chỉ chấm từ thiếu/thừa ở chế độ 1 lượt,
+     nên tắt miscue rồi tự so khớp với câu mẫu. Cách ghép như mẫu "continuous" của Microsoft:
+     Trôi chảy trung bình theo thời lượng, Chính xác/Đầy đủ tính lại trên cả bài. */
+  function key(t) { return String(t).toLowerCase().replace(/[’‘]/g, "'").replace(/[^a-z0-9'\s]/g, ' ').replace(/\s+/g, ' ').trim(); }
+  /* so khớp từ (LCS): cặp [i của a, j của b], -1 khi bên kia không có */
+  function align(a, b) {
+    var n = a.length, m = b.length, D = [], i, j;
+    for (i = 0; i <= n; i++) D.push(new Array(m + 1).fill(0));
+    for (i = n - 1; i >= 0; i--) for (j = m - 1; j >= 0; j--) D[i][j] = a[i] === b[j] ? D[i + 1][j + 1] + 1 : Math.max(D[i + 1][j], D[i][j + 1]);
+    var out = []; i = 0; j = 0;
+    while (i < n || j < m) {
+      if (i < n && j < m && a[i] === b[j]) out.push([i++, j++]);
+      else if (j < m && (i >= n || D[i][j + 1] >= D[i + 1][j])) out.push([-1, j++]);
+      else out.push([i++, -1]);
+    }
+    return out;
+  }
+  function mergeRef(parts, ref) {
+    var hyp = [], flu = [], dur = [], pro = [], texts = [];
+    (parts || []).filter(Boolean).forEach(function (at) {
+      if (at.s[1] != null && at.d > 0) { flu.push(at.s[1]); dur.push(at.d); }
+      if (at.s[3] != null) pro.push(at.s[3]);
+      if (at.h) texts.push(at.h);
+      at.w.forEach(function (w) { if (w.e !== 'Omission' && w.e !== 'Insertion' && key(w.w)) hyp.push(w); });
+    });
+    if (!hyp.length) return null;
+    var refW = key(ref).split(' ').filter(Boolean), words = [], match = 0;
+    align(refW, hyp.map(function (w) { return key(w.w); })).forEach(function (p) {
+      if (p[0] >= 0 && p[1] >= 0) { match++; words.push(hyp[p[1]]); }
+      else if (p[1] >= 0) words.push(Object.assign({}, hyp[p[1]], { e: 'Insertion' }));
+      else words.push({ w: refW[p[0]], a: null, e: 'Omission', ub: false, mb: false, mono: false, ph: [] });
+    });
+    var avg = function (a) { return a.length ? a.reduce(function (x, y) { return x + y; }, 0) / a.length : null; };
+    var acc = avg(words.filter(function (w) { return w.e !== 'Omission' && w.e !== 'Insertion' && w.a != null; }).map(function (w) { return w.a; }));
+    var totD = dur.reduce(function (x, y) { return x + y; }, 0);
+    var fl = totD ? flu.reduce(function (x, v, k) { return x + v * dur[k]; }, 0) / totD : null;
+    var comp = refW.length ? Math.min(100, match / refW.length * 100) : null, pr = avg(pro);
+    var sc = [acc, fl, comp].concat(pr != null ? [pr] : []).map(function (v) { return v == null ? 0 : v; }).sort(function (x, y) { return x - y; });
+    var tot = pr != null ? sc[0] * 0.4 + sc[1] * 0.2 + sc[2] * 0.2 + sc[3] * 0.2 : sc[0] * 0.6 + sc[1] * 0.2 + sc[2] * 0.2;
+    return { s: [acc, fl, comp, pr, tot], h: texts.join(' '), w: words, d: totD };
   }
 
   /* ---------- so chữ ---------- */
@@ -108,6 +156,6 @@
   /* "45 giây" → 45 · "2 phút" → 120 */
   function seconds(t) { var m = /(\d+)\s*(giây|phút)/.exec(String(t || '')); return m ? +m[1] * (m[2] === 'phút' ? 60 : 1) : 0; }
 
-  root.DrillScore = { PASS: PASS, grade: grade, parse: parse, merge: merge, norm: norm, hasFrame: hasFrame, termWords: termWords,
+  root.DrillScore = { PASS: PASS, grade: grade, parse: parse, merge: merge, mergeRef: mergeRef, align: align, key: key, norm: norm, hasFrame: hasFrame, termWords: termWords,
     termsUsed: termsUsed, wordReport: wordReport, issues: issues, wordNote: wordNote, seconds: seconds };
 })(typeof globalThis !== 'undefined' ? globalThis : this);
