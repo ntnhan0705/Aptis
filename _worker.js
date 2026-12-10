@@ -16,7 +16,7 @@ const GEMINI_MODEL = "gemini-flash-latest";
 const PBKDF2_ITER = 100000;               // Workers cho tối đa 100.000 vòng; lưu theo từng tài khoản để đổi sau
 const SESSION_DAYS = 30;
 const MAX_FAILS = 5, LOCK_MS = 15 * 60 * 1000;
-const ID_RE = /^[a-z0-9_-]{3,30}$/;
+const ID_RE = /^[a-z0-9._@+-]{3,64}$/;   // ID thường hoặc địa chỉ email (luôn chữ thường)
 const INVITE_ABC = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"; // bỏ I, L, O, 0, 1 cho dễ đọc
 const enc = new TextEncoder();
 

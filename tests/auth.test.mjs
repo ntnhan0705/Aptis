@@ -111,6 +111,15 @@ test('register: invalid / invite / taken', async () => {
   assert.equal(taken.status, 409); assert.equal(taken.json.error, 'taken');
 });
 
+test('register: dùng địa chỉ email làm ID được (không phân biệt hoa thường)', async () => {
+  const env = fakeEnv({ ADMIN_TOKEN: ADMIN });
+  const code = await invite(env);
+  const r = await call(env, 'POST', '/auth/register', { invite: code, id: 'Some.One+x@Gmail.com', name: 'X', password: 'secret1' });
+  assert.equal(r.status, 200); assert.equal(r.json.user.id, 'some.one+x@gmail.com');
+  assert.equal((await call(env, 'POST', '/auth/login', { id: 'SOME.ONE+X@gmail.com', password: 'secret1' })).status, 200);
+  assert.equal((await call(env, 'POST', '/auth/register', { invite: code, id: 'has space@x.com', name: 'X', password: 'secret1' })).status, 400);
+});
+
 /* ---------- đăng nhập / me / đăng xuất ---------- */
 test('login: đúng → token; sai → 401 auth (không phân biệt ID hay mật khẩu)', async () => {
   const env = fakeEnv({ ADMIN_TOKEN: ADMIN });

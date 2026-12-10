@@ -164,10 +164,10 @@
     return authCall('/auth/login', { id: String(id || '').trim().toLowerCase(), password: password || '' }).then(startSession);
   }
   /* Quy tắc tài khoản — một chỗ duy nhất phía máy (server kiểm tra lại y hệt). */
-  var ID_RE = /^[a-z0-9_-]{3,30}$/;
+  var ID_RE = /^[a-z0-9._@+-]{3,64}$/;
   function validateRegistration(f) {
     if (!f.invite) return 'Nhập mã mời do quản trị cấp.';
-    if (!ID_RE.test(f.id)) return 'ID gồm 3–30 ký tự: chữ thường a–z, số, dấu - hoặc _.';
+    if (!ID_RE.test(f.id)) return 'ID gồm 3–64 ký tự: chữ, số và . _ - @ + (dùng địa chỉ email cũng được), không có dấu cách.';
     if (!f.name || f.name.length > 40) return 'Tên hiển thị 1–40 ký tự.';
     if (f.password.length < 6) return 'Mật khẩu tối thiểu 6 ký tự.';
     return null;
