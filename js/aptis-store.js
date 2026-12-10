@@ -139,13 +139,18 @@
       });
   }
 
+  function setUser(u) {
+    var o = { id: u.id, name: u.name }; if (u.gmail) o.gmail = u.gmail;
+    lsSet(USER_KEY, JSON.stringify(o));
+  }
+  function sessionToken() { var c = CLOUD.code(); return isSession(c) ? c.slice(SESSION_PREFIX.length) : null; }
   function startSession(res) {
     // R15: gộp dữ liệu máy + mã cũ (nếu có) + tài khoản, rồi chuyển máy sang đồng bộ theo tài khoản.
     var legacy = CLOUD.code(); legacy = legacy && !isSession(legacy) ? legacy : null;
     var step = legacy ? CLOUD.pull(legacy).then(function (r) { if (r) PROG = CLOUD.merge(PROG, r); }) : Promise.resolve();
     return step.then(function () {
       CLOUD.setCode(SESSION_PREFIX + res.token);
-      lsSet(USER_KEY, JSON.stringify({ id: res.user.id, name: res.user.name }));
+      setUser(res.user);
       sessionExpired = false;
       return CLOUD.pull();
     }).then(function (remote) {
@@ -186,10 +191,27 @@
   function checkSession() {
     var c = CLOUD.code(); if (!isSession(c) || !SERVED) return Promise.resolve();
     return authCall('/auth/me', null, c.slice(SESSION_PREFIX.length)).then(function (j) {
-      if (j && j.user) lsSet(USER_KEY, JSON.stringify({ id: j.user.id, name: j.user.name }));
+      if (j && j.user) setUser(j.user);
     }).catch(function (e) {
       if (e.code === 'auth' || e.code === 'http401') { CLOUD.clear(); lsDel(USER_KEY); sessionExpired = true; }
     });
+  }
+
+  /* ===== Gmail (Google) — server xác minh mã của Google; Gmail phải được gắn vào tài khoản trước ===== */
+  var authCfg = null;
+  function authConfig() {
+    if (authCfg) return authCfg;
+    authCfg = authCall('/auth/config', null).catch(function () { authCfg = null; return { google: null }; });
+    return authCfg;
+  }
+  function googleLogin(credential) { return authCall('/auth/google', { credential: credential }).then(startSession); }
+  function googleLink(credential) {
+    var tok = sessionToken(); if (!tok) return Promise.reject(authErr('auth'));
+    return authCall('/auth/google/link', { credential: credential }, tok).then(function (j) { setUser(j.user); emit(); return state(); });
+  }
+  function googleUnlink() {
+    var tok = sessionToken(); if (!tok) return Promise.reject(authErr('auth'));
+    return authCall('/auth/google/unlink', {}, tok).then(function (j) { setUser(j.user); emit(); return state(); });
   }
 
   /* ===== Thao tác dữ liệu cho giao diện ===== */
@@ -245,6 +267,7 @@
   root.AptisStore = {
     init: init, state: state, subscribe: subscribe, update: update,
     login: login, register: register, logout: logout,
+    authConfig: authConfig, googleLogin: googleLogin, googleLink: googleLink, googleUnlink: googleUnlink,
     syncNow: syncNow, useSyncCode: useSyncCode, syncOff: syncOff, exportJson: exportJson, importJson: importJson, resetAll: resetAll
   };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

@@ -57,7 +57,7 @@ try {
     if (!r.users.length) console.log('Chưa có tài khoản nào.');
     for (const u of r.users) {
       const d = (t) => (t ? new Date(t).toISOString().slice(0, 16).replace('T', ' ') : '—');
-      console.log(`${u.id.padEnd(20)} ${String(u.name).padEnd(24)} tạo ${d(u.created)}  đồng bộ ${d(u.lastSync)}`);
+      console.log(`${u.id.padEnd(20)} ${String(u.name).padEnd(24)} tạo ${d(u.created)}  đồng bộ ${d(u.lastSync)}${u.gmail ? '  Gmail ' + u.gmail : ''}`);
     }
   } else usage();
 } catch (e) {

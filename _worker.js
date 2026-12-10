@@ -60,16 +60,88 @@ async function createSession(env, uid) {
   await putJson(env, "s:" + (await sha256hex(token)), { uid, created: now, exp: now + SESSION_DAYS * 86400000 }, SESSION_DAYS * 86400);
   return token;
 }
-/* Token → tài khoản, hoặc null nếu phiên sai / hết hạn / cũ hơn lần đổi mật khẩu. */
+/* Token → tài khoản, hoặc null nếu phiên sai / hết hạn / cũ hơn lần đổi mật khẩu.
+   "Nhớ đăng nhập": phiên còn dưới 15 ngày thì gia hạn lại 30 ngày — học đều thì không phải đăng nhập lại. */
+const RENEW_BELOW_MS = 15 * 86400000;
 async function sessionUser(env, token) {
   if (!token || !/^[0-9a-f]{64}$/.test(token)) return null;
-  const s = await kvJson(env, "s:" + (await sha256hex(token)));
-  if (!s || !(s.exp > Date.now())) return null;
+  const key = "s:" + (await sha256hex(token));
+  const s = await kvJson(env, key);
+  const now = Date.now();
+  if (!s || !(s.exp > now)) return null;
   const u = await kvJson(env, "u:" + s.uid);
   if (!u || (u.pwChanged && s.created < u.pwChanged)) return null;
+  if (s.exp - now < RENEW_BELOW_MS) {
+    try { await putJson(env, key, { ...s, exp: now + SESSION_DAYS * 86400000 }, SESSION_DAYS * 86400); } catch {}
+  }
   return u;
 }
-const publicUser = (u) => ({ id: u.id, name: u.name });
+const publicUser = (u) => (u.google && u.google.email ? { id: u.id, name: u.name, gmail: u.google.email } : { id: u.id, name: u.name });
+
+// ---------- Đăng nhập bằng Gmail: xác minh Google ID token (RS256) bằng khoá công khai của Google ----------
+// Gmail chỉ đăng nhập được khi đã gắn với một tài khoản (gắn trong Cài đặt, lúc đang đăng nhập bằng ID).
+// KV: g:<sub Google> → id tài khoản. Cần biến GOOGLE_CLIENT_ID (không phải bí mật).
+const GOOGLE_CERTS = "https://www.googleapis.com/oauth2/v3/certs";
+const GOOGLE_ISS = new Set(["accounts.google.com", "https://accounts.google.com"]);
+let gJwks = null, gJwksExp = 0;
+const b64uDecode = (s) => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((s.length + 3) % 4)), (c) => c.charCodeAt(0));
+async function googleKeys(force) {
+  if (!force && gJwks && gJwksExp > Date.now()) return gJwks;
+  const res = await fetch(GOOGLE_CERTS);
+  if (!res.ok) throw new Error("certs " + res.status);
+  gJwks = (await res.json()).keys || [];
+  gJwksExp = Date.now() + 3600000;
+  return gJwks;
+}
+/* Trả về {sub, email} nếu token hợp lệ cho app này, ngược lại null. */
+async function verifyGoogle(env, credential) {
+  try {
+    const parts = String(credential || "").split(".");
+    if (parts.length !== 3) return null;
+    const head = JSON.parse(new TextDecoder().decode(b64uDecode(parts[0])));
+    const claims = JSON.parse(new TextDecoder().decode(b64uDecode(parts[1])));
+    if (head.alg !== "RS256" || !head.kid) return null;
+    let jwk = (await googleKeys()).find((k) => k.kid === head.kid);
+    if (!jwk) jwk = (await googleKeys(true)).find((k) => k.kid === head.kid);   // Google vừa xoay khoá
+    if (!jwk) return null;
+    const key = await crypto.subtle.importKey("jwk", { kty: jwk.kty, n: jwk.n, e: jwk.e, alg: "RS256", ext: true },
+      { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" }, false, ["verify"]);
+    const ok = await crypto.subtle.verify("RSASSA-PKCS1-v1_5", key, b64uDecode(parts[2]), enc.encode(parts[0] + "." + parts[1]));
+    if (!ok) return null;
+    if (!GOOGLE_ISS.has(claims.iss) || claims.aud !== env.GOOGLE_CLIENT_ID) return null;
+    if (!(claims.exp * 1000 > Date.now()) || claims.email_verified !== true || !claims.sub) return null;
+    return { sub: String(claims.sub), email: String(claims.email || "").toLowerCase() };
+  } catch {
+    return null;
+  }
+}
+async function handleGoogle(request, env, action) {
+  if (!env.GOOGLE_CLIENT_ID) return jres({ error: "google-off" }, 503);
+  if (action === "unlink") {
+    const u = await sessionUser(env, bearer(request));
+    if (!u) return jres({ error: "auth" }, 401);
+    if (u.google) { await env.PROGRESS_KV.delete("g:" + u.google.sub); delete u.google; await putJson(env, "u:" + u.id, u); }
+    return jres({ user: publicUser(u) });
+  }
+  const b = await readBody(request);
+  const g = await verifyGoogle(env, b && b.credential);
+  if (!g) return jres({ error: "google" }, 401);
+  if (action === "link") {
+    const u = await sessionUser(env, bearer(request));
+    if (!u) return jres({ error: "auth" }, 401);
+    const owner = await env.PROGRESS_KV.get("g:" + g.sub);
+    if (owner && owner !== u.id) return jres({ error: "taken" }, 409);
+    if (u.google && u.google.sub !== g.sub) await env.PROGRESS_KV.delete("g:" + u.google.sub);
+    await env.PROGRESS_KV.put("g:" + g.sub, u.id);
+    u.google = { sub: g.sub, email: g.email };
+    await putJson(env, "u:" + u.id, u);
+    return jres({ user: publicUser(u) });
+  }
+  const uid = await env.PROGRESS_KV.get("g:" + g.sub);
+  const u = uid ? await kvJson(env, "u:" + uid) : null;
+  if (!u) return jres({ error: "no-account", email: g.email }, 404);
+  return jres({ token: await createSession(env, u.id), user: publicUser(u) });
+}
 
 async function handleRegister(request, env) {
   const b = await readBody(request);
@@ -157,7 +229,7 @@ async function handleAdmin(request, env, action) {
       const page = await env.PROGRESS_KV.list({ prefix: "u:", cursor });
       for (const k of page.keys) {
         const u = await kvJson(env, k.name);
-        if (u) users.push({ id: u.id, name: u.name, created: u.created, lastSync: u.lastSync || 0 });
+        if (u) users.push({ id: u.id, name: u.name, gmail: (u.google && u.google.email) || null, created: u.created, lastSync: u.lastSync || 0 });
       }
       cursor = page.list_complete ? null : page.cursor;
     } while (cursor);
@@ -171,6 +243,10 @@ async function handleAuth(request, env, pathname) {
   if (pathname === "/auth/login" && request.method === "POST") return handleLogin(request, env);
   if (pathname === "/auth/logout" && request.method === "POST") return handleLogout(request, env);
   if (pathname === "/auth/me" && request.method === "GET") return handleMe(request, env);
+  if (pathname === "/auth/config" && request.method === "GET") return jres({ google: env.GOOGLE_CLIENT_ID || null });
+  if (pathname === "/auth/google" && request.method === "POST") return handleGoogle(request, env, "login");
+  if (pathname === "/auth/google/link" && request.method === "POST") return handleGoogle(request, env, "link");
+  if (pathname === "/auth/google/unlink" && request.method === "POST") return handleGoogle(request, env, "unlink");
   const m = /^\/auth\/admin\/(invite|reset|users)$/.exec(pathname);
   if (m) return handleAdmin(request, env, m[1]);
   return jres({ error: "not-found" }, 404);
