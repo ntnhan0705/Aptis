@@ -6,11 +6,13 @@
      pass      ngày đạt bước 4 gần nhất (cùng ngày đạt lại không tăng box)
      best      {c: [điểm tốt nhất từng cụm], b: cả câu, sw: thay khung (đạt), fr: dùng tự do}
      w         {từ cần học: [điểm, lời sửa]} — lần chấm gần nhất
-     first, last, history [{d, k, s}] (KEEP lần gần nhất) }
+     fx        {từ đã bấm Sửa (chữ thường): {n lần nói, b [điểm tốt nhất của từ ở từng bậc], s điểm lần gần nhất,
+                ok ngày sửa xong (bậc cuối — cụm dài trong câu — đạt FIX_OK; đã đạt thì giữ), t lần gần nhất}} — tối đa FIX_KEEP từ
+     first, last, history [{d, k, s}] (KEEP lần gần nhất; KHÔNG ghi lần sửa từ: nói từ đơn không kéo lệch điểm TB, không đẩy mất lần luyện khung) }
    Gắn vào globalThis.FrameProgress. */
 (function (root) {
   'use strict';
-  var PASS = 70, KEEP = 20, BOX_DAYS = [1, 3, 7, 14, 30];
+  var PASS = 70, KEEP = 20, BOX_DAYS = [1, 3, 7, 14, 30], FIX_OK = 80, FIX_KEEP = 40;
 
   function pad2(n) { return (n < 10 ? '0' : '') + n; }
   function ymd(d) { return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()); }
@@ -22,19 +24,22 @@
     var r = store[id];
     if (!r || typeof r !== 'object') r = store[id] = {};
     if (!r.best) r.best = {}; if (!r.w) r.w = {}; if (!r.history) r.history = [];
+    if (!r.fx || typeof r.fx !== 'object') r.fx = {};
     if (!r.attempts) r.attempts = 0; if (!r.st) r.st = 0; if (!r.box) r.box = 0;
     return r;
   }
 
   /* Ghi một lần chấm. kind: 'c' cụm (info.i) · 'b' lượt ghép (info.i, info.n = số lượt; lượt cuối = cả câu)
        'sw' thay khung (info.frame đúng khung?, info.used số từ mới) · 'fr' dùng tự do (info.frames [đã dùng khung need[k]], need[0] = khung này)
-     info.words = {từ: [điểm, lời sửa]} (DrillScore.wordReport). Trả {st, pass, box, due} sau khi ghi. */
+       'x' sửa từ (info.w từ, info.i bậc, info.n số bậc, info.ws điểm của chính từ đó trong lần nói — DrillScore.termScore)
+     info.words = {từ: [điểm, lời sửa]} (DrillScore.wordReport). Trả {st, pass, box, due} sau khi ghi; 'x' trả thêm fixed (vừa sửa xong). */
   function record(store, id, kind, at, info, now) {
     info = info || {};
     var r = get(store, id), s = at && at.s ? at.s[4] : null, iso = now.toISOString(), today = ymd(now), b = r.best, pass = false;
     r.attempts++; r.last = iso; if (!r.first) r.first = iso;
-    r.history.push({ d: iso, k: kind, s: rnd(s) }); if (r.history.length > KEEP) r.history = r.history.slice(-KEEP);
     Object.keys(info.words || {}).forEach(function (w) { r.w[w] = info.words[w]; });
+    if (kind === 'x') return fix(r, info, iso, today);
+    r.history.push({ d: iso, k: kind, s: rnd(s) }); if (r.history.length > KEEP) r.history = r.history.slice(-KEEP);
 
     if (kind === 'c') { if (!b.c) b.c = []; b.c[info.i] = rnd(max(b.c[info.i], s)); }
     else if (kind === 'b' && info.i === info.n - 1) {
@@ -59,22 +64,39 @@
     return { st: r.st, pass: pass, box: r.box, due: r.due || '' };
   }
 
+  function fix(r, info, iso, today) {
+    var key = String(info.w || '').toLowerCase().trim(), ws = rnd(info.ws), fixed = false;
+    if (key) {
+      var x = r.fx[key] || (r.fx[key] = { n: 0, b: [], s: null, ok: '', t: '' });
+      x.n++; x.s = ws; x.t = iso;
+      if (info.i != null) x.b[info.i] = rnd(max(x.b[info.i], ws));
+      if (!x.ok && ws != null && ws >= FIX_OK && info.i === info.n - 1) { x.ok = today; fixed = true; }
+      var ks = Object.keys(r.fx);
+      if (ks.length > FIX_KEEP) ks.sort(function (a, b) { return r.fx[a].t < r.fx[b].t ? -1 : 1; }).slice(0, ks.length - FIX_KEEP).forEach(function (k) { delete r.fx[k]; });
+    }
+    return { st: r.st, pass: false, box: r.box, due: r.due || '', fixed: fixed };
+  }
+  /* tiến độ sửa một từ trong khung (null = chưa sửa lần nào) */
+  function fixOf(r, w) { return (r && r.fx && r.fx[String(w || '').toLowerCase().trim()]) || null; }
+
   function isDue(r, now) { return !!(r && r.due && r.due <= ymd(now)); }
 
   /* Số liệu trang chính. ids = mọi khung theo thứ tự hiển thị */
   function summary(store, ids, now) {
     store = store || {};
-    var reflex = 0, follow = 0, tried = 0, due = [], weak = [];
+    var reflex = 0, follow = 0, tried = 0, due = [], weak = [], fixed = 0, fixing = [];
     ids.forEach(function (id) {
       var r = store[id]; if (!r) return;
       if (r.attempts) tried++;
       if (r.st === 2) reflex++; else if (r.st === 1) follow++;
       if (isDue(r, now)) due.push(id);
       Object.keys(r.w || {}).forEach(function (w) { var x = r.w[w]; if (x && x[0] < PASS) weak.push({ w: w, s: x[0], note: x[1] || '', id: id }); });
+      Object.keys(r.fx || {}).forEach(function (w) { var x = r.fx[w]; if (!x) return; if (x.ok) fixed++; else fixing.push({ w: w, s: x.s, id: id, t: x.t }); });
     });
+    fixing.sort(function (a, b) { return a.t < b.t ? 1 : -1; });
     due.sort(function (a, b) { return store[a].due < store[b].due ? -1 : store[a].due > store[b].due ? 1 : 0; });
     weak.sort(function (a, b) { return a.s - b.s; });
-    return { total: ids.length, reflex: reflex, follow: follow, tried: tried, due: due, weak: weak };
+    return { total: ids.length, reflex: reflex, follow: follow, tried: tried, due: due, weak: weak, fixed: fixed, fixing: fixing };
   }
 
   /* Khung nên luyện tiếp: khung đến hạn ôn sớm nhất → khung đang luyện dở gần nhất → khung chưa luyện đầu tiên */
@@ -92,5 +114,5 @@
   /* Bước mở đầu: khung đã phản xạ → ôn từ bước Thay khung (chỉ số 2); còn lại từ đầu */
   function startStep(r) { return r && r.st === 2 ? 2 : 0; }
 
-  root.FrameProgress = { PASS: PASS, BOX_DAYS: BOX_DAYS, ymd: ymd, record: record, isDue: isDue, summary: summary, next: next, startStep: startStep };
+  root.FrameProgress = { PASS: PASS, FIX_OK: FIX_OK, BOX_DAYS: BOX_DAYS, ymd: ymd, record: record, fixOf: fixOf, isDue: isDue, summary: summary, next: next, startStep: startStep };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

@@ -61,6 +61,41 @@ test('lịch ôn: đạt bước 4 → phản xạ, giãn 1-3-7 ngày; cùng ng�
   assert.equal(st2.b.due, '2027-01-01');
 });
 
+test('sửa từ: lưu điểm từng bậc, xong khi bậc cuối đạt 80; không ghi vào history', () => {
+  const st = {};
+  FP.record(st, 'a', 'c', at(70), { i: 0 }, day(10));
+  let r = FP.record(st, 'a', 'x', at(60), { w: 'Able', i: 0, n: 3, ws: 88 }, day(10));
+  assert.equal(r.fixed, false);
+  FP.record(st, 'a', 'x', at(60), { w: 'able', i: 1, n: 3, ws: 72.4 }, day(10));
+  FP.record(st, 'a', 'x', at(60), { w: 'able', i: 1, n: 3, ws: 81 }, day(10));
+  r = FP.record(st, 'a', 'x', at(60), { w: 'able', i: 2, n: 3, ws: 79, words: { 'be able to': [79, ''] } }, day(10));
+  assert.equal(r.fixed, false);
+  r = FP.record(st, 'a', 'x', at(60), { w: 'able', i: 2, n: 3, ws: 85 }, day(11));
+  assert.equal(r.fixed, true);
+  // đã xong thì giữ, lần sau thấp hơn không xoá
+  r = FP.record(st, 'a', 'x', at(60), { w: 'able', i: 2, n: 3, ws: 50 }, day(12));
+  assert.equal(r.fixed, false);
+  const x = plain(FP.fixOf(st.a, 'ABLE'));
+  assert.deepEqual([x.n, x.b, x.s, x.ok], [6, [88, 81, 85], 50, '2026-12-11']);
+  assert.equal(st.a.attempts, 7);
+  assert.equal(st.a.history.length, 1);                  // chỉ lần nói cụm
+  assert.deepEqual(plain(st.a.w['be able to']), [79, '']);
+  assert.equal(FP.fixOf(st.a, 'quiet'), null);
+  assert.equal(FP.fixOf(undefined, 'x'), null);
+  FP.record(st, 'b', 'x', at(60), { w: 'quiet', i: 0, n: 2, ws: 40 }, day(12));
+  const sm = FP.summary(st, ['a', 'b'], day(12));
+  assert.equal(sm.fixed, 1);
+  assert.deepEqual(plain(sm.fixing.map((w) => [w.w, w.s, w.id])), [['quiet', 40, 'b']]);
+});
+
+test('sửa từ: giữ tối đa 40 từ mỗi khung (bỏ từ cũ nhất)', () => {
+  const st = {};
+  for (let i = 0; i < 45; i++) FP.record(st, 'a', 'x', at(60), { w: 'w' + i, i: 0, n: 2, ws: 50 }, new Date(2026, 11, 10, 9, i));
+  const ks = Object.keys(st.a.fx);
+  assert.equal(ks.length, 40);
+  assert.ok(!ks.includes('w0') && ks.includes('w44'));
+});
+
 test('history chỉ giữ 20 lần gần nhất', () => {
   const st = {};
   for (let i = 0; i < 25; i++) FP.record(st, 'a', 'c', at(i), { i: 0 }, day(10));
