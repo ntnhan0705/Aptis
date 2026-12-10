@@ -1,7 +1,8 @@
 /* Aptis — lớp dữ liệu (I/O). NƠI DUY NHẤT đọc/ghi tiến độ, đồng bộ mây và đăng nhập.
    Giao diện chỉ gọi các hàm AptisStore.* và đọc AptisStore.state() — không tự đụng
    localStorage, fetch hay PROG. Mỗi lần dữ liệu đổi, store báo cho ai đã subscribe().
-   Khoá localStorage giữ nguyên với các trang kỹ năng: aptis_progress, aptis_sync_code. */
+   Tiến độ: bản trên máy (localStorage aptis_progress — để mở nhanh, dùng được khi mất mạng)
+   + bản trong tài khoản trên mây (/progress?code=s.<token>). Đồng bộ bằng mã riêng (cách cũ) đã bỏ. */
 (function (root) {
   'use strict';
 
@@ -17,7 +18,7 @@
   /* ===== Đồng bộ mây (giữ nguyên thuật toán ACLOUD của các trang kỹ năng) ===== */
   var CLOUD = (function () {
     var API = '/progress', t = null;
-    function code() { return lsGet(CODE_KEY) || ''; }
+    function code() { var c = lsGet(CODE_KEY) || ''; return c.indexOf(SESSION_PREFIX) === 0 ? c : ''; }   // chỉ phiên đăng nhập
     function setCode(c) { lsSet(CODE_KEY, c || ''); }
     function clear() { lsDel(CODE_KEY); }
     function isMap(x) { return x && typeof x === 'object' && !Array.isArray(x); }
@@ -72,34 +73,23 @@
       fileMode: !SERVED,
       user: isSession(c) ? user() : null,
       syncOn: !!c,
-      legacyCode: c && !isSession(c) ? c : null,
       sessionExpired: sessionExpired
     };
   }
   function emit() { var s = state(); listeners.forEach(function (fn) { try { fn(s); } catch (e) { console.error(e); } }); }
   function subscribe(fn) { listeners.push(fn); return function () { listeners = listeners.filter(function (f) { return f !== fn; }); }; }
 
-  /* ===== Lưu trên máy / server cục bộ ===== */
-  function postLocalServer(body) {
-    if (!SERVED) return Promise.resolve();
-    return fetch('/api/progress', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: body }).catch(function () {});
-  }
-  function persistLocal() { lsSet(PROG_KEY, JSON.stringify(PROG)); postLocalServer(JSON.stringify(PROG)); }
+  /* ===== Lưu trên máy ===== */
+  function persistLocal() { lsSet(PROG_KEY, JSON.stringify(PROG)); }
 
+  /* Mở trang: lấy bản trên máy, rồi (nếu đã đăng nhập) gộp với bản trong tài khoản và đẩy bản gộp lên. */
   function loadProg() {
-    var p = SERVED
-      ? fetch('/api/progress', { cache: 'no-store' }).then(function (r) { return r.json(); })
-          .then(function (j) { return j || {}; }).catch(function () { return readJson(PROG_KEY, {}); })
-      : Promise.resolve(readJson(PROG_KEY, {}));
-    return p.then(function (local) {
-      PROG = local;
-      if (!CLOUD.code()) return;
-      return CLOUD.pull().then(function (remote) {
-        if (remote === null) return;
-        PROG = CLOUD.merge(PROG || {}, remote || {});
-        lsSet(PROG_KEY, JSON.stringify(PROG));
-        return postLocalServer(JSON.stringify(PROG)).then(function () { CLOUD.push(PROG); });
-      });
+    PROG = readJson(PROG_KEY, {});
+    if (!CLOUD.code()) return Promise.resolve();
+    return CLOUD.pull().then(function (remote) {
+      if (remote === null) return;
+      PROG = CLOUD.merge(PROG || {}, remote || {});
+      persistLocal(); CLOUD.push(PROG);
     });
   }
 
@@ -145,10 +135,8 @@
   }
   function sessionToken() { var c = CLOUD.code(); return isSession(c) ? c.slice(SESSION_PREFIX.length) : null; }
   function startSession(res) {
-    // R15: gộp dữ liệu máy + mã cũ (nếu có) + tài khoản, rồi chuyển máy sang đồng bộ theo tài khoản.
-    var legacy = CLOUD.code(); legacy = legacy && !isSession(legacy) ? legacy : null;
-    var step = legacy ? CLOUD.pull(legacy).then(function (r) { if (r) PROG = CLOUD.merge(PROG, r); }) : Promise.resolve();
-    return step.then(function () {
+    // Gộp dữ liệu trên máy với tài khoản, rồi máy này đồng bộ theo tài khoản.
+    return Promise.resolve().then(function () {
       CLOUD.setCode(SESSION_PREFIX + res.token);
       setUser(res.user);
       sessionExpired = false;
@@ -185,7 +173,7 @@
     var call = tok ? authCall('/auth/logout', {}, tok).catch(function () {}) : Promise.resolve();
     return call.then(function () {
       CLOUD.clear(); lsDel(USER_KEY);
-      if (clearLocal) { PROG = {}; lsDel(PROG_KEY); postLocalServer('{}'); }
+      if (clearLocal) { PROG = {}; lsDel(PROG_KEY); }
       emit(); return state();
     });
   }
@@ -216,19 +204,6 @@
   }
 
   /* ===== Thao tác dữ liệu cho giao diện ===== */
-  /* Đồng bộ bằng mã (cách cũ, dùng chung với các trang kỹ năng) — giống syncEnable của trang tổng cũ */
-  function useSyncCode(code) {
-    code = String(code || '').trim();
-    if (!code || isSession(code)) return Promise.resolve({ ok: false, reason: 'empty' });
-    CLOUD.setCode(code);
-    return CLOUD.pull().then(function (remote) {
-      if (remote === null) { CLOUD.clear(); emit(); return { ok: false, reason: 'pull' }; }
-      PROG = CLOUD.merge(PROG, remote); persistLocal();
-      return CLOUD.pushNow(PROG).then(function (ok) { emit(); return { ok: true, pushed: ok }; });
-    });
-  }
-  function syncOff() { var c = CLOUD.code(); if (c && !isSession(c)) { CLOUD.clear(); emit(); } }
-
   function syncNow() {
     return CLOUD.pull().then(function (remote) {
       if (remote === null) return { ok: false, reason: 'pull' };
@@ -253,7 +228,7 @@
     PROG = CLOUD.merge(PROG, data); persistLocal(); CLOUD.push(PROG); emit();
   }
   function resetAll() {
-    PROG = {}; postLocalServer('{}'); lsDel(PROG_KEY); CLOUD.push(PROG); emit();
+    PROG = {}; lsDel(PROG_KEY); CLOUD.push(PROG); emit();
   }
 
   /* opts.seedGv (mặc định true): ghi điểm Grammar & Vocab làm ở web khác — chỉ trang tổng cần.
@@ -261,6 +236,8 @@
   var seedWanted = false;
   function init(opts) {
     var seed = seedWanted = !(opts && opts.seedGv === false);
+    var stored = lsGet(CODE_KEY);
+    if (stored && !isSession(stored)) lsDel(CODE_KEY);   // mã đồng bộ riêng kiểu cũ: bỏ
     return checkSession()
       .then(loadProg)
       .then(function () { emit(); return seed && isSession(CLOUD.code()) ? seedGvExt() : false; })
@@ -271,6 +248,6 @@
     init: init, state: state, subscribe: subscribe, update: update,
     login: login, register: register, logout: logout,
     authConfig: authConfig, googleLogin: googleLogin, googleLink: googleLink, googleUnlink: googleUnlink,
-    syncNow: syncNow, useSyncCode: useSyncCode, syncOff: syncOff, exportJson: exportJson, importJson: importJson, resetAll: resetAll
+    syncNow: syncNow, exportJson: exportJson, importJson: importJson, resetAll: resetAll
   };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

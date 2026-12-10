@@ -39,11 +39,22 @@ test('update(): sửa tiến độ, ghi "updated", lưu máy và báo giao diệ
   assert.equal(seen.prog.reading.de7.attempts, 1);
 });
 
-test('update(): tạo nhánh kỹ năng nếu chưa có; chạy qua server thì gửi /api/progress và đẩy mây khi có mã', () => {
-  const { S, calls } = makeStore({ protocol: 'https:', stored: {}, code: 'my-code' });
+test('update(): đã đăng nhập → đẩy lên tài khoản; không còn gửi /api/progress (server cục bộ cũ)', () => {
+  const tok = 's.' + 'b'.repeat(64);
+  const { S, calls } = makeStore({ protocol: 'https:', stored: {}, code: tok });
   S.update((p) => { p.reading = p.reading || {}; p.reading.de9 = { attempts: 1 }; });
-  assert.ok(calls.some((c) => c.url === '/api/progress' && c.method === 'POST'));
-  assert.ok(calls.some((c) => c.url.indexOf('/progress?code=my-code') === 0 && c.method === 'POST'));
+  assert.ok(calls.some((c) => c.url.indexOf('/progress?code=' + encodeURIComponent(tok)) === 0 && c.method === 'POST'));
+  assert.equal(calls.some((c) => c.url.indexOf('/api/progress') >= 0), false);
+});
+
+test('mã đồng bộ riêng kiểu cũ: không dùng để đồng bộ, bị xoá khi mở trang', async () => {
+  const { S, calls, ls } = makeStore({ protocol: 'https:', stored: {}, code: 'my-code' });
+  assert.equal(S.state().syncOn, false);
+  S.update((p) => { p.x = { attempts: 1 }; });
+  assert.equal(calls.some((c) => c.url.indexOf('my-code') >= 0), false);
+  await S.init({ seedGv: false });
+  assert.equal(ls.aptis_sync_code, undefined);
+  assert.equal(typeof S.useSyncCode, 'undefined');
 });
 
 test('update(): fn trả về false thì không lưu, không báo', () => {

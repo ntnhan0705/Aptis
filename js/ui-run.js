@@ -238,7 +238,7 @@
           (wrong.length ? '<p class="mt-1.5 text-error"><b>Hay sai:</b> ' + wrong.map(function (x) { return esc(qLabel(x.k)) + ' (' + x.wrong + '/' + x.seen + ')'; }).join(' · ') + '</p>' : '') +
           '</div>';
       }
-      var saved = A.sel.part === 'all' ? (Store.state().served ? 'Đã lưu tiến độ.' : 'Đã lưu tạm trong trình duyệt này.') : 'Luyện theo Part — không lưu điểm.';
+      var saved = A.sel.part === 'all' ? (Store.state().user ? 'Đã lưu tiến độ vào tài khoản.' : 'Đã lưu trên máy này — đăng nhập để lưu vào tài khoản.') : 'Luyện theo Part — không lưu điểm.';
       return '<div class="card border border-primary/30 bg-base-100 shadow-sm"><div class="card-body p-5 sm:p-6">' +
         '<p class="text-xs font-semibold uppercase tracking-wider text-base-content/55">Kết quả · ' + cfg.title(A.sel) + '</p>' +
         '<div class="flex flex-wrap items-end gap-x-5 gap-y-1"><span class="text-4xl font-bold tabular-nums">' + g.correct + '/' + g.total + '</span>' +

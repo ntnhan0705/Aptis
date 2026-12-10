@@ -77,7 +77,6 @@
       $('sideFoot').innerHTML =
         '<div class="rounded-box bg-base-200 p-3">' +
           '<p class="text-sm text-base-content/70">Đăng nhập để lưu tiến độ theo tài khoản, dùng trên nhiều thiết bị.</p>' + btn +
-          (st.legacyCode ? '<p class="mt-2 flex items-center gap-1.5 text-xs text-warning">' + icon('cloud', 'size-3.5') + 'Đang đồng bộ bằng mã cũ</p>' : '') +
         '</div>';
     }
   }
