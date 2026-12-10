@@ -1,4 +1,4 @@
-/* Từ vựng email công việc cho Frame Drills — SINH TỰ ĐỘNG (sửa trong script tạo file rồi chạy lại).
+/* Từ vựng email công việc cho Frame Drills — SINH TỰ ĐỘNG bởi tools/frame-drills/build_email_words.py — sửa ở đó rồi chạy npm run build:frames.
    Mỗi từ nằm trong một CÂU MẪU công việc dùng khung email (fr = id khung trong data/frame-drills.js; '' = câu công việc không theo khung).
    Câu mẫu là câu công việc chung, không phải câu của người học và không nói về đời tư.
    c1 = [từ C1, IPA, nghĩa] · c1eg = chính câu đó, thay đoạn hl bằng c1hl.

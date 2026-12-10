@@ -1,4 +1,4 @@
-/* Kho từ Frame Drills theo chủ đề Aptis — SINH TỰ ĐỘNG từ các từ đã đánh dấu trong câu trả lời Speaking (data/speaking-deck.js).
+/* Kho từ Frame Drills theo chủ đề Aptis — SINH TỰ ĐỘNG (tools/frame-drills/build_words.py, chạy npm run build:frames) từ các từ đã đánh dấu trong câu trả lời Speaking (data/speaking-deck.js).
    Mỗi từ: en/ipa/vi (B2) · t = chủ đề · eg = câu THẬT của người học (nguyên văn) · hl = đoạn tô đậm · src = đề + câu hỏi
            fr = khung mà câu đó dùng (id trong data/frame-drills.js)
            c1 = [từ C1, IPA, nghĩa] · c1eg = chính câu đó sau khi thay bằng từ C1 · c1hl = đoạn C1 trong câu.

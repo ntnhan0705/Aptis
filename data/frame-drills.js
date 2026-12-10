@@ -1,4 +1,4 @@
-/* Dữ liệu Frame Drills (Phản xạ khung) — SINH TỰ ĐỘNG, đừng sửa tay từng dòng: sửa trong script tạo file rồi chạy lại.
+/* Dữ liệu Frame Drills (Phản xạ khung) — SINH TỰ ĐỘNG bởi tools/frame-drills/build_frames.py — đừng sửa tay: sửa ở đó rồi chạy npm run build:frames.
    Mỗi khung có 2 bậc:
      B2: b2 (khung) + eg (câu trả lời THẬT của người học, nguyên văn trong data/speaking-deck.js hoặc data/writing-tests.js) + ipa
      C1: c1 (khung nâng cấp) + c1eg (bản nâng cấp của chính câu đó) + c1ipa + up (trước → sau → vì sao)

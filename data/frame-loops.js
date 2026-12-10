@@ -1,4 +1,4 @@
-/* Vòng luyện 4 bước cho từng khung — SINH TỰ ĐỘNG (build_loops.cjs), đừng sửa tay.
+/* Vòng luyện 4 bước cho từng khung — SINH TỰ ĐỘNG (tools/frame-drills/build_loops.cjs + loop_swaps.cjs), đừng sửa tay: sửa ở đó rồi chạy npm run build:frames.
    chunks [cụm, IPA]: tách từ câu mẫu thật (frame-drills.js eg/ipa) · links [cặp‿từ, cách nối]
    swaps {tag, q, words[[từ, IPA, nghĩa]], heard (câu VÍ DỤ), used}: tình huống thay khung
    free [ {kind speaking|writing, câu hỏi THẬT trong đề, need [id khung phải dùng], outline [id khung theo thứ tự bài mẫu], words [[từ, IPA, nghĩa]] = từ trong bài mẫu của đề} ]
