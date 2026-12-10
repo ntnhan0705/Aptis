@@ -1,6 +1,6 @@
 /* BẢN XEM TRƯỚC — trang Frame Drills (Phản xạ khung), thay cho trang Từ vựng cũ. CHỈ giao diện, dữ liệu MẪU ở dưới.
    Chưa có logic thật: không chấm, không lưu tiến độ, không gọi AI. Điểm số hiển thị là số giả để xem bố cục.
-   Mỗi cụm = 1 khung + 1 câu mẫu + các từ cần học (có phiên âm). Dùng được ở cả công việc lẫn Aptis nhờ bước Thay khung (tình huống trộn Làm / Thi).
+   Nhóm = các Part của Aptis. Mỗi khung = 1 câu mẫu (câu trả lời Speaking của bạn) + từ cần học (có phiên âm) + ngữ pháp. Dùng được ở cả công việc lẫn Aptis nhờ bước Thay khung (tình huống trộn Làm / Thi).
    Lưu ý Tailwind: mọi class viết đủ tên (không ghép chuỗi). */
 (function () {
   'use strict';
@@ -8,77 +8,120 @@
   var icon = UI.icon, esc = UI.esc, $ = UI.$;
 
   /* ---------- DỮ LIỆU MẪU ---------- */
+  /* Nhóm = các Part của Aptis. Khung lấy từ "khung" đã đánh dấu trong câu trả lời Speaking (data/speaking-deck.js),
+     câu mẫu = CHÍNH câu trả lời của bạn trong đề đó (không học thêm câu mới). "life" = khung này dùng ở đâu ngoài phòng thi. */
   var UNITS = [
-    { id: 'email', name: 'Email với khách', work: 'Email với khách hàng', exam: 'Writing Part 4 (email trang trọng)', done: 3, items: [
-      { f: "I'm writing to ___.", vi: 'Tôi viết thư này để…', eg: "I'm writing to confirm the changes to the bracket drawing.", ipa: "/aɪm ˈraɪtɪŋ tə kənˈfɜːm ðə ˈtʃeɪndʒɪz tə ðə ˈbrækɪt ˈdrɔːɪŋ/", w: [["confirm", "/kənˈfɜːm/", "xác nhận"], ["bracket", "/ˈbrækɪt/", "giá đỡ"]], gr: ["I'm writing to + V", "to + động từ nguyên mẫu để nói mục đích của email.", "I'm writing for confirm …", "I'm writing to confirm …"], st: 2 },
-      { f: 'Just following up on ___.', vi: 'Tôi xin nhắc lại về…', eg: 'Just following up on my email from Monday about the sample parts.', ipa: "/dʒʌst ˈfɒləʊɪŋ ˈʌp ɒn maɪ ˈiːmeɪl frəm ˈmʌndeɪ əˈbaʊt ðə ˈsɑːmpl pɑːts/", w: [["follow up on", "/ˌfɒləʊ ˈʌp ɒn/", "nhắc lại, theo dõi tiếp"], ["sample", "/ˈsɑːmpl/", "mẫu"]], gr: ["follow up on + N / V-ing", "Đi với on khi nói về việc (follow up on sth), with khi nói về người (follow up with sb).", "Just following up my email …", "Just following up on my email …"], st: 1 },
-      { f: 'Could you please ___ by ___?', vi: 'Anh/chị vui lòng … trước …', eg: 'Could you please send the updated model by Friday?', ipa: "/kʊd ju ˈpliːz ˈsend ði ʌpˈdeɪtɪd ˈmɒdl baɪ ˈfraɪdeɪ/", w: [["updated", "/ʌpˈdeɪtɪd/", "đã cập nhật"], ["by (Friday)", "/baɪ/", "trước, chậm nhất là"]], gr: ["Could you please + V … by + thời hạn", "by = chậm nhất là (hạn chót); until = kéo dài liên tục đến lúc đó.", "… send it until Friday?", "… send it by Friday?"], st: 1 },
-      { f: "I'm afraid ___.", vi: 'Rất tiếc là…', eg: "I'm afraid we won't be able to meet the original deadline.", ipa: "/aɪm əˈfreɪd wi ˈwəʊnt bi ˈeɪbl tə ˈmiːt ði əˈrɪdʒənl ˈdedlaɪn/", w: [["I'm afraid", "/aɪm əˈfreɪd/", "rất tiếc là"], ["original", "/əˈrɪdʒənl/", "ban đầu"], ["deadline", "/ˈdedlaɪn/", "hạn chót"]], gr: ["I'm afraid + mệnh đề", "Báo tin không vui một cách lịch sự. Khác với be afraid of (= sợ).", "I'm afraid of we can't …", "I'm afraid we can't …"], st: 0 },
-      { f: 'Please let me know if you have any questions.', vi: 'Nếu có câu hỏi, xin cứ báo tôi.', eg: 'Please let me know if you have any questions about the drawing.', ipa: "/ˈpliːz ˈlet mi ˈnəʊ ɪf ju hæv ˈeni ˈkwestʃənz əˈbaʊt ðə ˈdrɔːɪŋ/", w: [["let me know", "/ˌlet mi ˈnəʊ/", "báo cho tôi biết"]], gr: ["let me know + if / when …", "let + tân ngữ + động từ nguyên mẫu (không có to). any + danh từ số nhiều trong câu điều kiện.", "let me to know … any question", "let me know … any questions"], st: 0 }
+    { id: 'p1', name: 'Part 1 · Nói về bản thân', life: 'Giới thiệu bản thân, small talk đầu cuộc họp, nói về công việc', exam: 'Speaking Part 1 · Writing Part 1–2', done: 3, items: [
+      { f: 'Well, ___.', vi: 'Ừm, … (mở đầu tự nhiên, cho mình 1 giây để nghĩ)', eg: 'Well, I work as a design engineer at a factory in Ho Chi Minh City.', ipa: '/wel | aɪ ˈwɜːk əz ə dɪˈzaɪn ˌendʒɪˈnɪər ət ə ˈfæktri ɪn ˌhəʊ tʃiː ˌmɪn ˈsɪti/', src: 'Đề 3 · P1Q1',
+        w: [['design engineer', '/dɪˈzaɪn ˌendʒɪˈnɪə/', 'kỹ sư thiết kế'], ['factory', '/ˈfæktri/', 'nhà máy']], st: 2 },
+      { f: 'The main reason is that ___.', vi: 'Lý do chính là…', eg: 'The main reason is that I finally have time to relax with my family.', ipa: '/ðə ˌmeɪn ˈriːzn ɪz ðət aɪ ˈfaɪnəli hæv ˈtaɪm tə rɪˈlæks wɪð maɪ ˈfæməli/', src: 'Đề 3 · P1Q2',
+        w: [['reason', '/ˈriːzn/', 'lý do'], ['finally', '/ˈfaɪnəli/', 'cuối cùng thì'], ['relax', '/rɪˈlæks/', 'thư giãn']],
+        gr: ['The main reason is that + S + V', 'Sau that là một mệnh đề đầy đủ (chủ ngữ + động từ). Không dùng "reason is because".', 'The main reason is because I …', 'The main reason is that I …'], st: 2 },
+      { f: 'On top of that, ___.', vi: 'Thêm vào đó…', eg: 'On top of that, I get to use modern software and learn something new almost every day.', ipa: '/ɒn ˈtɒp əv ðæt | aɪ ˈɡet tə ˈjuːz ˈmɒdn ˈsɒftweər ən ˈlɜːn ˈsʌmθɪŋ ˈnjuː ˈɔːlməʊst ˈevri ˈdeɪ/', src: 'Đề 3 · P1Q1',
+        w: [['get to + V', '/ˈɡet tə/', 'được (có cơ hội) làm gì'], ['modern software', '/ˈmɒdn ˈsɒftweə/', 'phần mềm hiện đại']],
+        gr: ['get to + V', 'get to + động từ = được dịp làm gì (tích cực).', 'I get to using …', 'I get to use …'], st: 2 },
+      { f: 'To be honest, ___, but ___.', vi: 'Thành thật mà nói…, nhưng…', eg: 'To be honest, it can be demanding, but I find it very rewarding.', ipa: '/tə bi ˈɒnɪst | ɪt kən bi dɪˈmɑːndɪŋ | bət aɪ ˈfaɪnd ɪt ˈveri rɪˈwɔːdɪŋ/', src: 'Đề 3 · P1Q1',
+        w: [['demanding', '/dɪˈmɑːndɪŋ/', 'vất vả, đòi hỏi cao'], ['rewarding', '/rɪˈwɔːdɪŋ/', 'xứng đáng']],
+        gr: ['find + it + tính từ', 'find it rewarding = thấy (việc đó) xứng đáng. Cần "it" làm tân ngữ.', 'I find very rewarding.', 'I find it very rewarding.'], st: 1 },
+      { f: 'For example, ___.', vi: 'Ví dụ…', eg: 'For example, last Sunday I went swimming in the morning, and then I had lunch with my family.', ipa: '/fər ɪɡˈzɑːmpl | ˌlɑːst ˈsʌndeɪ aɪ ˈwent ˈswɪmɪŋ ɪn ðə ˈmɔːnɪŋ | ən ˈðen aɪ hæd ˈlʌntʃ wɪð maɪ ˈfæməli/', src: 'Đề 3 · P1Q2',
+        w: [['went swimming', '/ˌwent ˈswɪmɪŋ/', 'đi bơi']],
+        gr: ['go + V-ing (hoạt động)', 'go swimming / go hiking: go + V-ing, không có to.', 'I went to swim …', 'I went swimming …'], st: 1 }
     ] },
-    { id: 'meet', name: 'Họp online', work: 'Họp online với đồng nghiệp, khách', exam: 'Speaking Part 4 (nêu ý kiến, kinh nghiệm)', done: 2, items: [
-      { f: 'From my perspective, ___.', vi: 'Theo góc nhìn của tôi…', eg: 'From my perspective, the second option is easier to produce.', ipa: "/frəm maɪ pəˈspektɪv | ðə ˈsekənd ˈɒpʃn ɪz ˈiːziə tə prəˈdjuːs/", w: [["perspective", "/pəˈspektɪv/", "góc nhìn"], ["option", "/ˈɒpʃn/", "phương án"]], gr: ["From my perspective, + mệnh đề", "Cụm mở đầu, theo sau là dấu phẩy. Giới từ là from.", "In my perspective, …", "From my perspective, …"], st: 2 },
-      { f: 'I see your point, but ___.', vi: 'Tôi hiểu ý anh/chị, nhưng…', eg: 'I see your point, but the cost would almost double.', ipa: "/aɪ ˈsiː jɔː ˈpɔɪnt | bət ðə ˈkɒst wʊd ˈɔːlməʊst ˈdʌbl/", w: [["point", "/pɔɪnt/", "ý, luận điểm"], ["double", "/ˈdʌbl/", "tăng gấp đôi"]], gr: ["I see your point, but + mệnh đề", "would + V để nói kết quả giả định (nếu làm theo cách đó).", "I see your point but I'm not agree.", "I see your point, but I don't agree."], st: 1 },
-      { f: "We've run into an issue with ___.", vi: 'Chúng tôi gặp vấn đề với…', eg: "We've run into an issue with the assembly of the cover.", ipa: "/wiːv ˈrʌn ˈɪntu ən ˈɪʃuː wɪð ði əˈsembli əv ðə ˈkʌvə/", w: [["run into", "/ˌrʌn ˈɪntuː/", "gặp phải"], ["issue", "/ˈɪʃuː/", "vấn đề"], ["assembly", "/əˈsembli/", "lắp ráp"]], gr: ["have + V3 (hiện tại hoàn thành)", "Dùng hiện tại hoàn thành vì vấn đề vẫn còn ảnh hưởng bây giờ. Có mốc quá khứ (yesterday) thì dùng quá khứ đơn: ran into.", "We've run into an issue yesterday.", "We ran into an issue yesterday."], st: 0 },
-      { f: "I'll look into it and get back to you.", vi: 'Tôi sẽ kiểm tra và phản hồi lại.', eg: "I'll look into it and get back to you by tomorrow.", ipa: "/aɪl ˈlʊk ˈɪntu ɪt ən ɡet ˈbæk tə ju baɪ təˈmɒrəʊ/", w: [["look into", "/ˌlʊk ˈɪntuː/", "xem xét, kiểm tra"], ["get back to", "/ˌɡet ˈbæk tə/", "phản hồi lại"]], gr: ["look into + O (không tách)", "look into là cụm động từ không tách: tân ngữ luôn đứng sau into. get back to + người.", "I'll look it into.", "I'll look into it."], st: 0 },
-      { f: "We're on track to ___.", vi: 'Chúng tôi đang đúng tiến độ để…', eg: "We're on track to release the drawings next week.", ipa: "/wɪər ɒn ˈtræk tə rɪˈliːs ðə ˈdrɔːɪŋz nekst ˈwiːk/", w: [["on track", "/ɒn ˈtræk/", "đúng tiến độ"], ["release", "/rɪˈliːs/", "phát hành"]], gr: ["be on track to + V", "to + động từ nguyên mẫu, không dùng V-ing.", "We're on track to releasing …", "We're on track to release …"], st: 0 }
+    { id: 'p2', name: 'Part 2 · Tả tranh & kể lại', life: 'Mô tả bản vẽ, ảnh sản phẩm, hiện trường lỗi; kể lại một việc đã xảy ra', exam: 'Speaking Part 2', done: 1, items: [
+      { f: 'In this picture, I can see ___.', vi: 'Trong bức tranh này, tôi thấy…', eg: 'In this picture, I can see three people hiking together in a forest.', ipa: '/ɪn ðɪs ˈpɪktʃə | aɪ kən ˈsiː ˈθriː ˈpiːpl ˈhaɪkɪŋ təˈɡeðər ɪn ə ˈfɒrɪst/', src: 'Đề 3 · P2Q1',
+        w: [['hiking', '/ˈhaɪkɪŋ/', 'đi bộ đường dài'], ['forest', '/ˈfɒrɪst/', 'khu rừng']],
+        gr: ['see + người + V-ing', 'Tả việc đang diễn ra trong tranh: I can see people hiking (không cần "who are").', 'I can see three people are hiking.', 'I can see three people hiking.'], st: 2 },
+      { f: 'In the foreground, ___.', vi: 'Ở phía trước (gần người xem)…', eg: "In the foreground, two women are walking side by side, and they're carrying backpacks.", ipa: '/ɪn ðə ˈfɔːɡraʊnd | ˈtuː ˈwɪmɪn ə ˈwɔːkɪŋ ˌsaɪd baɪ ˈsaɪd | ən ðeə ˈkæriɪŋ ˈbækpæks/', src: 'Đề 3 · P2Q1',
+        w: [['foreground', '/ˈfɔːɡraʊnd/', 'phía trước'], ['side by side', '/ˌsaɪd baɪ ˈsaɪd/', 'sát cạnh nhau'], ['backpack', '/ˈbækpæk/', 'ba lô']], st: 0 },
+      { f: 'In the background, ___.', vi: 'Ở phía sau…', eg: 'In the background, there are lots of tall trees, and it looks like a sunny morning.', ipa: '/ɪn ðə ˈbækɡraʊnd | ðər ə ˈlɒts əv ˈtɔːl ˈtriːz | ən ɪt ˈlʊks laɪk ə ˈsʌni ˈmɔːnɪŋ/', src: 'Đề 3 · P2Q1',
+        w: [['background', '/ˈbækɡraʊnd/', 'phía sau']],
+        gr: ['look like + danh từ · look + tính từ', 'it looks like a sunny morning (danh từ) — it looks sunny (tính từ).', 'It looks like sunny.', 'It looks sunny. / It looks like a sunny morning.'], st: 0 },
+      { f: 'I think they might be ___, because ___.', vi: 'Tôi nghĩ họ có thể là…, vì…', eg: "I think they might be close friends, because they're smiling at each other.", ipa: '/aɪ ˈθɪŋk ðeɪ maɪt bi ˌkləʊs ˈfrendz | bɪˈkɒz ðeə ˈsmaɪlɪŋ ət iːtʃ ˈʌðə/', src: 'Đề 3 · P2Q1',
+        w: [['might be', '/maɪt bi/', 'có thể là (đoán)'], ['each other', '/iːtʃ ˈʌðə/', 'nhau']],
+        gr: ['might + V nguyên mẫu', 'Dùng để đoán, không chắc chắn. Sau might là động từ nguyên mẫu.', 'They might are friends.', 'They might be friends.'], st: 0 },
+      { f: 'The last time I ___ was ___.', vi: 'Lần gần nhất tôi … là…', eg: 'The last time I spent time outdoors with friends was last month, when we went to a mountain near Da Lat.', ipa: '/ðə ˈlɑːst ˈtaɪm aɪ ˈspent ˈtaɪm ˌaʊtˈdɔːz wɪð ˈfrendz wəz ˌlɑːst ˈmʌnθ | wen wi ˈwent tʊ ə ˈmaʊntɪn nɪə ˌdɑː ˈlɑːt/', src: 'Đề 3 · P2Q2',
+        w: [['outdoors', '/ˌaʊtˈdɔːz/', 'ngoài trời'], ['mountain', '/ˈmaʊntɪn/', 'ngọn núi']],
+        gr: ['The last time I + quá khứ đơn', 'Kể việc đã xong trong quá khứ → động từ ở quá khứ đơn (spent, went).', 'The last time I spend …', 'The last time I spent …'], st: 0 }
     ] },
-    { id: 'review', name: 'Review bản vẽ', work: 'Review bản vẽ, so sánh phương án', exam: 'Speaking Part 2–3 (tả ảnh, so sánh 2 ảnh)', done: 1, items: [
-      { f: 'What stands out to me is ___.', vi: 'Điều tôi chú ý nhất là…', eg: 'What stands out to me is the tolerance on this hole.', ipa: "/wɒt ˈstændz ˈaʊt tə mi ɪz ðə ˈtɒlərəns ɒn ðɪs ˈhəʊl/", w: [["stand out", "/ˌstænd ˈaʊt/", "nổi bật"], ["tolerance", "/ˈtɒlərəns/", "dung sai"]], gr: ["What + V(s) + is + N (câu chẻ)", "Câu chẻ để nhấn mạnh ý chính. What làm chủ ngữ số ít nên động từ thêm -s.", "What stand out to me is …", "What stands out to me is …"], st: 2 },
-      { f: '___, whereas ___.', vi: '…, trong khi đó…', eg: 'Rev B is easier to machine, whereas Rev A is lighter.', ipa: "/ˈrev ˈbiː ɪz ˈiːziə tə məˈʃiːn | weərˈæz ˈrev ˈeɪ ɪz ˈlaɪtə/", w: [["whereas", "/weərˈæz/", "trong khi đó"], ["machine (v)", "/məˈʃiːn/", "gia công"]], gr: ["A …, whereas B …", "whereas nối hai mệnh đề đối lập, thường đặt giữa câu sau dấu phẩy. So sánh hơn của easy là easier (không thêm more).", "… more easier to machine", "… easier to machine"], st: 1 },
-      { f: "It's a trade-off between ___ and ___.", vi: 'Phải đánh đổi giữa … và …', eg: "It's a trade-off between cost and strength, so I'd suggest keeping the current design.", ipa: "/ɪts ə ˈtreɪd ɒf bɪˈtwiːn ˈkɒst ən ˈstreŋθ | səʊ aɪd səˈdʒest ˈkiːpɪŋ ðə ˈkʌrənt dɪˈzaɪn/", w: [["I'd","/aɪd/","= I would (tôi sẽ / tôi muốn)"],["trade-off", "/ˈtreɪd ɒf/", "sự đánh đổi"], ["strength", "/streŋθ/", "độ bền"], ["suggest", "/səˈdʒest/", "đề nghị"], ["current", "/ˈkʌrənt/", "hiện tại"]], gr: ["trade-off between A and B · suggest + V-ing", "suggest đi với V-ing (hoặc suggest that + mệnh đề), KHÔNG đi với to + V.", "I'd suggest to keep …", "I'd suggest keeping …"], st: 0 },
-      { f: "I'd suggest ___-ing.", vi: 'Tôi đề nghị…', eg: "I'd suggest adding a chamfer here to make assembly easier.", ipa: "/aɪd səˈdʒest ˈædɪŋ ə ˈtʃæmfə ˈhɪə tə meɪk əˈsembli ˈiːziə/", w: [["I'd","/aɪd/","= I would (tôi sẽ / tôi muốn)"],["chamfer", "/ˈtʃæmfə/", "vát mép"], ["assembly", "/əˈsembli/", "lắp ráp"]], gr: ["suggest + V-ing · make + O + tính từ", "to make = để (mục đích). make + tân ngữ + tính từ: make assembly easier.", "… to make assembly more easy", "… to make assembly easier"], st: 0 },
-      { f: 'Could you clarify ___?', vi: 'Anh/chị làm rõ giúp…', eg: 'Could you clarify which surface this note refers to?', ipa: "/kʊd ju ˈklærəfaɪ wɪtʃ ˈsɜːfɪs ðɪs ˈnəʊt rɪˈfɜːz tuː/", w: [["clarify", "/ˈklærəfaɪ/", "làm rõ"], ["surface", "/ˈsɜːfɪs/", "bề mặt"], ["refer to", "/rɪˈfɜː tə/", "nói đến"]], gr: ["Could you clarify + câu hỏi gián tiếp", "Câu hỏi nằm trong câu khác thì KHÔNG đảo trợ động từ: giữ trật tự chủ ngữ + động từ.", "… which surface does this note refer to?", "… which surface this note refers to?"], st: 0 }
+    { id: 'p3', name: 'Part 3 · So sánh', life: 'So sánh phương án, Rev A với Rev B, chọn nhà cung cấp', exam: 'Speaking Part 3', done: 1, items: [
+      { f: 'Both pictures show ___.', vi: 'Cả hai bức tranh đều cho thấy…', eg: 'Both pictures show places where people live.', ipa: '/ˈbəʊθ ˈpɪktʃəz ˈʃəʊ ˈpleɪsɪz weə ˈpiːpl ˈlɪv/', src: 'Đề 3 · P3Q1',
+        w: [['both', '/bəʊθ/', 'cả hai']],
+        gr: ['Both + danh từ số nhiều + V', 'Chủ ngữ số nhiều nên động từ không thêm -s.', 'Both pictures shows …', 'Both pictures show …'], st: 2 },
+      { f: 'In the first picture, ___, whereas in the second one, ___.', vi: 'Ở tranh thứ nhất…, trong khi ở tranh thứ hai…', eg: "However, in the first picture, there's a quiet area with houses and trees, whereas in the second one, there's a busy city centre with tall buildings.", ipa: '/haʊˈevə | ɪn ðə ˈfɜːst ˈpɪktʃə | ðeəz ə ˈkwaɪət ˈeəriə wɪð ˈhaʊzɪz ən ˈtriːz | weərˈæz ɪn ðə ˈsekənd wʌn | ðeəz ə ˈbɪzi ˈsɪti ˈsentə wɪð ˌtɔːl ˈbɪldɪŋz/', src: 'Đề 3 · P3Q1',
+        w: [['whereas', '/weərˈæz/', 'trong khi đó'], ['the city centre', '/ðə ˈsɪti ˈsentə/', 'trung tâm thành phố']],
+        gr: ['…, whereas …', 'whereas nối hai mệnh đề đối lập, đặt giữa câu sau dấu phẩy. "the second one" — one thay cho picture.', '… whereas the second picture one …', '… whereas in the second one …'], st: 1 },
+      { f: 'The first one looks ___, while the second seems more ___.', vi: 'Tranh thứ nhất trông…, còn tranh thứ hai có vẻ … hơn', eg: 'The first one looks calm and peaceful, while the second seems more crowded and noisy.', ipa: '/ðə ˈfɜːst wʌn lʊks ˈkɑːm ən ˈpiːsfl | waɪl ðə ˈsekənd ˈsiːmz mɔː ˈkraʊdɪd ən ˈnɔɪzi/', src: 'Đề 3 · P3Q1',
+        w: [['calm', '/kɑːm/', 'tĩnh lặng'], ['peaceful', '/ˈpiːsfl/', 'yên bình'], ['crowded', '/ˈkraʊdɪd/', 'đông đúc']],
+        gr: ['look / seem + tính từ', 'Sau look, seem là tính từ (calm), không phải trạng từ (calmly).', 'It looks calmly.', 'It looks calm.'], st: 0 },
+      { f: 'There are two main differences. Firstly, ___. Secondly, ___.', vi: 'Có hai điểm khác chính. Thứ nhất… Thứ hai…', eg: 'There are two main differences.', ipa: '/ðər ə ˈtuː ˌmeɪn ˈdɪfrənsɪz/', src: 'Đề 3 · P3Q2',
+        w: [['differences', '/ˈdɪfrənsɪz/', 'điểm khác nhau'], ['firstly', '/ˈfɜːstli/', 'thứ nhất']], st: 0 },
+      { f: "Personally, I'd prefer ___, because ___.", vi: 'Cá nhân tôi thích … hơn, vì…', eg: "Personally, I'd prefer the first one, because I like fresh air and quiet evenings.", ipa: "/ˈpɜːsənəli aɪd prɪˈfɜː ðə ˈfɜːst wʌn | bɪˈkɒz aɪ ˈlaɪk ˌfreʃ ˈeər ən ˈkwaɪət ˈiːvnɪŋz/", src: 'Đề 3 · P3Q1',
+        w: [["I'd", '/aɪd/', '= I would'], ['personally', '/ˈpɜːsənəli/', 'cá nhân tôi'], ['prefer', '/prɪˈfɜː/', 'thích hơn'], ['fresh air', '/ˌfreʃ ˈeə/', 'không khí trong lành'], ['quiet', '/ˈkwaɪət/', 'yên tĩnh']],
+        gr: ["I'd prefer A (to B)", 'So sánh hai thứ dùng prefer A to B, không dùng "than".', "I'd prefer the first one than the second.", "I'd prefer the first one to the second."], st: 0 }
     ] },
-    { id: 'report', name: 'Báo cáo tiến độ & sự cố', work: 'Báo tiến độ, báo lỗi cho sếp và khách', exam: 'Speaking Part 4 · Writing Part 3', done: 0, items: [] },
-    { id: 'self', name: 'Nói về bản thân', work: 'Small talk đầu cuộc họp, giới thiệu bản thân', exam: 'Speaking Part 1 · Writing Part 1–2', done: 0, items: [] },
-    { id: 'aptis', name: 'Từ trong đề Aptis', work: 'Các cụm hay gặp trong đề', exam: '184 từ cũ, chuyển sang dạng mới', done: 0, items: [], note: 'Chuyển từ trang cũ' },
-    { id: 'mine', name: 'Từ của tôi', work: 'Từ, cụm bạn tự thêm khi gặp ở công việc', exam: 'Dùng được cho mọi phần thi', done: 0, items: [], note: 'Bạn tự thêm' }
+    { id: 'p4', name: 'Part 4 · Kể trải nghiệm & nêu ý kiến', life: 'Kể lại sự cố, báo cáo một dự án, nêu quan điểm khi họp', exam: 'Speaking Part 4 · Writing Part 3', done: 0, items: [
+      { f: "Well, I'd like to talk about ___.", vi: 'Tôi muốn kể về…', eg: "Well, I'd like to talk about a time when I watched a football match with my colleagues.", ipa: "/wel | aɪd ˈlaɪk tə ˈtɔːk əˈbaʊt ə ˈtaɪm wen aɪ ˈwɒtʃt ə ˈfʊtbɔːl ˌmætʃ wɪð maɪ ˈkɒliːɡz/", src: 'Đề 3 · P4Q1',
+        w: [["I'd like to", '/aɪd ˈlaɪk tə/', 'tôi muốn'], ['colleagues', '/ˈkɒliːɡz/', 'đồng nghiệp']],
+        gr: ["I'd like to + V", 'would like + to + động từ nguyên mẫu.', "I'd like talk about …", "I'd like to talk about …"], st: 0 },
+      { f: 'At first, ___. In the end, ___.', vi: 'Lúc đầu… Cuối cùng…', eg: 'At first, the forest path was quite steep, but we walked slowly and chatted.', ipa: '/ət ˈfɜːst | ðə ˈfɒrɪst ˈpɑːθ wəz ˌkwaɪt ˈstiːp | bət wi ˈwɔːkt ˈsləʊli ən ˈtʃætɪd/', src: 'Đề 3 · P2Q2',
+        w: [['steep', '/stiːp/', 'dốc'], ['chatted', '/ˈtʃætɪd/', 'trò chuyện']], st: 0 },
+      { f: 'As for how I felt, ___.', vi: 'Còn về cảm giác của tôi…', eg: 'As for how I felt, I was nervous but excited at the same time.', ipa: '/əz fə ˈhaʊ aɪ ˈfelt | aɪ wəz ˈnɜːvəs bət ɪkˈsaɪtɪd ət ðə ˌseɪm ˈtaɪm/', src: 'Đề 4 · P4Q2',
+        w: [['nervous', '/ˈnɜːvəs/', 'hồi hộp'], ['excited', '/ɪkˈsaɪtɪd/', 'háo hức']],
+        gr: ['-ed (cảm xúc của mình) · -ing (tính chất của việc)', 'I was excited (tôi háo hức) — the match was exciting (trận đấu hấp dẫn).', 'I was exciting.', 'I was excited.'], st: 0 },
+      { f: 'Looking back, it was not only ___ but also ___.', vi: 'Nhìn lại, việc đó không chỉ… mà còn…', eg: 'Looking back, it was not only relaxing but also fun.', ipa: '/ˈlʊkɪŋ ˈbæk | ɪt wəz ˌnɒt ˈəʊnli rɪˈlæksɪŋ bət ˈɔːlsəʊ ˈfʌn/', src: 'Đề 3 · P2Q2',
+        w: [['looking back', '/ˌlʊkɪŋ ˈbæk/', 'nhìn lại'], ['not only … but also', '/nɒt ˈəʊnli … bət ˈɔːlsəʊ/', 'không chỉ … mà còn']],
+        gr: ['not only A but also B', 'A và B cùng loại từ (relaxing — fun: đều là tính từ).', 'not only relaxing but also I had fun', 'not only relaxing but also fun'], st: 0 },
+      { f: "That's why I believe ___.", vi: 'Đó là lý do tôi tin rằng…', eg: "That's why I believe outdoor activities are not only healthy but also fun.", ipa: "/ˈðæts waɪ aɪ bɪˈliːv ˌaʊtdɔːr ækˈtɪvətiz ə ˌnɒt ˈəʊnli ˈhelθi bət ˈɔːlsəʊ ˈfʌn/", src: 'Đề 3 · P2Q3',
+        w: [['believe', '/bɪˈliːv/', 'tin rằng'], ['activities', '/ækˈtɪvətiz/', 'hoạt động']], st: 0 }
+    ] },
+    { id: 'writing', name: 'Writing · Email', life: 'Email với khách hàng và đồng nghiệp', exam: 'Writing Part 4', done: 0, items: [], note: 'Lấy từ khung Writing' },
+    { id: 'mine', name: 'Từ của tôi', life: 'Từ, cụm bạn gặp ở công việc và đời sống', exam: 'Gắn vào khung để luyện', done: 0, items: [], note: 'Bạn tự thêm' }
   ];
-  /* Ví dụ cho vòng luyện: 1 câu công việc */
+  /* Ví dụ cho vòng luyện: khung Part 3 "Personally, I'd prefer ___, because ___." (câu trả lời Đề 3 · P3Q1) */
   var LOOP = {
-    unit: 'review', idx: 2,
-    sentence: "It's a trade-off between cost and strength, so I'd suggest keeping the current design.",
-    ipa: '/ɪts ə ˈtreɪd ɒf bɪˈtwiːn ˈkɒst ən ˈstreŋθ | səʊ aɪd səˈdʒest ˈkiːpɪŋ ðə ˈkʌrənt dɪˈzaɪn/',
-    groups: [["It's a trade-off between cost and strength,", 84, '', '/ɪts ə ˈtreɪd ɒf bɪˈtwiːn ˈkɒst ən ˈstreŋθ/'],
-             ["so I'd suggest keeping", 62, "I'd: mất âm /d/ — máy nghe thành \"so I suggest\"", '/səʊ aɪd səˈdʒest ˈkiːpɪŋ/'],
-             ['the current design.', 90, '', '/ðə ˈkʌrənt dɪˈzaɪn/']],
-    links: [['trade‿off', 'nối /d/ sang /ɒ/'], ['suggest‿keeping', '/t/ gần như nuốt mất'], ['current‿design', '/t/ rơi, nghe như "curren design"']],
-    frame: "It's a trade-off between ___ and ___, so I'd suggest ___.",
+    unit: 'p3', idx: 4,
+    sentence: "Personally, I'd prefer the first one, because I like fresh air and quiet evenings.",
+    ipa: "/ˈpɜːsənəli aɪd prɪˈfɜː ðə ˈfɜːst wʌn | bɪˈkɒz aɪ ˈlaɪk ˌfreʃ ˈeər ən ˈkwaɪət ˈiːvnɪŋz/",
+    groups: [["Personally, I'd prefer the first one,", 66, "I'd: mất âm /d/ — máy nghe thành \"I prefer\"", "/ˈpɜːsənəli aɪd prɪˈfɜː ðə ˈfɜːst wʌn/"],
+             ['because I like fresh air', 88, '', '/bɪˈkɒz aɪ ˈlaɪk ˌfreʃ ˈeə/'],
+             ['and quiet evenings.', 70, 'quiet: đọc thành "quite" /kwaɪt/ — thiếu âm /ə/', '/ən ˈkwaɪət ˈiːvnɪŋz/']],
+    links: [["I'd‿prefer", '/d/ chạm nhẹ rồi sang /p/ — không bỏ /d/'], ['first‿one', '/t/ gần như nuốt mất: "firs-one"'], ['fresh‿air', 'nối /ʃ/ sang /eə/: "fre-shair"']],
+    frame: "Personally, I'd prefer ___, because ___.",
     swaps: [
-      { tag: 'Công việc', q: 'Giá đỡ bằng thép hay nhôm?', words: [['weight', '/weɪt/', 'trọng lượng'], ['durability', '/ˌdjʊərəˈbɪləti/', 'độ bền lâu'], ['aluminium', '/ˌæljəˈmɪniəm/', 'nhôm']],
-        heard: "It's a trade-off between weight and durability, so I'd suggest using aluminium.", used: [0, 1, 2] },
-      { tag: 'Aptis', q: 'Sống ở thành phố hay ở quê?', words: [['convenience', '/kənˈviːniəns/', 'sự tiện lợi'], ['peace and quiet', '/ˌpiːs ən ˈkwaɪət/', 'sự yên tĩnh'], ['commute', '/kəˈmjuːt/', 'đi lại (đi làm)']],
-        heard: "It's a trade-off between convenience and peace and quiet, so I'd suggest living in the suburbs.", used: [0, 1] },
-      { tag: 'Công việc', q: 'Gia công CNC hay đúc khuôn?', words: [['lead time', '/ˈliːd taɪm/', 'thời gian chờ hàng'], ['tooling cost', '/ˈtuːlɪŋ kɒst/', 'chi phí khuôn'], ['volume', '/ˈvɒljuːm/', 'sản lượng']],
-        heard: "It's a trade-off between lead time and tooling cost, so I'd suggest CNC machining for small volumes.", used: [0, 1, 2] }
+      { tag: 'Công việc', q: 'Họp online hay họp trực tiếp?', words: [['face-to-face', '/ˌfeɪs tə ˈfeɪs/', 'trực tiếp'], ['misunderstandings', '/ˌmɪsʌndəˈstændɪŋz/', 'hiểu lầm'], ['save time', '/ˌseɪv ˈtaɪm/', 'tiết kiệm thời gian']],
+        heard: "Personally, I'd prefer face-to-face meetings, because there are fewer misunderstandings.", used: [0, 1] },
+      { tag: 'Đời sống', q: 'Đi Đà Lạt hay đi biển?', words: [['cool weather', '/ˌkuːl ˈweðə/', 'thời tiết mát mẻ'], ['scenery', '/ˈsiːnəri/', 'phong cảnh'], ['crowded beaches', '/ˌkraʊdɪd ˈbiːtʃɪz/', 'bãi biển đông người']],
+        heard: "Personally, I'd prefer Da Lat, because I love the cool weather and the scenery.", used: [0, 1] },
+      { tag: 'Công việc', q: 'Giá đỡ bằng thép hay nhôm?', words: [['lightweight', '/ˈlaɪtweɪt/', 'nhẹ'], ['durable', '/ˈdjʊərəbl/', 'bền'], ['easy to machine', '/ˌiːzi tə məˈʃiːn/', 'dễ gia công']],
+        heard: "Personally, I'd prefer aluminium, because it's lightweight and easy to machine.", used: [0, 2] }
     ],
-    /* Ảnh + câu hỏi THẬT: Speaking Đề 1, Part 3 (data/speaking-deck.js). Từ gợi ý lấy từ bài mẫu của đề (deck: true) + vài từ so sánh chung. */
-    free: { tag: 'Speaking Part 3 · Đề 1', deck: 0, qi: 6, q: 'Describe the two pictures.', follow: 'What are the differences between living in these two places?',
-      need: ['whereas', "it's a trade-off between", 'what stands out to me is'],
+    /* Ảnh + câu hỏi THẬT: Speaking Đề 1, Part 3 (data/speaking-deck.js). Từ gợi ý lấy từ bài mẫu của đề (cột cuối = 1) + vài từ so sánh chung. */
+    free: { tag: 'Speaking Part 3 · Đề 3', deck: 0, qi: 6, q: 'Describe the two pictures.', follow: 'What are the differences between living in these two places?',
+      need: ['Both pictures show', 'whereas', "Personally, I'd prefer"],
       outline: [['Điểm chung', 'Both pictures show …'], ['Tranh 1 ↔ tranh 2', 'In the first picture, …, whereas in the second one, …'],
-                ['Cảm nhận', 'The first one looks …, while the second seems …'], ['Bạn chọn gì, vì sao', "It's a trade-off between … and …, so personally I'd prefer …"]],
+                ['Cảm nhận', 'The first one looks …, while the second seems more …'], ['Bạn chọn gì, vì sao', "Personally, I'd prefer …, because …"]],
       groups: [
         ['Tranh 1 · khu yên tĩnh', [['a quiet area', '/ə ˈkwaɪət ˈeəriə/', 'khu yên tĩnh', 1], ['houses and trees', '/ˈhaʊzɪz ən ˈtriːz/', 'nhà và cây xanh', 1], ['peaceful', '/ˈpiːsfl/', 'yên bình', 1], ['calm', '/kɑːm/', 'tĩnh lặng', 1]]],
         ['Tranh 2 · trung tâm thành phố', [['the city centre', '/ðə ˈsɪti ˈsentə/', 'trung tâm thành phố', 1], ['tall buildings', '/ˌtɔːl ˈbɪldɪŋz/', 'nhà cao tầng', 1], ['crowded', '/ˈkraʊdɪd/', 'đông đúc', 1], ['noisy', '/ˈnɔɪzi/', 'ồn ào', 1], ['motorbikes', '/ˈməʊtəbaɪks/', 'xe máy', 0]]],
         ['So sánh & lý do', [['fresh air', '/ˌfreʃ ˈeə/', 'không khí trong lành', 1], ['traffic', '/ˈtræfɪk/', 'xe cộ, giao thông', 1], ['convenient', '/kənˈviːniənt/', 'tiện lợi', 0], ['fast-paced', '/ˌfɑːst ˈpeɪst/', 'nhịp sống nhanh', 0]]]
       ],
       used: ['a quiet area', 'houses and trees', 'the city centre', 'crowded', 'convenient'] },
-    b2: 'This design is cheaper but weaker, so I think we should keep the old one.',
-    c1: "It's a trade-off between cost and strength, so I'd suggest keeping the current design.",
-    ups: [['cheaper but weaker', "a trade-off between cost and strength", 'Gói 2 tính từ thành 1 cụm danh từ — gọn và chuyên nghiệp hơn'],
-          ['I think we should', "I'd suggest + V-ing", 'Đề xuất lịch sự, hợp khi nói với khách'],
-          ['the old one', 'the current design', 'Từ chính xác hơn']]
+    b2: "Personally, I'd prefer the first one, because I like fresh air and quiet evenings.",
+    c1: "Personally, I'd much rather live somewhere like the first place, since I value fresh air and peaceful evenings.",
+    ups: [["I'd prefer the first one", "I'd much rather live somewhere like the first place", 'would rather + V: nói sở thích tự nhiên hơn; much để nhấn mạnh'],
+          ['because', 'since', 'Đổi từ nối cho đa dạng — giám khảo chấm độ phong phú'],
+          ['I like', 'I value', 'value = coi trọng: chính xác hơn "like"'],
+          ['quiet evenings', 'peaceful evenings', 'Tránh lặp "quiet"; peaceful gợi cảm xúc hơn']]
   };
   /* Sửa một từ yếu: mẹo + thang từ ngắn đến dài, BẬC CUỐI LUÔN LÀ CỤM TRONG CÂU */
   var DRILLS = {
     "I'd": { word: "I'd", ipa: '/aɪd/', tips: ["Nói \"I\" /aɪ/ rồi chạm đầu lưỡi vào lợi sau răng trên để ra /d/ — chỉ chạm nhẹ, không thêm nguyên âm (đừng thành \"ai-đơ\").",
-             "Trước phụ âm (I'd suggest, I'd like) âm /d/ rất ngắn nhưng phải có: nếu bỏ, câu thành \"I suggest\" — nghĩa khác (thẳng thừng hơn).",
-             "So sánh: I suggest /aɪ səˈdʒest/ ↔ I'd suggest /aɪd səˈdʒest/ — khác nhau đúng một âm /d/."],
-      ladder: [["I'd", '/aɪd/'], ["I'd suggest", '/aɪd səˈdʒest/'], ["so I'd suggest keeping", '/səʊ aɪd səˈdʒest ˈkiːpɪŋ/']] },
-    strength: { word: 'strength', ipa: '/streŋθ/', tips: ['Kết thúc bằng /ŋθ/: nói "streng" rồi đưa đầu lưỡi ra giữa hai hàm răng và thổi hơi — không bật /t/.',
-             'Kiểm tra: đặt ngón tay trước miệng, /θ/ phải có luồng hơi đều, không có tiếng "bụp" như /t/.'],
-      ladder: [['strength', '/streŋθ/'], ['cost and strength', '/ˈkɒst ən ˈstreŋθ/'], ["It's a trade-off between cost and strength,", '/ɪts ə ˈtreɪd ɒf bɪˈtwiːn ˈkɒst ən ˈstreŋθ/']] }
+             "Trước phụ âm (I'd prefer, I'd like) âm /d/ rất ngắn nhưng phải có: nếu bỏ, câu thành \"I prefer\" — nghe như nói về thói quen, không phải lựa chọn lịch sự.",
+             "So sánh: I prefer /aɪ prɪˈfɜː/ ↔ I'd prefer /aɪd prɪˈfɜː/ — khác nhau đúng một âm /d/."],
+      ladder: [["I'd", '/aɪd/'], ["I'd prefer", '/aɪd prɪˈfɜː/'], ["Personally, I'd prefer the first one,", '/ˈpɜːsənəli aɪd prɪˈfɜː ðə ˈfɜːst wʌn/']] },
+    quiet: { word: 'quiet', ipa: '/ˈkwaɪət/', tips: ['quiet có HAI âm tiết: KWAI-ət. quite chỉ có một: /kwaɪt/.',
+             'Kéo /aɪ/ ra rồi thêm /ə/ nhẹ trước /t/: "kwai-ət". Nếu nói nhanh thành một tiếng là thành quite (khá là).'],
+      ladder: [['quiet', '/ˈkwaɪət/'], ['quiet evenings', '/ˈkwaɪət ˈiːvnɪŋz/'], ['and quiet evenings.', '/ən ˈkwaɪət ˈiːvnɪŋz/']] }
   };
   var STEPS = [['Nói từng cụm', 'listening'], ['Ghép cả câu', 'redo'], ['Thay khung', 'shuffle'], ['Dùng tự do', 'speaking']];
   var LAST = STEPS.length - 1;
@@ -87,7 +130,7 @@
   var V = { screen: 'home', unit: null, step: 0, build: 0, c1: false, swap: 0, wsc: {}, drill: null, hint: 0, said: false };
   /* Điểm từng từ LẤY TỪ LẦN NÓI CỤM / CẢ CÂU (Azure chấm câu trả về điểm từng từ) — không bắt nói từ đơn.
      Bản xem trước: điểm mẫu sau khi nói các cụm ở bước 1. */
-  var WORD_MOCK = { "I'd": [58, 'mất âm /d/ cuối — máy nghe thành "I"'], 'trade-off': [90, ''], strength: [64, '/θ/ cuối đọc thành /t/'], suggest: [86, ''], current: [92, ''] };
+  var WORD_MOCK = { "I'd": [58, 'mất âm /d/ cuối — máy nghe thành "I prefer"'], personally: [85, ''], prefer: [76, 'trọng âm ở âm tiết sau: pri-FER'], 'fresh air': [90, ''], quiet: [62, 'đọc thành "quite" — thiếu âm /ə/: KWAI-ət'] };
   // Mở thẳng một màn hình để xem nhanh: ?screen=loop&step=2&c1=1  hoặc  ?screen=unit&unit=review
   (function () { var q = new URLSearchParams(location.search);
     if (q.get('screen')) V.screen = q.get('screen'); if (q.get('unit')) V.unit = q.get('unit');
@@ -137,15 +180,15 @@
         '<p class="mt-1 text-base-content/65">Luyện khung câu đến mức nói ra không cần nghĩ — dùng được khi <b>thi Aptis</b> và khi <b>làm việc</b> với đồng nghiệp, khách hàng.</p></div></div>' +
       mock() +
       '<div class="grid grid-cols-3 gap-3">' +
-        tile('Cụm đã phản xạ', refl + ' / ' + total, 'nói ra được không nhìn chữ') +
-        tile('Cần ôn hôm nay', '4 cụm', 'chỉ ôn bước Thay khung + Dùng tự do') +
-        tile('Âm hay sai', '/θ/ · âm cuối /t/', 'lấy từ lịch sử chấm Azure') + '</div>' +
+        tile('Khung đã phản xạ', refl + ' / ' + total, 'nói ra được không nhìn chữ') +
+        tile('Cần ôn hôm nay', '4 khung', 'chỉ ôn bước Thay khung + Dùng tự do') +
+        tile('Âm hay sai', '/d/ trong I&#39;d · quiet', 'lấy từ lịch sử chấm Azure') + '</div>' +
       '<div class="card border border-primary/30 bg-base-100"><div class="card-body gap-3 p-5 sm:flex-row sm:items-center sm:justify-between">' +
         '<div><p class="text-xs font-semibold uppercase tracking-wider text-primary">Hôm nay · khoảng 20 phút</p>' +
-          '<p class="text-lg font-semibold">4 cụm cần ôn + 2 cụm mới (Review bản vẽ)</p>' +
-          '<p class="text-sm text-base-content/65">Mỗi cụm đi 4 bước: Nói từng cụm → Ghép cả câu → Thay khung → Dùng tự do.</p></div>' +
+          '<p class="text-lg font-semibold">4 khung cần ôn + 2 khung mới (Part 3 · So sánh)</p>' +
+          '<p class="text-sm text-base-content/65">Mỗi khung đi 4 bước: Nói từng cụm → Ghép cả câu → Thay khung → Dùng tự do.</p></div>' +
         '<button class="btn btn-primary shrink-0" data-go="loop">' + icon('play', 'size-4') + 'Bắt đầu vòng luyện</button></div></div>' +
-      '<div><h2 class="mb-3 text-lg font-semibold">Nhóm theo tình huống</h2><div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">' +
+      '<div><h2 class="mb-3 text-lg font-semibold">Khung theo từng Part của Aptis</h2><div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">' +
         UNITS.map(unitCard).join('') + '</div></div>';
   }
   function tile(label, value, sub) {
@@ -157,7 +200,7 @@
     return '<button class="card border border-base-300 bg-base-100 text-left transition hover:border-primary/50 hover:shadow-sm" data-unit="' + u.id + '"><div class="card-body gap-2 p-4">' +
       '<div class="flex items-start justify-between gap-2"><p class="font-semibold">' + esc(u.name) + '</p>' +
         (u.note || !n ? '<span class="badge badge-ghost badge-sm shrink-0">' + esc(u.note || 'sắp có') + '</span>' : '<span class="text-sm tabular-nums text-base-content/60">' + u.done + '/' + n + '</span>') + '</div>' +
-      '<p class="flex gap-2 text-sm"><span class="badge badge-secondary badge-soft badge-sm shrink-0">Làm</span><span class="text-base-content/75">' + esc(u.work) + '</span></p>' +
+      '<p class="flex gap-2 text-sm"><span class="badge badge-secondary badge-soft badge-sm shrink-0">Ngoài đời</span><span class="text-base-content/75">' + esc(u.life) + '</span></p>' +
       '<p class="flex gap-2 text-sm"><span class="badge badge-primary badge-soft badge-sm shrink-0">Thi</span><span class="text-base-content/75">' + esc(u.exam) + '</span></p>' +
       (n ? '<progress class="progress progress-success mt-1 h-1.5" value="' + pct + '" max="100"></progress>' : '') + '</div></button>';
   }
@@ -178,7 +221,7 @@
         : 'Nhóm này sẽ có khoảng 20–30 cụm. Bản xem trước chỉ có nội dung mẫu cho 3 nhóm đầu.') + '</div>';
     return back('Tất cả nhóm', 'home') +
       '<div><h1 class="text-2xl font-bold">' + esc(u.name) + '</h1>' +
-      '<p class="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-sm text-base-content/70"><span><b>Làm:</b> ' + esc(u.work) + '</span><span><b>Thi:</b> ' + esc(u.exam) + '</span></p></div>' +
+      '<p class="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-sm text-base-content/70"><span><b>Ngoài đời:</b> ' + esc(u.life) + '</span><span><b>Thi:</b> ' + esc(u.exam) + '</span></p></div>' +
       '<div class="space-y-3">' + body + '</div>';
   }
 
@@ -190,7 +233,7 @@
     }).join('') + '</ul>';
     var body = [stepChunks, stepBuild, stepSwap, stepFree][V.step](it);
     return back('Thoát vòng luyện', 'home') +
-      '<div class="flex flex-wrap items-center justify-between gap-2"><div><p class="text-sm text-base-content/60">Cụm 1 / 6 · Review bản vẽ</p><h1 class="text-2xl font-bold">' + esc(it.f) + '</h1></div>' +
+      '<div class="flex flex-wrap items-center justify-between gap-2"><div><p class="text-sm text-base-content/60">Khung 5 / 5 · Part 3 · So sánh</p><h1 class="text-2xl font-bold">' + esc(it.f) + '</h1>' + (it.src ? '<p class="text-xs text-base-content/50">Câu mẫu: câu trả lời của bạn ở Speaking ' + esc(it.src) + '</p>' : '') + '</div>' +
         '<button class="btn btn-sm ' + (V.c1 ? 'btn-secondary' : 'btn-outline btn-secondary') + '" data-c1>' + icon('up', 'size-4') + 'Nâng lên C1</button></div>' +
       (V.c1 ? c1Panel() : '') +
       '<details class="collapse collapse-arrow border border-base-300 bg-base-100"' + (V.step === 0 ? ' open' : '') + '><summary class="collapse-title py-3 text-sm font-semibold">Từ cần học (' + it.w.length + ') & ngữ pháp · nghĩa khung: <span class="font-normal text-base-content/60">' + esc(it.vi) + '</span></summary>' +
@@ -248,7 +291,7 @@
   }
   function stepSwap() {
     var sw = LOOP.swaps[V.swap % LOOP.swaps.length];
-    return hint('Bước 3 — Giữ khung, điền <b>từ mới</b> vào. Câu mẫu đã ẩn. Tình huống đổi qua lại giữa công việc và đề Aptis. Dùng ít nhất 2 từ trong kho bên dưới.') +
+    return hint('Bước 3 — Giữ khung, điền <b>từ mới</b> vào. Câu mẫu đã ẩn. Tình huống đổi qua lại giữa công việc và đời sống — cùng một khung Aptis. Dùng ít nhất 2 từ trong kho bên dưới.') +
       '<p class="rounded-box bg-base-200/60 px-4 py-3 text-lg font-semibold">' + esc(LOOP.frame) + '</p>' +
       '<div class="space-y-3 rounded-box border border-primary/40 p-4">' +
         '<div><span class="' + (sw.tag === 'Aptis' ? 'badge badge-primary badge-soft badge-sm' : 'badge badge-secondary badge-soft badge-sm') + '">' + sw.tag + '</span>' +
@@ -298,7 +341,7 @@
         (V.hint >= 1 ? '<ol class="space-y-1 text-sm">' + f.outline.map(function (o, i) { return '<li><b>' + (i + 1) + '. ' + esc(o[0]) + ':</b> <span class="text-base-content/75">' + esc(o[1]) + '</span></li>'; }).join('') + '</ol>' : '') +
         (V.hint >= 2 ? picWords(f) : '') + '</div>' +
       '<div class="flex flex-wrap items-center gap-3"><button class="btn btn-primary btn-sm" data-free>' + icon('speaking', 'size-4') + 'Bắt đầu nói · 45 giây</button>' + (said ? '<span class="text-sm tabular-nums text-base-content/60">00:38</span>' : '') + '</div>' +
-      (said ? '<p class="text-sm text-base-content/70">Kết quả mẫu: dùng 2/3 khung · ' + f.used.length + ' từ gợi ý · trôi chảy 71' + (V.hint ? ' · có mở gợi ý mức ' + V.hint : '') + '. Khung <b>what stands out to me is</b> sẽ được đưa lên đầu lần ôn sau.</p>' : '');
+      (said ? '<p class="text-sm text-base-content/70">Kết quả mẫu: dùng 2/3 khung · ' + f.used.length + ' từ gợi ý · trôi chảy 71' + (V.hint ? ' · có mở gợi ý mức ' + V.hint : '') + '. Khung <b>Personally, I&#39;d prefer</b> chưa dùng — sẽ được đưa lên đầu lần ôn sau.</p>' : '');
   }
   function c1Panel() {
     return '<div class="card border border-secondary/40 bg-secondary/5"><div class="card-body gap-3 p-5">' +
