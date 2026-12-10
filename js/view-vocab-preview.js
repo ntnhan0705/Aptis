@@ -129,11 +129,16 @@
     UNITS.forEach(function (u) {
       var part = u.id.toUpperCase(), list = FD.FRAMES.filter(function (x) { return x.part === part; });
       if (!list.length) return;
-      u.items = list.map(function (x) { return { id: x.id, f: x.b2, vi: x.vi, eg: x.eg, ipa: x.ipa, src: x.src, w: x.w, gr: x.gr, st: 0, c1: x.c1, c1eg: x.c1eg, c1ipa: x.c1ipa, up: x.up }; });
+      u.items = list.map(function (x) { return { id: x.id, f: x.b2, vi: x.vi, eg: x.eg, ipa: x.ipa, src: x.src, w: x.w, gr: x.gr, st: 0, c1: x.c1, c1eg: x.c1eg, c1ipa: x.c1ipa, up: x.up, c1w: x.c1w || [] }; });
       u.done = 0;
     });
     var p3 = unitById('p3'); if (p3) { var k = p3.items.map(function (i) { return i.id; }).indexOf('p3-prefer'); if (k >= 0) LOOP.idx = k; }
   })();
+  /* Kho từ theo chủ đề: data/frame-words.js — từ bạn đã dùng trong câu trả lời Speaking + bản C1 */
+  var FW = window.FRAME_WORDS || { TOPICS: [], WORDS: [] };
+  var FRAME_TXT = {}; (window.FRAME_DATA ? window.FRAME_DATA.FRAMES : []).forEach(function (x) { FRAME_TXT[x.id] = x.b2; });
+  function topicById(id) { for (var i = 0; i < FW.TOPICS.length; i++) if (FW.TOPICS[i].id === id) return FW.TOPICS[i]; return null; }
+  function wordsOf(key, val) { return FW.WORDS.filter(function (w) { return w[key] === val; }); }
   var STEPS = [['Nói từng cụm', 'listening'], ['Ghép cả câu', 'redo'], ['Thay khung', 'shuffle'], ['Dùng tự do', 'speaking']];
   var LAST = STEPS.length - 1;
   var ST = [['badge badge-ghost badge-sm', 'chưa luyện'], ['badge badge-warning badge-soft badge-sm', 'nói theo được'], ['badge badge-success badge-soft badge-sm', 'phản xạ']];
@@ -145,7 +150,7 @@
   // Mở thẳng một màn hình để xem nhanh: ?screen=loop&step=2&c1=1  hoặc  ?screen=unit&unit=review
   (function () { var q = new URLSearchParams(location.search);
     if (q.get('screen')) V.screen = q.get('screen'); if (q.get('unit')) V.unit = q.get('unit');
-    if (q.get('step')) V.step = +q.get('step') || 0; if (q.get('c1')) V.c1 = true; if (q.get('build')) V.build = +q.get('build') || 0; if (q.get('said')) { V.wsc = WORD_MOCK; V.said = true; } if (q.get('hint')) V.hint = +q.get('hint') || 0; if (q.get('drill')) V.drill = q.get('drill'); if (V.screen === 'unit' && !V.unit) V.unit = 'review'; })();
+    if (q.get('step')) V.step = +q.get('step') || 0; if (q.get('c1')) V.c1 = true; if (q.get('build')) V.build = +q.get('build') || 0; if (q.get('said')) { V.wsc = WORD_MOCK; V.said = true; } if (q.get('hint')) V.hint = +q.get('hint') || 0; if (q.get('drill')) V.drill = q.get('drill'); if (q.get('topic')) { V.screen = 'topic'; V.topic = q.get('topic'); } if (V.screen === 'unit' && !V.unit) V.unit = 'review'; })();
 
   /* ---------- đọc to (giọng trình duyệt) ---------- */
   var synth = window.speechSynthesis || null;
@@ -180,9 +185,33 @@
     if (!it.c1) return '';
     return '<details class="collapse collapse-arrow border border-secondary/40 bg-secondary/5"><summary class="collapse-title py-2.5 text-sm"><span class="badge badge-secondary badge-sm mr-2">C1</span><b>' + esc(it.c1) + '</b></summary>' +
       '<div class="collapse-content space-y-2 text-sm"><div class="rounded-box bg-base-100 px-3 py-2"><p class="text-[15px]">' + esc(it.c1eg) + '</p><p class="mt-0.5 text-base-content/55">' + esc(it.c1ipa) + '</p><div class="mt-2">' + sayBtn(it.c1eg, 'Nghe câu C1') + '</div></div>' +
+      (it.c1w && it.c1w.length ? '<p class="font-semibold">Từ C1 cần học</p>' + wordTable(it.c1w) : '') +
       '<table class="table table-sm"><thead><tr><th>B2</th><th>C1</th><th>Vì sao</th></tr></thead><tbody>' + it.up.map(function (u) {
         return '<tr><td class="text-base-content/60">' + esc(u[0]) + '</td><td class="font-semibold text-secondary">' + esc(u[1]) + '</td><td>' + esc(u[2]) + '</td></tr>';
       }).join('') + '</tbody></table></div></details>';
+  }
+  /* Câu có đoạn tô đậm */
+  function hlText(t, part, cls) {
+    var i = part ? t.indexOf(part) : -1; if (i < 0) return esc(t);
+    return esc(t.slice(0, i)) + '<b class="' + cls + '">' + esc(part) + '</b>' + esc(t.slice(i + part.length));
+  }
+  /* Một từ của kho: B2 (từ bạn đã dùng, trong câu của bạn) → C1 (thay vào chính câu đó) */
+  function wordCard(w, showFrame) {
+    var b2 = '<div class="flex flex-wrap items-center gap-x-3 gap-y-1"><button class="btn btn-ghost btn-xs btn-square" data-say="' + esc(w.en) + '" aria-label="Nghe ' + esc(w.en) + '">' + icon('listening', 'size-3.5') + '</button>' +
+      '<span class="min-w-0 flex-1"><span class="badge badge-primary badge-soft badge-xs mr-1.5 align-middle">B2</span><b>' + esc(w.en) + '</b> <span class="text-sm text-base-content/55">' + esc(w.ipa) + '</span></span><span class="text-sm text-base-content/65">' + esc(w.vi) + '</span></div>' +
+      '<div class="mt-1 flex items-start gap-2 pl-9 text-sm"><p class="flex-1">' + hlText(w.eg, w.hl, 'text-primary') + '</p><button class="btn btn-ghost btn-xs" data-say="' + esc(w.eg) + '">' + icon('listening', 'size-3.5') + 'Câu</button></div>' +
+      '<p class="pl-9 text-xs text-base-content/45">Câu của bạn ở Speaking ' + esc(w.src[0]) + (w.src.length > 1 ? ' (+' + (w.src.length - 1) + ' đề khác)' : '') + (showFrame && w.fr && FRAME_TXT[w.fr] ? ' · khung: ' + esc(FRAME_TXT[w.fr]) : '') + '</p>';
+    var c1 = w.c1 ? '<div class="mt-2 rounded-box bg-secondary/5 py-1.5 pr-2"><div class="flex flex-wrap items-center gap-x-3 gap-y-1"><button class="btn btn-ghost btn-xs btn-square" data-say="' + esc(w.c1[0].replace(/ sb /, ' someone ')) + '" aria-label="Nghe ' + esc(w.c1[0]) + '">' + icon('listening', 'size-3.5') + '</button>' +
+      '<span class="min-w-0 flex-1"><span class="badge badge-secondary badge-xs mr-1.5 align-middle">C1</span><b class="text-secondary">' + esc(w.c1[0]) + '</b> <span class="text-sm text-base-content/55">' + esc(w.c1[1]) + '</span></span><span class="text-sm text-base-content/65">' + esc(w.c1[2]) + '</span></div>' +
+      '<div class="mt-1 flex items-start gap-2 pl-9 text-sm"><p class="flex-1">' + hlText(w.c1eg, w.c1hl, 'text-secondary') + '</p><button class="btn btn-ghost btn-xs" data-say="' + esc(w.c1eg) + '">' + icon('listening', 'size-3.5') + 'Câu</button></div></div>' : '';
+    return '<div class="px-3 py-2">' + b2 + c1 + '</div>';
+  }
+  /* Từ để điền vào một khung: các từ bạn đã dùng trong câu có khung này */
+  function fillBlock(it) {
+    var ws = wordsOf('fr', it.id); if (!ws.length) return '';
+    var n1 = ws.filter(function (w) { return w.c1; }).length;
+    return '<details class="collapse collapse-arrow border border-base-300 bg-base-100"><summary class="collapse-title py-2.5 text-sm"><b>Từ để điền vào khung</b> <span class="text-base-content/60">· ' + ws.length + ' từ bạn đã dùng với khung này' + (n1 ? ', ' + n1 + ' từ có bản C1' : '') + '</span></summary>' +
+      '<div class="collapse-content p-0"><div class="divide-y divide-base-200 border-t border-base-200">' + ws.map(function (w) { return wordCard(w, false); }).join('') + '</div></div></details>';
   }
   function wordScore(en) {
     var sc = V.wsc[en]; if (!sc) return '';
@@ -209,7 +238,23 @@
           '<p class="text-sm text-base-content/65">Mỗi khung đi 4 bước: Nói từng cụm → Ghép cả câu → Thay khung → Dùng tự do.</p></div>' +
         '<button class="btn btn-primary shrink-0" data-go="loop">' + icon('play', 'size-4') + 'Bắt đầu vòng luyện</button></div></div>' +
       '<div><h2 class="mb-3 text-lg font-semibold">Khung theo từng Part của Aptis</h2><div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">' +
-        UNITS.map(unitCard).join('') + '</div></div>';
+        UNITS.map(unitCard).join('') + '</div></div>' + topicSection();
+  }
+  function topicSection() {
+    if (!FW.TOPICS.length) return '';
+    var n = FW.WORDS.length, n1 = FW.WORDS.filter(function (w) { return w.c1; }).length;
+    return '<div><h2 class="text-lg font-semibold">Từ vựng theo chủ đề Aptis</h2><p class="mb-3 text-sm text-base-content/65">' + n + ' từ bạn đã dùng trong câu trả lời Speaking, mỗi từ nằm trong câu của bạn · ' + n1 + ' từ có bản C1 thay vào chính câu đó.</p>' +
+      '<div class="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">' + FW.TOPICS.map(function (t) {
+        return '<button class="flex items-center justify-between gap-2 rounded-box border border-base-300 bg-base-100 px-4 py-3 text-left transition hover:border-primary/50" data-topic="' + t.id + '"><span class="font-medium">' + esc(t.name) + '</span>' +
+          '<span class="flex shrink-0 gap-1"><span class="badge badge-primary badge-soft badge-sm">' + t.n + ' từ</span><span class="badge badge-secondary badge-soft badge-sm">' + t.c1 + ' C1</span></span></button>';
+      }).join('') + '</div></div>';
+  }
+  /* ---------- MỘT CHỦ ĐỀ ---------- */
+  function topicView() {
+    var t = topicById(V.topic) || FW.TOPICS[0], ws = wordsOf('t', t.id);
+    return back('Trang chính', 'home') +
+      '<div><h1 class="text-2xl font-bold">' + esc(t.name) + '</h1><p class="mt-1 text-sm text-base-content/70">' + t.n + ' từ · ' + t.c1 + ' từ có bản C1. Mỗi từ học trong câu của bạn: nghe → nói cả câu, rồi nói lại câu đó với từ C1.</p></div>' +
+      '<div class="divide-y divide-base-200 rounded-box border border-base-300 bg-base-100">' + ws.map(function (w) { return wordCard(w, true); }).join('') + '</div>';
   }
   function tile(label, value, sub) {
     return '<div class="min-w-0 rounded-box border border-base-300 bg-base-100 p-3 sm:p-4"><div class="truncate text-[11px] font-semibold uppercase tracking-wider text-base-content/55 sm:text-xs">' + label + '</div>' +
@@ -232,7 +277,7 @@
       return '<div class="card border border-base-300 bg-base-100"><div class="card-body gap-2 p-4">' +
         '<div class="flex flex-wrap items-center justify-between gap-2"><p class="text-lg font-semibold"><span class="badge badge-primary badge-soft badge-sm mr-2 align-middle">B2</span>' + esc(it.f) + '</p><span class="' + ST[it.st][0] + '">' + ST[it.st][1] + '</span></div>' +
         '<p class="text-sm text-base-content/55">' + esc(it.vi) + (it.src ? ' · <span class="text-base-content/45">câu của bạn ở Speaking ' + esc(it.src) + '</span>' : '') + '</p>' +
-        '<div class="rounded-box bg-base-200/60 px-3 py-2"><p>' + esc(it.eg) + '</p>' + (it.ipa ? '<p class="mt-0.5 text-sm text-base-content/55">' + esc(it.ipa) + '</p>' : '') + '</div>' + wordTable(it.w || []) + gramBox(it.gr) + c1Block(it) +
+        '<div class="rounded-box bg-base-200/60 px-3 py-2"><p>' + esc(it.eg) + '</p>' + (it.ipa ? '<p class="mt-0.5 text-sm text-base-content/55">' + esc(it.ipa) + '</p>' : '') + '</div>' + wordTable(it.w || []) + gramBox(it.gr) + fillBlock(it) + c1Block(it) +
         '<div class="flex flex-wrap gap-2">' + sayBtn(it.eg, 'Nghe câu') +
           '<button class="btn btn-sm btn-primary" data-go="loop" data-i="' + i + '">' + icon('play', 'size-4') + 'Luyện cụm này</button></div>' +
         '</div></div>';
@@ -373,12 +418,13 @@
       '<table class="table table-sm"><thead><tr><th>Trước</th><th>Sau</th><th>Vì sao</th></tr></thead><tbody>' +
         ups.map(function (u) { return '<tr><td class="text-base-content/60 line-through">' + esc(u[0]) + '</td><td class="font-semibold text-secondary">' + esc(u[1]) + '</td><td>' + esc(u[2]) + '</td></tr>'; }).join('') +
       '</tbody></table>' +
+      (it.c1w && it.c1w.length ? '<p class="text-sm font-semibold">Từ C1 cần học</p>' + wordTable(it.c1w) : '') +
       '<button class="btn btn-sm btn-secondary w-fit">+ Thêm bản C1 vào kho để luyện</button></div></div>';
   }
 
   /* ---------- vẽ & sự kiện ---------- */
   function draw() {
-    var html = V.screen === 'unit' ? unitView() : V.screen === 'loop' ? loopView() : home();
+    var html = V.screen === 'unit' ? unitView() : V.screen === 'loop' ? loopView() : V.screen === 'topic' ? topicView() : home();
     $('vocabApp').innerHTML = '<div class="space-y-6">' + html + '</div>';
   }
   document.addEventListener('click', function (e) {
@@ -390,6 +436,7 @@
     if (t.hasAttribute('data-undrill')) { V.drill = null; draw(); return; }
     if (t.hasAttribute('data-chunk')) { V.wsc = WORD_MOCK; draw(); return; }
     if (t.hasAttribute('data-unit')) { V.screen = 'unit'; V.unit = t.getAttribute('data-unit'); }
+    else if (t.hasAttribute('data-topic')) { V.screen = 'topic'; V.topic = t.getAttribute('data-topic'); }
     else if (t.hasAttribute('data-go')) { V.screen = t.getAttribute('data-go'); if (V.screen === 'loop') { V.step = 0; V.build = 0; V.c1 = false; V.wsc = {}; V.drill = null; V.hint = 0; V.said = false; } }
     else if (t.hasAttribute('data-step')) { var s = +t.getAttribute('data-step'); if (s > LAST) { V.screen = 'home'; } else V.step = s; }
     else if (t.hasAttribute('data-build')) V.build = Math.min(LOOP.groups.length, V.build + 1);

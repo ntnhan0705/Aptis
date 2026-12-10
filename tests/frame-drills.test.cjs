@@ -1,4 +1,4 @@
-// Kiểm tra data/frame-drills.js — câu mẫu không bịa, khung khớp câu, đủ trường.
+// Kiểm tra data/frame-drills.js và data/frame-words.js — câu mẫu không bịa, khung khớp câu, đủ trường, có bậc C1.
 // Chạy: npm test
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -9,16 +9,18 @@ const vm = require('node:vm');
 const ROOT = path.join(__dirname, '..');
 const CTX = {};
 vm.createContext(CTX);
-['data/speaking-deck.js', 'js/attempt-core.js', 'js/speaking-engine.js', 'data/frame-drills.js']
+['data/speaking-deck.js', 'js/attempt-core.js', 'js/speaking-engine.js', 'data/frame-drills.js', 'data/frame-words.js']
   .forEach((f) => vm.runInContext(fs.readFileSync(path.join(ROOT, f), 'utf8'), CTX));
 const { PARTS, FRAMES } = CTX.FRAME_DATA;
+const { TOPICS, WORDS } = CTX.FRAME_WORDS;
 const DECK = CTX.SPEAKING_DATA.DECK, E = CTX.SpeakingEngine;
 const plain = (s) => s.map((x) => x[0]).join('');
 
 // Câu → "Đề X · PnQm" (số đề như trang Speaking hiển thị)
-const SRC = {};
+const SRC = {}, SRC_ALL = {};   // SRC: lần xuất hiện đầu tiên · SRC_ALL: mọi đề có câu này
 DECK.forEach((d, di) => d.questions.forEach((q) => (q.sentences || []).forEach((s) => {
-  const t = plain(s); if (!SRC[t]) SRC[t] = 'Đề ' + E.deNum(di + 1) + ' · ' + q.badge;
+  const t = plain(s), where = 'Đề ' + E.deNum(di + 1) + ' · ' + q.badge;
+  if (!SRC[t]) SRC[t] = where; (SRC_ALL[t] = SRC_ALL[t] || []).push(where);
 })));
 // Phần chữ cố định đầu tiên của khung (trước ___ đầu tiên)
 const lead = (frame) => frame.split('___')[0].trim().replace(/[,:]$/, '').toLowerCase();
@@ -31,7 +33,9 @@ test('mỗi khung có đủ trường B2 + C1', () => {
     x.w.forEach((w) => assert.equal(w.length, 3, x.id + ' từ phải có [từ, IPA, nghĩa]'));
     assert.equal(x.gr.length, 4, x.id + ' ngữ pháp phải có [mẫu, giải thích, sai, đúng]');
     assert.ok(x.up.length >= 1, x.id + ' thiếu lý do nâng C1');
-    [x.ipa, x.c1ipa].concat(x.w.map((w) => w[1])).forEach((p) => assert.match(p, /^\/.+\/$/, x.id + ' IPA phải nằm trong /…/'));
+    assert.ok(Array.isArray(x.c1w) && x.c1w.length, x.id + ' thiếu từ C1');
+    x.c1w.forEach((w) => assert.equal(w.length, 3, x.id + ' từ C1 phải có [từ, IPA, nghĩa]'));
+    [x.ipa, x.c1ipa].concat(x.w.map((w) => w[1]), x.c1w.map((w) => w[1])).forEach((p) => assert.match(p, /^\/.+\/$/, x.id + ' IPA phải nằm trong /…/'));
     assert.notEqual(x.eg, x.c1eg, x.id + ' câu C1 phải khác câu B2');
   });
 });
@@ -55,5 +59,47 @@ test('khung khớp câu: phần cố định đầu khung có trong câu', () =>
   FRAMES.forEach((x) => {
     assert.ok(x.eg.toLowerCase().includes(lead(x.b2)), x.id + ': câu B2 không chứa "' + lead(x.b2) + '"');
     assert.ok(x.c1eg.toLowerCase().includes(lead(x.c1)), x.id + ': câu C1 không chứa "' + lead(x.c1) + '"');
+  });
+});
+
+// ---------- Kho từ theo chủ đề ----------
+// Tất cả đoạn từ vựng (loại 2) mà người học đã đánh dấu trong câu trả lời
+const MARKED = new Set();
+DECK.forEach((d) => d.questions.forEach((q) => (q.sentences || []).forEach((s) => s.forEach((g) => { if (g[1] === 2) MARKED.add(g[0].trim().toLowerCase()); }))));
+
+test('kho từ: đủ trường, IPA trong /…/, chủ đề và khung hợp lệ', () => {
+  const tids = TOPICS.map((t) => t.id), fids = FRAMES.map((x) => x.id);
+  assert.ok(WORDS.length >= 150, 'ít nhất 150 từ');
+  assert.equal(new Set(WORDS.map((w) => w.en.toLowerCase())).size, WORDS.length, 'từ không được trùng');
+  WORDS.forEach((w) => {
+    ['en', 'ipa', 'vi', 't', 'eg', 'hl'].forEach((k) => assert.ok(w[k], w.en + ' thiếu ' + k));
+    assert.match(w.ipa, /^\/.+\/$/, w.en + ' IPA phải nằm trong /…/');
+    assert.ok(tids.includes(w.t), w.en + ' chủ đề lạ');
+    if (w.fr) assert.ok(fids.includes(w.fr), w.en + ' khung lạ ' + w.fr);
+  });
+  TOPICS.forEach((t) => {
+    assert.equal(t.n, WORDS.filter((w) => w.t === t.id).length, t.id + ' đếm sai số từ');
+    assert.equal(t.c1, WORDS.filter((w) => w.t === t.id && w.c1).length, t.id + ' đếm sai số từ C1');
+  });
+});
+
+test('kho từ: từ và câu là của người học — từ đã đánh dấu, câu nguyên văn trong đề, đúng nguồn', () => {
+  WORDS.forEach((w) => {
+    assert.ok(MARKED.has(w.en.toLowerCase()), w.en + ': không phải từ đã đánh dấu trong câu trả lời');
+    assert.ok(SRC[w.eg], w.en + ': câu không có trong đề — không được bịa');
+    assert.ok(SRC_ALL[w.eg].includes(w.src[0]), w.en + ': nguồn đề sai');
+    assert.ok(w.eg.includes(w.hl), w.en + ': đoạn tô đậm không có trong câu');
+  });
+});
+
+test('kho từ: bản C1 thay đúng một chỗ trong chính câu của người học', () => {
+  const withC1 = WORDS.filter((w) => w.c1);
+  assert.ok(withC1.length >= 100, 'ít nhất 100 từ có bản C1');
+  withC1.forEach((w) => {
+    assert.equal(w.c1.length, 3, w.en + ': C1 phải có [từ, IPA, nghĩa]');
+    assert.match(w.c1[1], /^\/.+\/$/, w.en + ': IPA C1 phải nằm trong /…/');
+    assert.notEqual(w.c1eg, w.eg, w.en + ': câu C1 phải khác câu B2');
+    assert.ok(w.c1eg.includes(w.c1hl), w.en + ': đoạn C1 không có trong câu C1');
+    assert.equal(w.eg.replace(w.hl, w.c1hl), w.c1eg, w.en + ': câu C1 phải là câu B2 chỉ thay đúng đoạn từ');
   });
 });
