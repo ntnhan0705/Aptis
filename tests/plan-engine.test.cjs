@@ -40,7 +40,7 @@ test('generate: mỗi ngày không vượt số phút, có gói từ vựng, kh�
   for (const d of Object.keys(days)) {
     const used = days[d].reduce((a, t) => a + t.min, 0);
     assert.ok(used <= P.capacity(s, d), d + ' dùng ' + used + ' phút');
-    if (P.capacity(s, d) > 0) assert.equal(days[d][0].skill, 'vocab', d);
+    if (P.capacity(s, d) > 0) assert.equal(days[d][0].skill, 'frames', d);   // Frame Drills là việc chính, đứng đầu
     else assert.equal(days[d].length, 0, d);
   }
   assert.equal(days['2027-02-15'], undefined);
@@ -78,7 +78,7 @@ test('generate: tuần cuối có 1 buổi thi bấm giờ mỗi kỹ năng; hô
   const mocks = tasksOf(days).filter((t) => t.kind === 'mock');
   assert.deepEqual(J(mocks.map((t) => t.skill).sort()), J(P.SKILLS.slice().sort()));
   assert.ok(mocks.every((t) => t.date >= '2027-02-08' && t.date < '2027-02-14'));
-  assert.deepEqual(J(days['2027-02-14'].map((t) => t.skill)), ['vocab', 'frames']);   // ôn nhẹ: từ vựng + khung đến hạn
+  assert.deepEqual(J(days['2027-02-14'].map((t) => t.skill)), ['frames', 'vocab']);   // ôn nhẹ: khung đến hạn + lướt từ đọc hiểu
 });
 
 test('generate: lộ trình ngắn (< 14 ngày học) không có tuần thi thử', () => {
@@ -171,16 +171,19 @@ test('SETS khớp thứ tự đề trên trang Writing / Speaking (15 đề tr�
 });
 
 /* ---- Frame Drills: việc ngắn mỗi ngày sau gói từ vựng ---- */
-test('generate: mỗi ngày học có Frame Drills ngay sau từ vựng — 15 phút (ngày ≥ 60 phút) hoặc 10 phút; không đủ chỗ thì bỏ', () => {
+test('generate: mỗi ngày học mở đầu bằng Frame Drills (15 phút nếu ngày ≥ 60 phút, không thì 10) rồi ôn nhanh từ đọc hiểu (10 / 5 phút)', () => {
   const s = P.clean(S({ wdMin: 40, weMin: 150 })), days = P.generate(s, {}, TODAY);
   for (const d of Object.keys(days)) {
     if (!days[d].length || d === '2027-02-14') continue;
-    assert.deepEqual(J(days[d].slice(0, 2).map((t) => t.skill)), ['vocab', 'frames'], d);
-    assert.equal(days[d][1].min, P.capacity(s, d) >= 60 ? 15 : 10, d);
+    assert.deepEqual(J(days[d].slice(0, 2).map((t) => t.skill)), ['frames', 'vocab'], d);
+    assert.equal(days[d][0].min, P.capacity(s, d) >= 60 ? 15 : 10, d);
+    assert.equal(days[d][1].min, P.capacity(s, d) >= 45 ? 10 : 5, d);
     assert.equal(days[d].filter((t) => t.skill === 'frames').length, 1, d);
   }
   const tiny = P.generate(P.clean(S({ wdMin: 15, weMin: 15 })), {}, TODAY);
-  assert.equal(tiny['2027-01-04'].some((t) => t.skill === 'frames'), false);   // 15 phút: chỉ đủ gói từ
+  assert.deepEqual(J(tiny['2027-01-04'].map((t) => t.skill)), ['frames', 'vocab']);   // 15 phút: 10 khung + 5 từ
+  const mini = P.generate(P.clean(S({ wdMin: 10, weMin: 10 })), {}, TODAY);
+  assert.deepEqual(J(mini['2027-01-04'].map((t) => t.skill)), ['frames']);              // 10 phút: chỉ Frame Drills
 });
 
 test('status: Frame Drills xong khi 1 khung tới bước Dùng tự do hoặc 2 khung trong ngày', () => {

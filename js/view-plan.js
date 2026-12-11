@@ -13,7 +13,7 @@
   var DOW_ORDER = [1, 2, 3, 4, 5, 6, 0];
   var MIN_OPTS = [0, 15, 30, 45, 60, 90, 120, 150, 180, 240, 300];
   var KIND = {
-    'new': ['đề mới', 'badge-info'], redo: ['làm lại', 'badge-ghost'], mock: ['thi thử', 'badge-warning'], vocab: ['gói từ', 'badge-ghost'], frames: ['nói phản xạ', 'badge-ghost']
+    'new': ['đề mới', 'badge-info'], redo: ['làm lại', 'badge-ghost'], mock: ['thi thử', 'badge-warning'], vocab: ['ôn nhanh', 'badge-ghost'], frames: ['nói phản xạ', 'badge-ghost']
   };
   var TONE = {
     ok: ['check', 'text-success'], info: ['compass', 'text-info'], warn: ['alert', 'text-warning']

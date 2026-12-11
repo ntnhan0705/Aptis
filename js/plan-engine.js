@@ -1,7 +1,7 @@
 /* Lộ trình ôn thi — CHỈ logic: không DOM, không localStorage, không fetch.
    Người học nhập: mục tiêu (B1/B2/C), ngày bắt đầu, ngày thi, số phút học ngày thường / cuối tuần, ngày nghỉ.
    Engine xếp lịch theo quy tắc:
-   - Mỗi ngày học: gói từ vựng ngắn trước, rồi Frame Drills (ôn khung đến hạn + khung mới), phần còn lại xếp đề. Kỹ năng càng xa mục tiêu càng được nhiều buổi
+   - Mỗi ngày học: Frame Drills trước (ôn khung đến hạn + khung mới), rồi ôn nhanh Từ đọc hiểu, phần còn lại xếp đề. Kỹ năng càng xa mục tiêu càng được nhiều buổi
      (chia theo trọng số, kỹ năng chưa có điểm coi như còn xa); kỹ năng đã đạt mục tiêu vẫn có buổi duy trì.
    - Trong mỗi kỹ năng: đề chưa làm trước (theo thứ tự trên trang), hết thì làm lại đề điểm thấp nhất.
    - 7 ngày cuối (khi lộ trình đủ dài): mỗi kỹ năng 1 lần thi bấm giờ như thật; ngày trước thi chỉ ôn nhẹ.
@@ -22,7 +22,7 @@
     speaking: [21, 22, 1, 2, 3, 4, 5, 8, 9, 10, 12, 13, 14, 16, 17],
     gvtest: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
   };
-  var NAME = { listening: 'Listening', reading: 'Reading', writing: 'Writing', speaking: 'Speaking', gvtest: 'Grammar & Vocab', vocab: 'Từ vựng', frames: 'Frame Drills' };
+  var NAME = { listening: 'Listening', reading: 'Reading', writing: 'Writing', speaking: 'Speaking', gvtest: 'Grammar & Vocab', vocab: 'Từ đọc hiểu', frames: 'Frame Drills' };
   var FILE = { listening: 'aptis_listening_all.html', reading: 'aptis_reading_all.html', writing: 'aptis_writing_all.html',
                speaking: 'aptis_speaking_all.html', gvtest: 'aptis_gv_test.html', vocab: 'aptis_vocab_all.html', frames: 'aptis_vocab_preview.html' };
   var CODE = { listening: 'L', reading: 'R', writing: 'W', speaking: 'S', gvtest: 'G', vocab: 'V', frames: 'F' };
@@ -31,7 +31,8 @@
   var DEFAULT_MIN = { listening: 40, reading: 35, writing: 50, speaking: 12, gvtest: 25 };
   var LEVELS = ['B1', 'B2', 'C'];
   var GV_CUT = { B1: 30, B2: 40, C: 45 };          // Grammar & Vocab không có bảng CEFR chính thức — mốc của app
-  var VOCAB_MIN = 15, VOCAB_SHORT = 10, VOCAB_DONE_SEEN = 20;
+  // Từ đọc hiểu & Ngữ pháp: ôn nhanh SAU Frame Drills — 10 phút (ngày có ≥ 45 phút) hoặc 5 phút; không đủ chỗ thì bỏ.
+  var VOCAB_MIN = 10, VOCAB_SHORT = 5, VOCAB_DONE_SEEN = 20;
   // Frame Drills mỗi ngày: 15 phút (ngày có ≥ 60 phút) hoặc 10 phút. Xong = 1 khung đi tới bước Dùng tự do, hoặc 2 khung bất kỳ trong ngày.
   var FRAMES_MIN = 15, FRAMES_SHORT = 10, FRAMES_FULL_DAY = 60, FRAMES_DONE = 2;
   function isDaily(t) { return t.skill === 'vocab' || t.skill === 'frames'; }   // việc ngắn mỗi ngày, không phải đề
@@ -146,15 +147,16 @@
       days[d] = list;
       if (!cap) continue;
       if (d === last && study.length > 1) {              // hôm trước ngày thi: ôn nhẹ
-        var lv = Math.min(cap, VOCAB_SHORT);
-        list.push(task('vocab', 0, 'vocab', lv, 'Ôn nhẹ từ vựng, ngủ sớm'));
-        if (cap - lv >= FRAMES_SHORT) list.push(task('frames', 0, 'frames', FRAMES_SHORT, 'Chỉ ôn khung đến hạn, nói thành tiếng — không học khung mới'));
+        var lf = Math.min(cap, FRAMES_SHORT);
+        list.push(task('frames', 0, 'frames', lf, 'Chỉ ôn khung đến hạn, nói thành tiếng — không học khung mới'));
+        if (cap - lf >= VOCAB_SHORT) list.push(task('vocab', 0, 'vocab', VOCAB_SHORT, 'Lướt lại từ đọc hiểu, ngủ sớm'));
         continue;
       }
       var rem = cap, count = {};
-      var v = cap >= 45 ? VOCAB_MIN : Math.min(cap, VOCAB_SHORT);
-      list.push(task('vocab', 0, 'vocab', v)); rem -= v;
-      if (rem >= FRAMES_SHORT) { var fm = cap >= FRAMES_FULL_DAY ? FRAMES_MIN : FRAMES_SHORT; list.push(task('frames', 0, 'frames', fm)); rem -= fm; }
+      var fm = cap >= FRAMES_FULL_DAY ? FRAMES_MIN : Math.min(cap, FRAMES_SHORT);   // Frame Drills: việc chính mỗi ngày
+      list.push(task('frames', 0, 'frames', fm)); rem -= fm;
+      var v = cap >= 45 ? VOCAB_MIN : VOCAB_SHORT;
+      if (rem >= v) { list.push(task('vocab', 0, 'vocab', v)); rem -= v; }
       if (mockDays.indexOf(d) >= 0) {                     // tuần thi thử
         for (var k = 0; k < perDay && mocks.length; k++) {
           var mi = -1;
@@ -305,7 +307,7 @@
 
   /* ---------- Nhãn & đường dẫn ---------- */
   function label(t) {
-    if (t.skill === 'vocab') return 'Từ vựng — gói từ hôm nay';
+    if (t.skill === 'vocab') return 'Từ đọc hiểu & Ngữ pháp — ôn nhanh';
     if (t.skill === 'frames') return 'Frame Drills — ôn khung đến hạn + khung mới';
     var i = SETS[t.skill].indexOf(t.de), n = t.skill === 'listening' || t.skill === 'gvtest' ? t.de : (i >= 0 ? i + 1 : t.de);
     return NAME[t.skill] + ' — Đề ' + n;

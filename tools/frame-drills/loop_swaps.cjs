@@ -1,4 +1,6 @@
 // Bước 3 "Thay khung": mỗi khung 2–3 tình huống (Công việc / Đời sống / Aptis).
+// Tình huống Aptis thêm 12/2026: đưa 6 từ chủ động (gặp ở đề Speaking/Writing) từ trang Từ vựng cũ sang Frame Drills —
+// promote, annual, a historic building, platform, identify, individual.
 // [tag, câu hỏi/tình huống, [[từ, IPA, nghĩa] ×3], câu mẫu (mở đầu bằng khung), [chỉ số từ đã dùng]]
 // Câu mẫu là VÍ DỤ minh hoạ (hiện ở "Kết quả mẫu"), không phải câu trả lời thật của người học.
 const W = 'Công việc', L = 'Đời sống', A = 'Aptis';
@@ -73,7 +75,9 @@ module.exports.SWAPS = {
     [A, 'Ảnh: một bãi biển', [['palm trees', '/ˈpɑːm triːz/', 'cây dừa, cây cọ'], ['waves', '/weɪvz/', 'sóng'], ['a hot afternoon', '/ə ˌhɒt ˌɑːftəˈnuːn/', 'buổi chiều nóng']],
       'In the background, there are some palm trees, and it looks like a hot afternoon.', [0, 2]],
     [W, 'Mô tả ảnh nhà kho gửi khách', [['shelves', '/ʃelvz/', 'kệ'], ['boxes', '/ˈbɒksɪz/', 'thùng hàng'], ['a busy warehouse', '/ə ˌbɪzi ˈweəhaʊs/', 'kho hàng bận rộn']],
-      'In the background, there are shelves full of boxes, and it looks like a busy warehouse.', [0, 1, 2]]
+      'In the background, there are shelves full of boxes, and it looks like a busy warehouse.', [0, 1, 2]],
+    [A, 'Speaking Part 2: tả ảnh một khu phố cổ', [['a historic building', '/ə hɪˈstɒrɪk ˈbɪldɪŋ/', 'công trình lịch sử'], ['tourists', '/ˈtʊərɪsts/', 'khách du lịch'], ['a famous old town', '/ə ˌfeɪməs ˌəʊld ˈtaʊn/', 'khu phố cổ nổi tiếng']],
+      'In the background, there are some tourists in front of a historic building, and it looks like a famous old town.', [0, 1, 2]]
   ],
   'p2-might': [
     [A, 'Ảnh: hai người đứng ở sân bay', [['travelling', '/ˈtrævəlɪŋ/', 'đi du lịch'], ['suitcases', '/ˈsuːtkeɪsɪz/', 'vali'], ['on holiday', '/ɒn ˈhɒlədeɪ/', 'đi nghỉ']],
@@ -127,7 +131,9 @@ module.exports.SWAPS = {
     [A, 'Kết luận: trẻ em có nên chơi thể thao đồng đội?', [['children', '/ˈtʃɪldrən/', 'trẻ em'], ['team sports', '/ˌtiːm ˈspɔːts/', 'thể thao đồng đội'], ['teamwork', '/ˈtiːmwɜːk/', 'tinh thần đồng đội']],
       "That's why I believe children should play team sports.", [0, 1]],
     [W, 'Kết luận trong họp: nên dùng chi tiết tiêu chuẩn', [['standard parts', '/ˌstændəd ˈpɑːts/', 'chi tiết tiêu chuẩn'], ['reduce costs', '/rɪˌdjuːs ˈkɒsts/', 'giảm chi phí'], ['lead time', '/ˈliːd taɪm/', 'thời gian giao hàng']],
-      "That's why I believe standard parts can reduce costs and lead time.", [0, 1, 2]]
+      "That's why I believe standard parts can reduce costs and lead time.", [0, 1, 2]],
+    [A, 'Speaking Part 3: mạng xã hội và quyền riêng tư', [['individual', '/ˌɪndɪˈvɪdʒuəl/', 'cá nhân'], ['privacy', '/ˈprɪvəsi/', 'quyền riêng tư'], ['should be protected', '/ʃʊd bi prəˈtektɪd/', 'nên được bảo vệ']],
+      "That's why I believe individual privacy should be protected online.", [0, 1, 2]]
   ],
   'p3-both': [
     [A, 'Hai ảnh: đi làm bằng xe buýt và bằng xe máy', [['ways of travelling', '/ˌweɪz əv ˈtrævəlɪŋ/', 'cách đi lại'], ['commuters', '/kəˈmjuːtəz/', 'người đi làm'], ['rush hour', '/ˈrʌʃ aʊə/', 'giờ cao điểm']],
@@ -243,7 +249,9 @@ module.exports.SWAPS = {
     [A, 'Mạng xã hội — mặt tốt', [['keep in touch', '/ˌkiːp ɪn ˈtʌtʃ/', 'giữ liên lạc'], ['social media', '/ˌsəʊʃl ˈmiːdiə/', 'mạng xã hội'], ['relatives', '/ˈrelətɪvz/', 'họ hàng']],
       'On the one hand, social media helps us keep in touch with relatives, which is great.', [0, 1, 2]],
     [W, 'Tự động hoá trong nhà máy — mặt tốt', [['automation', '/ˌɔːtəˈmeɪʃn/', 'tự động hoá'], ['productivity', '/ˌprɒdʌkˈtɪvəti/', 'năng suất'], ['repetitive tasks', '/rɪˌpetətɪv ˈtɑːsks/', 'việc lặp lại']],
-      'On the one hand, automation reduces repetitive tasks, which is great.', [0, 2]]
+      'On the one hand, automation reduces repetitive tasks, which is great.', [0, 2]],
+    [A, 'Writing Part 3: học trực tuyến — mặt tốt', [['platform', '/ˈplætfɔːm/', 'nền tảng'], ['at their own pace', '/ət ðeər ˌəʊn ˈpeɪs/', 'theo tốc độ riêng'], ['flexible', '/ˈfleksəbl/', 'linh hoạt']],
+      'On the one hand, online platforms let students learn at their own pace, which is great.', [0, 1]]
   ],
   'w-otherhand': [
     [A, 'Mạng xã hội — mặt xấu', [['fake news', '/ˌfeɪk ˈnjuːz/', 'tin giả'], ['waste time', '/ˌweɪst ˈtaɪm/', 'phí thời gian'], ['addictive', '/əˈdɪktɪv/', 'gây nghiện']],
@@ -291,7 +299,9 @@ module.exports.SWAPS = {
     [W, 'Báo bạn tin công ty mua máy mới', [['latest technology', '/ˌleɪtɪst tekˈnɒlədʒi/', 'công nghệ mới nhất'], ['learn', '/lɜːn/', 'học'], ['skills', '/skɪlz/', 'kỹ năng']],
       "I'm quite excited about it, because I can learn new skills with the latest technology.", [0, 1, 2]],
     [L, 'Hào hứng về chuyến đi biển', [['never been', '/ˌnevə ˈbiːn/', 'chưa từng đến'], ['the beach', '/ðə ˈbiːtʃ/', 'biển'], ['a break', '/ə ˈbreɪk/', 'kỳ nghỉ ngắn']],
-      "I'm quite excited about it, because I really need a break at the beach.", [1, 2]]
+      "I'm quite excited about it, because I really need a break at the beach.", [1, 2]],
+    [A, 'Email cho bạn (Writing Part 4): háo hức về lễ hội thường niên của CLB', [['annual', '/ˈænjuːəl/', 'hằng năm'], ['festival', '/ˈfestɪvl/', 'lễ hội'], ['meet everyone', '/ˌmiːt ˈevriwʌn/', 'gặp mọi người']],
+      "I'm quite excited about it, because the annual festival is a great chance to meet everyone.", [0, 1, 2]]
   ],
   'e-worried': [
     [W, 'Lo về lịch dự án mới', [['schedule', '/ˈʃedjuːl/', 'lịch'], ['too tight', '/ˌtuː ˈtaɪt/', 'quá gấp'], ['quality', '/ˈkwɒləti/', 'chất lượng']],
@@ -345,7 +355,9 @@ module.exports.SWAPS = {
     [W, 'Lợi ích thứ nhất của hệ thống quản lý bản vẽ', [['reduces errors', '/rɪˌdjuːsɪz ˈerəz/', 'giảm sai sót'], ['latest version', '/ˌleɪtɪst ˈvɜːʃn/', 'phiên bản mới nhất'], ['the whole team', '/ðə ˌhəʊl ˈtiːm/', 'cả nhóm']],
       'Firstly, it reduces errors, because everyone uses the latest version, which is good for the whole team.', [0, 1, 2]],
     [L, 'Lợi ích thứ nhất của workshop CLB', [['build confidence', '/ˌbɪld ˈkɒnfɪdəns/', 'xây dựng sự tự tin'], ['new members', '/ˌnjuː ˈmembəz/', 'thành viên mới'], ['the whole club', '/ðə ˌhəʊl ˈklʌb/', 'cả câu lạc bộ']],
-      'Firstly, it helps new members build confidence, which is good for the whole club.', [0, 1, 2]]
+      'Firstly, it helps new members build confidence, which is good for the whole club.', [0, 1, 2]],
+    [A, 'Email gửi CLB: lợi ích thứ nhất của một bảng khảo sát thành viên', [['identify', '/aɪˈdentɪfaɪ/', 'xác định, nhận diện'], ['what members need', '/ˌwɒt ˈmembəz ˈniːd/', 'thành viên cần gì'], ['plan activities', '/ˌplæn ækˈtɪvətiz/', 'lên kế hoạch hoạt động']],
+      'Firstly, it helps us identify what members need, which is good for the whole club.', [0, 1]]
   ],
   'f-secondly': [
     [W, 'Lợi ích thứ hai: mọi phòng ban đều được cập nhật', [['keeps everyone updated', '/ˌkiːps ˌevriwʌn ʌpˈdeɪtɪd/', 'giúp mọi người luôn cập nhật'], ['departments', '/dɪˈpɑːtmənts/', 'các phòng ban'], ['left out', '/ˌleft ˈaʊt/', 'bị bỏ rơi']],
@@ -357,7 +369,9 @@ module.exports.SWAPS = {
     [W, 'Đề xuất cách triển khai hệ thống mới', [['holding', '/ˈhəʊldɪŋ/', 'tổ chức'], ['a short training session', '/ə ˌʃɔːt ˈtreɪnɪŋ ˌseʃn/', 'buổi đào tạo ngắn'], ['before launch', '/bɪˌfɔː ˈlɔːntʃ/', 'trước khi triển khai']],
       'Therefore, I would suggest holding a short training session before launch.', [0, 1, 2]],
     [L, 'Đề xuất cho CLB', [['inviting', '/ɪnˈvaɪtɪŋ/', 'mời'], ['guest speakers', '/ˌɡest ˈspiːkəz/', 'diễn giả khách mời'], ['once a month', '/ˌwʌns ə ˈmʌnθ/', 'mỗi tháng một lần']],
-      'Therefore, I would suggest inviting guest speakers once a month.', [0, 1, 2]]
+      'Therefore, I would suggest inviting guest speakers once a month.', [0, 1, 2]],
+    [A, 'Email gửi CLB (Writing Part 4): đề xuất cách thu hút thêm thành viên', [['promote', '/prəˈməʊt/', 'quảng bá, thúc đẩy'], ['social media', '/ˌsəʊʃl ˈmiːdiə/', 'mạng xã hội'], ['local events', '/ˌləʊkl ɪˈvents/', 'sự kiện địa phương']],
+      'Therefore, I would suggest that we promote the club on social media and at local events.', [0, 1, 2]]
   ],
   'f-worth': [
     [W, 'Thừa nhận công sức khi dùng hệ thống mới', [['set up', '/ˌset ˈʌp/', 'thiết lập'], ['effort', '/ˈefət/', 'công sức'], ['in the beginning', '/ɪn ðə bɪˈɡɪnɪŋ/', 'lúc đầu']],

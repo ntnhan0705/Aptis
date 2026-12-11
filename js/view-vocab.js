@@ -1,4 +1,4 @@
-/* Trang Từ vựng & Ngữ pháp — CHỈ giao diện.
+/* Trang Từ đọc hiểu & Ngữ pháp (trước là "Từ vựng & Ngữ pháp") — CHỈ giao diện.
    - Dữ liệu: window.VOCAB_DATA (data/vocab-data.js) · Logic lặp lại ngắt quãng, gói ngày, ngữ pháp: window.VocabEngine
    - Lưu / đồng bộ: AptisStore · Khối chung: AptisRun
    Lưu ý Tailwind: mọi class viết đủ tên (không ghép chuỗi). */
@@ -52,7 +52,7 @@
   function header() {
     var nq = GRAMMAR.reduce(function (a, g) { return a + (g.quiz ? g.quiz.length : 0); }, 0);
     var t = function (k, ic, label) { return '<button role="tab" class="' + (V.tab === k ? TAB.on : TAB.off) + '" data-tab="' + k + '">' + icon(ic, 'size-4 mr-1.5') + label + '</button>'; };
-    return RUN.pageHeader('vocab', 'Từ vựng & Ngữ pháp', '<b>' + VOCAB.length + ' từ B2</b> (gom từ Speaking · Writing · Reading · Listening) · <b>' + GRAMMAR.length + ' điểm ngữ pháp</b> · <b>' + nq + ' câu luyện</b>. Lặp lại ngắt quãng: từ quay lại đúng lúc sắp quên.') +
+    return RUN.pageHeader('vocab', 'Từ đọc hiểu & Ngữ pháp', '<b>' + VOCAB.length + ' từ B2</b> để <b>nhận ra nhanh</b> khi làm Reading · Listening · <b>' + GRAMMAR.length + ' điểm ngữ pháp</b> · <b>' + nq + ' câu luyện</b>. Ôn nhanh 5–10 phút sau Frame Drills. Từ để <b>nói</b> (Speaking/Writing) luyện ở <a class="link link-primary" href="aptis_vocab_preview.html">Frame Drills</a>.') +
       '<div role="tablist" class="tabs tabs-box w-fit">' + t('vocab', 'vocab', 'Từ vựng') + t('grammar', 'gvtest', 'Ngữ pháp') + '</div>';
   }
   function levelBars(counts, neu, total, newLabel) {

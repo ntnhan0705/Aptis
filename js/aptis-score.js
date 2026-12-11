@@ -21,8 +21,8 @@
       sub: '22 đề · nói, từ vựng, flashcard', scoreNote: 'mỗi đề một điểm' },
     { key: 'gvtest',    name: 'Đề Grammar & Vocab', short: 'Grammar & Vocab', file: 'aptis_gv_test.html', total: 10, unit: 'đề', kind: 'gv',
       sub: 'Làm như thi thật · 25 ngữ pháp + 5 nhóm từ = 50 điểm' },
-    { key: 'vocab',     name: 'Từ vựng & Ngữ pháp', short: 'Từ vựng', file: 'aptis_vocab_all.html', total: 184, unit: 'từ', kind: 'vocab',
-      sub: '184 từ B2+ · lặp lại ngắt quãng · 480 câu ngữ pháp' },
+    { key: 'vocab',     name: 'Từ đọc hiểu & Ngữ pháp', short: 'Từ đọc hiểu', file: 'aptis_vocab_all.html', total: 184, unit: 'từ', kind: 'vocab',
+      sub: 'Từ để nhận ra khi đọc & nghe · 480 câu ngữ pháp · từ để nói đã sang Frame Drills' },
     // Frame Drills: không quy ra thang Aptis. done = số khung "phản xạ"; điểm = phát âm TB (Azure) các lần chấm gần nhất; total = số khung trong data/frame-drills.js
     { key: 'frames',    name: 'Frame Drills', short: 'Frame Drills', file: 'aptis_vocab_preview.html', total: 63, unit: 'khung', kind: 'frames',
       doneLabel: 'Phản xạ', scoreLabel: 'Phát âm TB',
