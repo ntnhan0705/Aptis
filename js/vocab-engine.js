@@ -11,7 +11,9 @@
   'use strict';
   var INTERVAL = [0, 1, 2, 4, 7, 14];
   var LVNAME = ['đang học', 'ôn sau 1 ngày', 'ôn sau 2 ngày', 'ôn sau 4 ngày', 'ôn sau 7 ngày', 'ôn sau 14 ngày — nhớ lâu'];
-  var PACK_MIN = 40, PACK_MAX = 45, NEW_MIN = 8, NEW_MAX = 12, PACK_RULE = 3;
+  // 12/2026: gói thu gọn còn ~20 từ (ôn nhanh 5–10 phút sau Frame Drills); trước là 40–45 từ, 8–12 từ mới.
+  // PACK_RULE = phiên bản quy tắc gói: đổi số này thì gói hôm nay được dựng lại theo cỡ mới.
+  var PACK_MIN = 18, PACK_MAX = 20, NEW_MIN = 4, NEW_MAX = 6, PACK_RULE = 4;
   var SKL = { listening: 'L', reading: 'R', writing: 'W', speaking: 'S' };
   var SKNAME = { L: 'Listening', R: 'Reading', W: 'Writing', S: 'Speaking' };
   // Số đề hiển thị của Writing / Speaking (cùng thứ tự với trang Writing / Speaking)
@@ -161,6 +163,7 @@
 
   root.VocabEngine = {
     INTERVAL: INTERVAL, LVNAME: LVNAME, PACK_RULE: PACK_RULE, SKNAME: SKNAME, DE_ORDER: DE_ORDER,
+    PACK: { min: PACK_MIN, max: PACK_MAX, newMin: NEW_MIN, newMax: NEW_MAX },
     key: key, rec: rec, ymdOf: ymdOf, addDays: addDays, srs: srs, level: level, isDue: isDue, modeOf: modeOf, isNewWord: isNewWord, doneToday: doneToday,
     record: record, planDeKeys: planDeKeys, buildPack: buildPack, getPack: getPack, updatePack: updatePack, packWords: packWords,
     deWords: deWords, srcLabel: srcLabel, levelCounts: levelCounts,

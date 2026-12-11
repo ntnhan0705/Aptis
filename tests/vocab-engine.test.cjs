@@ -1,4 +1,5 @@
-// Kiểm tra js/vocab-engine.js (Từ vựng & Ngữ pháp) — đối chiếu với code cũ (commit c745ae5). Chạy: npm test
+// Kiểm tra js/vocab-engine.js (Từ đọc hiểu & Ngữ pháp) — đối chiếu với code cũ (commit c745ae5). Chạy: npm test
+// Riêng cỡ gói từ (12/2026: ~20 từ) và PACK_RULE lấy từ engine mới; cách chọn từ vẫn phải giống code cũ.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -23,6 +24,12 @@ function cutToBrace(name) {        // hàm nhiều dòng kết thúc bằng dòn
 }
 function cutLines(prefix, n) { const i = OLD_SRC.indexOf('\n' + prefix); assert.ok(i >= 0, prefix); let j = i + 1; for (let k = 0; k < n; k++) j = OLD_SRC.indexOf('\n', j) + 1; return OLD_SRC.slice(i + 1, j); }
 const cutLine = (p) => cutLines(p, 1);
+// Hằng số cỡ gói của code cũ thay bằng cỡ mới: so cách dựng gói, không so con số 40–45 cũ
+function packLine() {
+  assert.match(cutLine('const PACK_MIN='), /^const PACK_MIN=40, PACK_MAX=45, NEW_MIN=8, NEW_MAX=12, PACK_RULE=3;/);
+  const k = E.PACK;
+  return 'const PACK_MIN=' + k.min + ', PACK_MAX=' + k.max + ', NEW_MIN=' + k.newMin + ', NEW_MAX=' + k.newMax + ', PACK_RULE=' + E.PACK_RULE + ';\n';
+}
 
 function loadOld() {
   const clock = { now: '2026-12-01T09:00:00' };
@@ -35,7 +42,7 @@ function loadOld() {
     cutLine('function ymdOf('), cutLine('function todayStr('), cutLine('function addDaysStr('),
     cutLine('function srs('), cutLine('function vLevel('), cutLine('function isDue('), cutLine('function modeOf('),
     cutToBrace('vRecord'),
-    cutLine('const PACK_MIN='), cutLine('const VIDX={}'), cutLine('const SKL='),
+    packLine(), cutLine('const VIDX={}'), cutLine('const SKL='),
     cutLine('const DE_ORDER='), cutLine('const DE_FOCUS='), cutLine('function deNum('), cutLine('function srcLabel('),
     cutToBrace('planDeKeys'), cutLine('function isNewWord('), cutLine('function doneToday('),
     cutToBrace('buildPack'), cutToBrace('getPack'), cutLine('function packWords('), cutToBrace('updatePack'), cutLine('function deWords('),
@@ -136,4 +143,18 @@ test('ngữ pháp: ghi theo mục + theo từng câu, mức Lv, thống kê; nh�
   assert.equal(all.length, 480);
   weak.forEach((x) => { const l = E.gqLevel(P, x.pi, x.qi); assert.ok(l < 0 || l <= 2); });
   assert.equal(E.grammarPool(GRAMMAR, P, 3, false).length, GRAMMAR[3].quiz.length);
+});
+
+test('gói từ hằng ngày khoảng 20 từ (ngày thường 18–20, cuối tuần ≤ 20 từ đến hạn); gói cũ 40–45 từ được dựng lại', () => {
+  ['2026-12-09', '2026-12-10', '2026-12-12', '2027-01-04'].forEach((day) => {
+    const P = JSON.parse(JSON.stringify(REAL)), pk = E.buildPack(P, VOCAB, day);
+    assert.ok(pk.total <= 20, day + ' ' + pk.total);
+    const [y, m, d] = day.split('-').map(Number), dow = new Date(y, m - 1, d).getDay();
+    if (dow !== 0 && dow !== 6) assert.ok(pk.total >= 18, day + ' ' + pk.total);
+  });
+  const P = JSON.parse(JSON.stringify(REAL)), day = '2026-12-09';
+  P.vpack = { [day]: { attempts: 3, seen: 0, total: 42, words: VOCAB.slice(0, 42).map((v) => v.en.toLowerCase()), newWords: [], dueWords: [], de: [], doneAt: '' } };
+  E.getPack(P, VOCAB, day);
+  assert.equal(P.vpack[day].attempts, E.PACK_RULE);
+  assert.ok(P.vpack[day].total <= 20);
 });
