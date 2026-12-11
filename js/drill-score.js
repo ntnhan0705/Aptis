@@ -182,11 +182,22 @@
     [around(1), around(3)].forEach(function (t) { if (t && steps.indexOf(t) < 0) steps.push(t); });
     return { w: w.w, a: w.e === 'Omission' ? 0 : w.a, note: wordNote(w), ph: (w.ph || []).filter(function (p) { return p.p; }), steps: steps };
   }
+  /* từ Azure ứng với term trong lần nói (term nhiều chữ → chữ kém nhất), kèm điểm từng âm — null nếu không có.
+     Dùng để hộp Sửa từ hiện lại điểm/âm sai sau mỗi lần nói lại */
+  function findWord(at, term) {
+    if (!at || !at.w) return null;
+    var ws = at.w.filter(function (w) { return w.e !== 'Insertion'; }), toks = [], map = [];
+    ws.forEach(function (w, j) { norm(w.w).forEach(function (x) { toks.push(x); map.push(j); }); });
+    var tw = termWords(term), i = findSeq(toks, tw, function (a, b) { return a === b; });
+    if (i < 0) return null;
+    var score = function (w) { return w.e === 'Omission' ? 0 : w.a == null ? 101 : w.a; };
+    return ws.slice(map[i], map[i + tw.length - 1] + 1).reduce(function (m, w) { return score(w) < score(m) ? w : m; });
+  }
   /* điểm của một từ/cụm cần sửa trong lần nói lại (từ kém nhất của cụm; bỏ sót = 0; không nói tới = null) */
   function termScore(at, term) { var r = wordReport(at, [term])[term]; return r ? r[0] : null; }
   /* "45 giây" → 45 · "2 phút" → 120 */
   function seconds(t) { var m = /(\d+)\s*(giây|phút)/.exec(String(t || '')); return m ? +m[1] * (m[2] === 'phút' ? 60 : 1) : 0; }
 
   root.DrillScore = { PASS: PASS, grade: grade, parse: parse, merge: merge, mergeRef: mergeRef, align: align, key: key, norm: norm, hasFrame: hasFrame, termWords: termWords,
-    termsUsed: termsUsed, wordReport: wordReport, issues: issues, wordSets: wordSets, phraseSteps: phraseSteps, wordNote: wordNote, fixPlan: fixPlan, termScore: termScore, seconds: seconds };
+    termsUsed: termsUsed, wordReport: wordReport, issues: issues, wordSets: wordSets, phraseSteps: phraseSteps, wordNote: wordNote, fixPlan: fixPlan, findWord: findWord, termScore: termScore, seconds: seconds };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

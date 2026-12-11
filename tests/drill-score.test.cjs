@@ -124,6 +124,16 @@ test('wordReport + issues: điểm từ cần học lấy từ lần nói cả c
   assert.equal(xs[0].i, 1);                             // vị trí trong at.w — để bấm "Sửa: …" mở đúng từ
 });
 
+test('findWord: lấy đúng từ (kèm điểm từng âm) trong lần nói lại — hộp Sửa từ cập nhật theo lần mới nhất', () => {
+  const at = DS.parse(AZ_JSON);
+  const w = DS.findWord(at, "I'd");
+  assert.equal(w.a, 55);
+  assert.deepEqual(plain(w.ph[2]), { p: 'd', a: 20, alt: 't' });
+  assert.equal(DS.findWord(at, 'first one').w, 'one');     // nhiều chữ → chữ kém nhất
+  assert.equal(DS.findWord(at, 'quiet'), null);
+  assert.equal(DS.findWord(null, 'x'), null);
+});
+
 test('wordSets: từ chấm sai (lưu để sửa) và từ nói tốt trong câu', () => {
   const at = DS.parse(AZ_JSON);
   const ws = plain(DS.wordSets(at));

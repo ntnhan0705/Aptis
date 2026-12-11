@@ -576,7 +576,12 @@
   }
   function fixModal() {
     var f = V.fix; if (!f) return '';
-    var phs = f.ph && f.ph.length ? '<div class="flex flex-wrap gap-1.5">' + f.ph.map(function (p) {
+    /* phần đầu hộp theo LẦN NÓI GẦN NHẤT trong hộp (f.last); chưa nói lần nào thì theo lần bị chấm sai trong câu */
+    var lw = f.last ? DS.findWord(f.last.at, f.w) : null;
+    var hd = lw ? { a: lw.e === 'Omission' ? 0 : lw.a == null ? null : Math.round(lw.a), note: DS.wordNote(lw), ph: (lw.ph || []).filter(function (p) { return p.p; }),
+        lbl: 'Lần vừa nói (bậc ' + (f.last.i + 1) + '): ' }
+      : { a: f.a, note: f.note, ph: f.ph || [], lbl: 'Điểm gần nhất: ' };
+    var phs = hd.ph.length ? '<div class="flex flex-wrap gap-1.5">' + hd.ph.map(function (p) {
         var g = DS.grade(p.a), c = g === 'good' ? 'border-success/40 bg-success/10' : g === 'mid' ? 'border-warning/50 bg-warning/10' : 'border-error/50 bg-error/10';
         return '<span class="rounded-box border px-2 py-1 text-center text-sm ' + c + '"><b>/' + esc(p.p) + '/</b><span class="block text-xs">' + (p.a == null ? '—' : Math.round(p.a)) + '</span>' +
           (p.alt && p.a != null && p.a < 80 ? '<span class="block text-[11px] text-error">nghe như /' + esc(p.alt) + '/</span>' : '') + '</span>';
@@ -599,7 +604,7 @@
         '<p class="text-2xl font-bold">' + esc(f.w) + (f.ipa ? ' <span class="text-base font-normal text-base-content/55">' + esc(f.ipa) + '</span>' : '') + '</p></div>' +
         '<button class="btn btn-ghost btn-sm btn-square" data-undrill aria-label="Đóng">' + icon('x', 'size-4') + '</button></div>' +
       (sv ? '<p class="text-sm ' + (sv.ok ? 'font-semibold text-success' : 'text-base-content/65') + '">' + (sv.ok ? '✓ Đã sửa xong ngày ' + dm(sv.ok) + ' — nói lại bậc cuối để giữ phản xạ.' : (sv.n ? 'Đang sửa · đã luyện ' + sv.n + ' lần — chưa đạt bậc cuối.' : 'Bị chấm sai trong câu bạn nói · chưa luyện sửa.')) + '</p>' : '') +
-      (f.a != null || f.note ? '<p class="text-sm">' + (f.a != null ? 'Điểm gần nhất: ' + badge(f.a) + ' ' : '') + (f.note ? '<span class="text-warning">' + esc(f.note) + '</span>' : '') + '</p>' : '') +
+      (hd.a != null || hd.note ? '<p class="text-sm">' + (hd.a != null ? hd.lbl + badge(hd.a) + ' ' : '') + (hd.note ? '<span class="' + (hd.a != null && hd.a >= FIX_OK ? 'text-success' : 'text-warning') + '">' + esc(hd.note) + '</span>' : hd.a != null && hd.a >= FIX_OK ? '<span class="text-success">tốt</span>' : '') + '</p>' : '') +
       phs + (f.tips ? '<ul class="list-disc space-y-1 pl-5 text-sm">' + f.tips.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul>' : '') +
       '<p class="text-sm font-semibold">Nghe mẫu → nói lại, từ ngắn đến dài. Đạt khi “' + esc(f.w) + '” được ' + FIX_OK + ' trở lên.</p>' +
       '<ol class="space-y-2">' + rows + '</ol>' + colorKey().replace('<b>bấm vào từ cam/đỏ</b> để luyện sửa', '') +
@@ -731,7 +736,7 @@
     if (t.hasAttribute('data-azset')) { V.azOpen = !V.azOpen; draw(); return; }
     if (t.hasAttribute('data-azsave')) { AZ.saveKey($('azKeyIn').value, $('azRegIn').value); V.azOpen = !AZ.ready(); V.err = null; draw(); return; }
     if (t.hasAttribute('data-chunk')) { var ci = +t.getAttribute('data-chunk'); startRec('c' + ci, { ref: cur().L.chunks[ci][0] }, function (at) { V.cs[ci] = at; save('c', at, { i: ci, words: keepWords(at) }); }); return; }
-    if (t.hasAttribute('data-ladder')) { var fk = V.fix, di = +t.getAttribute('data-ladder'); if (!fk) return; startRec('x' + di, { ref: fk.steps[di][0], tag: fk.w.toLowerCase() + '|' + di }, function (at) { V.ds[fk.w + '|' + di] = at; save('x', at, { w: fk.w, i: di, n: fk.steps.length, ws: DS.termScore(at, fk.w), words: keepWords(at) }); }); return; }
+    if (t.hasAttribute('data-ladder')) { var fk = V.fix, di = +t.getAttribute('data-ladder'); if (!fk) return; startRec('x' + di, { ref: fk.steps[di][0], tag: fk.w.toLowerCase() + '|' + di }, function (at) { V.ds[fk.w + '|' + di] = at; fk.last = { at: at, i: di }; save('x', at, { w: fk.w, i: di, n: fk.steps.length, ws: DS.termScore(at, fk.w), words: keepWords(at) }); }); return; }
     if (t.hasAttribute('data-build')) {
       var bl = buildLines(cur().L), bi = V.build;
       startRec('b', { ref: bl[bi] }, function (at) { V.bs[bi] = at; save('b', at, { i: bi, n: bl.length, words: keepWords(at) }); if (at.s[4] != null && at.s[4] >= DS.PASS) V.build = Math.min(bl.length, bi + 1); }); return;
