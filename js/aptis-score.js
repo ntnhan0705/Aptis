@@ -21,7 +21,7 @@
       sub: '22 đề · nói, từ vựng, flashcard', scoreNote: 'mỗi đề một điểm' },
     { key: 'gvtest',    name: 'Đề Grammar & Vocab', short: 'Grammar & Vocab', file: 'aptis_gv_test.html', total: 10, unit: 'đề', kind: 'gv',
       sub: 'Làm như thi thật · 25 ngữ pháp + 5 nhóm từ = 50 điểm' },
-    { key: 'vocab',     name: 'Từ đọc hiểu & Ngữ pháp', short: 'Từ đọc hiểu', file: 'aptis_vocab_all.html', total: 184, unit: 'từ', kind: 'vocab',
+    { key: 'vocab',     name: 'Từ đọc hiểu & Ngữ pháp', short: 'Từ đọc hiểu', file: 'aptis_vocab_all.html', total: 184, unit: 'từ', kind: 'vocab', retired: true,
       sub: 'Từ để nhận ra khi đọc & nghe · 480 câu ngữ pháp · từ để nói đã sang Frame Drills' },
     // Frame Drills: không quy ra thang Aptis. done = số khung "phản xạ"; điểm = phát âm TB (Azure) các lần chấm gần nhất; total = số khung trong data/frame-drills.js
     { key: 'frames',    name: 'Frame Drills', short: 'Frame Drills', file: 'aptis_vocab_preview.html', total: 63, unit: 'khung', kind: 'frames',
@@ -55,6 +55,8 @@
     if (typeof v !== 'number') return 'none';
     return v >= targetOf(def) ? 'good' : v >= fairOf(def) ? 'fair' : 'weak';
   }
+  // retired: trang cũ không còn trong menu, bảng điều khiển, lộ trình (Từ vựng cũ — 12/2026 chuyển hẳn sang Frame Drills). Dữ liệu vẫn giữ.
+  function shown(def) { return !def.retired; }
   function isAptis(def) { return def.kind !== 'vocab' && def.kind !== 'frames'; }   // Từ vựng, Frame Drills: luyện tập, không phải phần thi
 
   function isMap(x) { return !!x && typeof x === 'object' && !Array.isArray(x); }
@@ -410,7 +412,7 @@
   function progressReport(prog, today) {
     prog = isMap(prog) ? prog : {};
     var total = 0, best = null;
-    var skills = SKILLS.map(function (def) {
+    var skills = SKILLS.filter(shown).map(function (def) {
       var pts = scorePoints(prog, def), rec = record(pts);
       total += pts.length;
       if (rec && (!best || rec.s > best.rec.s)) best = { def: def, rec: rec };
@@ -426,7 +428,7 @@
   /* ----- Điểm vào duy nhất cho giao diện ----- */
   function dashboard(prog, today) {
     prog = isMap(prog) ? prog : {};
-    var items = SKILLS.map(function (def) { var sum = summarize(prog, def, today), ab = ability(prog, def);
+    var items = SKILLS.filter(shown).map(function (def) { var sum = summarize(prog, def, today), ab = ability(prog, def);
       return { def: def, sum: sum, ab: ab, level: itemLevel(def, sum, ab) }; });
     var ov = overview(items);
     return { skills: items, overview: ov, next: recommend(prog, ov),

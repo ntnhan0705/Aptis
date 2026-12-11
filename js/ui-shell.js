@@ -9,7 +9,7 @@
 
   /* Cây điều hướng: nhóm → các kỹ năng (khoá trong AptisScore.SKILLS) */
   var NAV = [
-    { id: 'skills', label: 'Luyện kỹ năng', icon: 'skills', keys: ['reading', 'listening', 'writing', 'speaking', 'gvtest', 'vocab', 'frames'] }
+    { id: 'skills', label: 'Luyện kỹ năng', icon: 'skills', keys: ['reading', 'listening', 'writing', 'speaking', 'gvtest', 'frames'] }   // 'vocab' (trang cũ) đã bỏ khỏi menu
   ];
   var navOpen = { skills: true };   // nhớ trạng thái đóng/mở giữa các lần vẽ lại
   var NAV_ACTIVE = 'gap-3 bg-primary/10 font-semibold text-primary', NAV_IDLE = 'gap-3';
