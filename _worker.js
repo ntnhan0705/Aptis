@@ -76,7 +76,12 @@ async function sessionUser(env, token) {
   }
   return u;
 }
-const publicUser = (u) => (u.google && u.google.email ? { id: u.id, name: u.name, gmail: u.google.email } : { id: u.id, name: u.name });
+const publicUser = (u) => {
+  const o = { id: u.id, name: u.name };
+  if (u.google && u.google.email) o.gmail = u.google.email;
+  if (u.google && u.google.pic) o.pic = u.google.pic;   // ảnh đại diện Google (có khi đã liên kết / đăng nhập bằng Google)
+  return o;
+};
 
 // ---------- Đăng nhập bằng Gmail: xác minh Google ID token (RS256) bằng khoá công khai của Google ----------
 // Gmail chỉ đăng nhập được khi đã gắn với một tài khoản (gắn trong Cài đặt, lúc đang đăng nhập bằng ID).
@@ -110,7 +115,9 @@ async function verifyGoogle(env, credential) {
     if (!ok) return null;
     if (!GOOGLE_ISS.has(claims.iss) || claims.aud !== env.GOOGLE_CLIENT_ID) return null;
     if (!(claims.exp * 1000 > Date.now()) || claims.email_verified !== true || !claims.sub) return null;
-    return { sub: String(claims.sub), email: String(claims.email || "").toLowerCase() };
+    // ảnh đại diện Google: chỉ nhận ảnh https của googleusercontent.com
+    const pic = /^https:\/\/[a-z0-9.-]+\.googleusercontent\.com\//.test(String(claims.picture || "")) ? String(claims.picture) : "";
+    return { sub: String(claims.sub), email: String(claims.email || "").toLowerCase(), pic };
   } catch {
     return null;
   }
@@ -133,13 +140,15 @@ async function handleGoogle(request, env, action) {
     if (owner && owner !== u.id) return jres({ error: "taken" }, 409);
     if (u.google && u.google.sub !== g.sub) await env.PROGRESS_KV.delete("g:" + u.google.sub);
     await env.PROGRESS_KV.put("g:" + g.sub, u.id);
-    u.google = { sub: g.sub, email: g.email };
+    u.google = { sub: g.sub, email: g.email, pic: g.pic };
     await putJson(env, "u:" + u.id, u);
     return jres({ user: publicUser(u) });
   }
   const uid = await env.PROGRESS_KV.get("g:" + g.sub);
   const u = uid ? await kvJson(env, "u:" + uid) : null;
   if (!u) return jres({ error: "no-account", email: g.email }, 404);
+  // đăng nhập Google: cập nhật ảnh đại diện nếu đổi (hoặc tài khoản liên kết trước khi có ảnh)
+  if (u.google && g.pic && u.google.pic !== g.pic) { u.google.pic = g.pic; await putJson(env, "u:" + u.id, u); }
   return jres({ token: await createSession(env, u.id), user: publicUser(u) });
 }
 

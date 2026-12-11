@@ -14,7 +14,13 @@
   var navOpen = { skills: true };   // nhớ trạng thái đóng/mở giữa các lần vẽ lại
   var NAV_ACTIVE = 'gap-3 bg-primary/10 font-semibold text-primary', NAV_IDLE = 'gap-3';
 
-  function initial(u) { return esc((u.name || u.id || '?').charAt(0).toUpperCase()); }
+  function initial(u) { return esc((String(u.name || u.id || '?').trim().charAt(0) || '?').toUpperCase()); }
+  /* Ảnh đại diện tròn: ảnh Google nếu có (lỗi tải thì tự bỏ), không thì chữ cái đầu của tên. cls = cỡ + cỡ chữ, vd 'size-9 text-sm' */
+  function avatar(u, cls) {
+    var pic = u && /^https:\/\/[a-z0-9.-]+\.googleusercontent\.com\//.test(String(u.pic || '')) ? u.pic : '';
+    return '<span class="relative inline-grid shrink-0 place-items-center overflow-hidden rounded-full bg-secondary font-semibold text-secondary-content ' + (cls || 'size-9 text-sm') + '" aria-hidden="true">' + initial(u || {}) +
+      (pic ? '<img src="' + esc(pic) + '" alt="" referrerpolicy="no-referrer" class="absolute inset-0 size-full object-cover" onerror="this.remove()">' : '') + '</span>';
+  }
   function skillByKey(d, key) { for (var i = 0; i < d.skills.length; i++) if (d.skills[i].def.key === key) return d.skills[i]; return null; }
 
   /* Điểm gọn cho thanh bên: "45 · B2", G&V "48/50", Từ vựng "90%", Frame Drills "3/63" (khung phản xạ) */
@@ -63,7 +69,7 @@
   function renderSideFoot(st, opts) {
     var onIndex = !!opts.onIndex;
     if (st.user) {
-      var inner = '<span class="avatar avatar-placeholder"><span class="w-9 rounded-full bg-secondary text-sm font-semibold text-secondary-content">' + initial(st.user) + '</span></span>' +
+      var inner = avatar(st.user, 'size-9 text-sm') +
         '<span class="min-w-0 flex-1"><span class="block truncate font-semibold">' + esc(st.user.name || st.user.id) + '</span>' +
         '<span class="block truncate text-xs text-base-content/55">@' + esc(st.user.id) + '</span></span>' +
         '<span class="status status-success" aria-label="Đang đồng bộ"></span>';
@@ -87,7 +93,7 @@
     var onIndex = !!opts.onIndex;
     if (onIndex) {
       el.innerHTML = (st.user
-        ? '<button class="btn btn-ghost btn-sm btn-circle" data-act="settings" aria-label="Tài khoản"><span class="avatar avatar-placeholder"><span class="w-7 rounded-full bg-secondary text-xs font-semibold text-secondary-content">' + initial(st.user) + '</span></span></button>'
+        ? '<button class="btn btn-ghost btn-sm btn-circle" data-act="settings" aria-label="Tài khoản">' + avatar(st.user, 'size-7 text-xs') + '</button>'
         : '<button class="btn btn-primary btn-sm" data-act="login">Đăng nhập</button>') +
         '<button class="btn btn-ghost btn-square btn-sm" data-act="settings" aria-label="Cài đặt">' + icon('settings') + '</button>';
     } else {
@@ -102,5 +108,5 @@
   }
   function closeDrawer() { var t = $('navToggle'); if (t) t.checked = false; }
 
-  window.AptisShell = { render: render, closeDrawer: closeDrawer };
+  window.AptisShell = { render: render, closeDrawer: closeDrawer, avatar: avatar };
 })();

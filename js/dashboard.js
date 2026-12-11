@@ -31,7 +31,6 @@
   /* ---------- Tiện ích hiển thị ---------- */
   var $ = UI.$;
   function greeting() { var h = new Date().getHours(); return h < 11 ? 'Chào buổi sáng' : h < 13 ? 'Chào buổi trưa' : h < 18 ? 'Chào buổi chiều' : 'Chào buổi tối'; }
-  function initial(u) { return esc((u.name || u.id || '?').charAt(0).toUpperCase()); }
 
   function toast(msg, kind) {
     var el = document.createElement('div');
@@ -186,7 +185,7 @@
     var acc;
     if (st.user) {
       acc = '<div class="flex items-center gap-3">' +
-          '<span class="avatar avatar-placeholder"><span class="w-10 rounded-full bg-secondary text-secondary-content font-semibold">' + initial(st.user) + '</span></span>' +
+          window.AptisShell.avatar(st.user, 'size-10 text-base') +
           '<div class="min-w-0"><div class="font-semibold truncate">' + esc(st.user.name || st.user.id) + '</div><div class="text-sm text-base-content/60">@' + esc(st.user.id) + ' · đang đồng bộ</div></div></div>' +
         '<div class="mt-3 flex flex-wrap gap-2"><button class="btn btn-sm" data-act="sync">' + icon('cloud', 'size-4') + 'Đồng bộ ngay</button>' +
         '<button class="btn btn-ghost btn-sm" data-act="logout">Đăng xuất</button></div>' +

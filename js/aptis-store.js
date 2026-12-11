@@ -130,7 +130,7 @@
   }
 
   function setUser(u) {
-    var o = { id: u.id, name: u.name }; if (u.gmail) o.gmail = u.gmail;
+    var o = { id: u.id, name: u.name }; if (u.gmail) o.gmail = u.gmail; if (u.pic) o.pic = u.pic;
     lsSet(USER_KEY, JSON.stringify(o));
   }
   function sessionToken() { var c = CLOUD.code(); return isSession(c) ? c.slice(SESSION_PREFIX.length) : null; }
