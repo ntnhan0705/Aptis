@@ -151,7 +151,26 @@
     if (!at) return [];
     return at.w.filter(function (w) { return w.e === 'Omission' || (w.a != null && w.a < 80 && w.e !== 'Insertion'); })
       .sort(function (a, b) { return (a.e === 'Omission' ? -1 : a.a) - (b.e === 'Omission' ? -1 : b.a); })
-      .slice(0, max || 3).map(function (w) { return { w: w.w, a: w.e === 'Omission' ? 0 : Math.round(w.a), note: wordNote(w) }; });
+      .slice(0, max || 3).map(function (w) { return { w: w.w, a: w.e === 'Omission' ? 0 : Math.round(w.a), note: wordNote(w), i: at.w.indexOf(w) }; });
+  }
+  /* từ trong câu để lưu tiến độ sửa: bad = bị chấm sai (cam/đỏ/bỏ sót, tối đa max từ kém nhất) · good = nói tốt (≥80) */
+  function wordSets(at, max) {
+    if (!at || !at.w) return { bad: [], good: [] };
+    return { bad: issues(at, max || 5).map(function (x) { return { w: x.w, a: x.a }; }),
+      good: at.w.filter(function (w) { return w.e !== 'Omission' && w.e !== 'Insertion' && w.a != null && w.a >= 80; }).map(function (w) { return { w: w.w, a: Math.round(w.a) }; }) };
+  }
+  /* các bậc nói lại một từ lấy từ câu mẫu của khung: từ → cụm quanh nó → cụm dài hơn (như fixPlan, khi không có lần nói) */
+  function phraseSteps(text, term) {
+    var clean = String(text || '').split(/\s+/).map(function (w) { return w.replace(/^[^a-zA-Z0-9'’]+|[^a-zA-Z0-9'’]+$/g, ''); }).filter(Boolean);
+    var toks = [], map = [];
+    clean.forEach(function (w, j) { norm(w).forEach(function (x) { toks.push(x); map.push(j); }); });
+    var tw = termWords(term), i = findSeq(toks, tw, same), head = String(term).replace(/ \(.*\)$/, '').replace(/\s*\+.*$/, '').trim();
+    if (i < 0) return [head];
+    var a = map[i], b = map[i + tw.length - 1];
+    var around = function (n) { return clean.slice(Math.max(0, a - n), b + n + 1).join(' '); };
+    var steps = [head];
+    [around(1), around(3)].forEach(function (t) { if (t && steps.indexOf(t) < 0) steps.push(t); });
+    return steps;
   }
   /* Sửa một từ trong lần nói (bấm vào từ cam/đỏ): từ, điểm, lời sửa, các âm, và các bậc nói lại
      từ ngắn đến dài — từ đơn → cụm 3 từ quanh nó → cụm dài hơn trong câu (để sửa xong vẫn nói đúng khi nối âm) */
@@ -169,5 +188,5 @@
   function seconds(t) { var m = /(\d+)\s*(giây|phút)/.exec(String(t || '')); return m ? +m[1] * (m[2] === 'phút' ? 60 : 1) : 0; }
 
   root.DrillScore = { PASS: PASS, grade: grade, parse: parse, merge: merge, mergeRef: mergeRef, align: align, key: key, norm: norm, hasFrame: hasFrame, termWords: termWords,
-    termsUsed: termsUsed, wordReport: wordReport, issues: issues, wordNote: wordNote, fixPlan: fixPlan, termScore: termScore, seconds: seconds };
+    termsUsed: termsUsed, wordReport: wordReport, issues: issues, wordSets: wordSets, phraseSteps: phraseSteps, wordNote: wordNote, fixPlan: fixPlan, termScore: termScore, seconds: seconds };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

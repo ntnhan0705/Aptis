@@ -119,8 +119,26 @@ test('wordReport + issues: điểm từ cần học lấy từ lần nói cả c
   assert.equal(xs[1].note, 'âm /ʌ/ 50');
   // từ bị bỏ sót xếp trước, điểm 0
   const om = { s: [], h: '', w: [{ w: 'quiet', a: 0, e: 'Omission', ph: [] }, { w: 'air', a: 60, e: 'None', ph: [] }] };
-  assert.deepEqual(plain(DS.issues(om)), [{ w: 'quiet', a: 0, note: 'chưa đọc từ này' }, { w: 'air', a: 60, note: 'phát âm sai' }]);
+  assert.deepEqual(plain(DS.issues(om)), [{ w: 'quiet', a: 0, note: 'chưa đọc từ này', i: 0 }, { w: 'air', a: 60, note: 'phát âm sai', i: 1 }]);
   assert.deepEqual(plain(DS.wordReport(om, ['quiet'])), { quiet: [0, 'chưa đọc từ này'] });
+  assert.equal(xs[0].i, 1);                             // vị trí trong at.w — để bấm "Sửa: …" mở đúng từ
+});
+
+test('wordSets: từ chấm sai (lưu để sửa) và từ nói tốt trong câu', () => {
+  const at = DS.parse(AZ_JSON);
+  const ws = plain(DS.wordSets(at));
+  assert.deepEqual(ws.bad, [{ w: "I'd", a: 55 }, { w: 'one', a: 70 }]);
+  assert.deepEqual(ws.good.map((x) => x.w), ['Personally', 'prefer', 'the', 'first']);
+  assert.deepEqual(plain(DS.wordSets(null)), { bad: [], good: [] });
+});
+
+test('phraseSteps: các bậc sửa từ lấy từ câu mẫu (bỏ dấu câu, khớp cả từ cần học nhiều chữ)', () => {
+  const eg = 'If this is done, more people will be able to join our activities, and everyone will feel that their opinions are valued.';
+  assert.deepEqual(plain(DS.phraseSteps(eg, 'able')), ['able', 'be able to', 'people will be able to join our']);
+  assert.deepEqual(plain(DS.phraseSteps(eg, 'be able to')), ['be able to', 'will be able to join', 'more people will be able to join our activities']);
+  assert.deepEqual(plain(DS.phraseSteps(eg, 'activity')), ['activity', 'our activities and', 'to join our activities and everyone will']);
+  assert.deepEqual(plain(DS.phraseSteps(eg, 'If')), ['If', 'If this', 'If this is done']);
+  assert.deepEqual(plain(DS.phraseSteps(eg, 'quiet')), ['quiet']);
 });
 
 test('seconds: thời gian bước Dùng tự do', () => {

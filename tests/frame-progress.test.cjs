@@ -88,6 +88,28 @@ test('sửa từ: lưu điểm từng bậc, xong khi bậc cuối đạt 80; kh
   assert.deepEqual(plain(sm.fixing.map((w) => [w.w, w.s, w.id])), [['quiet', 40, 'b']]);
 });
 
+test('từ chấm sai trong câu: tự vào danh sách cần sửa; nói lại trong câu ≥80 → xong; sai lại → mở lại', () => {
+  const st = {};
+  FP.record(st, 'a', 'c', at(70), { i: 0, bad: [{ w: 'Able', a: 45 }, { w: 'our', a: 72 }], good: [{ w: 'people', a: 90 }] }, day(10));
+  let L = plain(FP.fixList(st.a));
+  assert.deepEqual(L.map((x) => [x.w, x.s, x.n, x.ok]), [['able', 45, 0, ''], ['our', 72, 0, '']]);
+  assert.equal(FP.fixOf(st.a, 'people'), null);          // nói tốt mà chưa từng sai → không thêm
+  // lần sau nói 'our' tốt trong câu → coi như đã sửa
+  FP.record(st, 'a', 'b', at(80), { i: 0, n: 2, bad: [], good: [{ w: 'our', a: 85 }] }, day(11));
+  assert.equal(FP.fixOf(st.a, 'our').ok, '2026-12-11');
+  assert.deepEqual(plain(FP.fixList(st.a, true)).map((x) => x.w), ['able']);
+  // sai lại → mở lại
+  FP.record(st, 'a', 'sw', at(60), { frame: true, used: 2, bad: [{ w: 'our', a: 50 }] }, day(12));
+  assert.equal(FP.fixOf(st.a, 'our').ok, '');
+  assert.equal(st.a.history.length, 3);
+  // lần sửa từ ('x') không tạo mục mới từ bad/good
+  FP.record(st, 'a', 'x', at(60), { w: 'able', i: 0, n: 3, ws: 82, bad: [{ w: 'zzz', a: 10 }] }, day(12));
+  assert.equal(FP.fixOf(st.a, 'zzz'), null);
+  assert.equal(FP.fixOf(st.a, 'able').n, 1);
+  const sm = FP.summary(st, ['a'], day(12));
+  assert.deepEqual([sm.fixed, sm.fixing.length], [0, 2]);
+});
+
 test('sửa từ: giữ tối đa 40 từ mỗi khung (bỏ từ cũ nhất)', () => {
   const st = {};
   for (let i = 0; i < 45; i++) FP.record(st, 'a', 'x', at(60), { w: 'w' + i, i: 0, n: 2, ws: 50 }, new Date(2026, 11, 10, 9, i));
