@@ -5,7 +5,7 @@
      ref   = câu mẫu → chấm theo câu (có Đầy đủ + từ thiếu/thừa) · ref '' → chấm tự do (không có câu mẫu)
      long  = thu liên tục đến khi stop() hoặc hết maxMs; không long = 1 câu, im lặng là tự chấm
      align = (long + ref) tắt miscue của Azure, tự so khớp cả bài với câu mẫu (DrillScore.mergeRef)
-     keepAudio = ghi song song để nghe lại giọng mình → onAudio(blob URL) khi thu xong (không gọi khi huỷ)
+     keepAudio = ghi song song để nghe lại giọng mình → onAudio(blob URL, Blob) khi thu xong (không gọi khi huỷ)
      onReady = micro đã mở, bắt đầu nói được · onHear(chữ máy đang nghe) · onTick(giây) khi long
    tts(text) → Promise<blob URL MP3> giọng mẫu theo cài đặt (giọng, tốc độ); lưu tạm theo giọng|tốc độ|câu. */
 (function (root) {
@@ -88,7 +88,7 @@
           if (st.ended) { stream.getTracks().forEach(function (t) { t.stop(); }); return; }
           var chunks = [], mr = new MediaRecorder(stream);
           mr.ondataavailable = function (e) { if (e.data && e.data.size) chunks.push(e.data); };
-          mr.onstop = function () { if (!st.cancelled && chunks.length && o.onAudio) o.onAudio(URL.createObjectURL(new Blob(chunks, { type: chunks[0].type || 'audio/webm' }))); };
+          mr.onstop = function () { if (!st.cancelled && chunks.length && o.onAudio) { var b = new Blob(chunks, { type: chunks[0].type || 'audio/webm' }); o.onAudio(URL.createObjectURL(b), b); } };
           mr.start(); st.stream = stream; st.mr = mr;
         } catch (e) {
           if (e && (e.name === 'NotAllowedError' || e.name === 'SecurityError' || e.name === 'NotFoundError')) return fail(errText(e.name));

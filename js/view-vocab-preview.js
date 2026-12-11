@@ -136,7 +136,8 @@
        wsc {từ: [điểm, lời sửa]} = điểm từng từ cần học, LẤY TỪ LẦN NÓI CỤM / CẢ CÂU (không bắt nói từ đơn)
        cs {cụm: lần nói} · bs {lượt ghép: lần nói} · sw {tình huống: {at, frame, used}} · fr {đề: {at, sec, frames, used, hint}} · ds {"từ|bậc": lần nói}
        fix = hộp Sửa từ đang mở {w, a, note, ph, ipa, tips, steps [[câu, IPA]]}
-       mine = {chỗ thu: {url giọng mình (blob, chỉ trong phiên này), tag lần thu thuộc câu/tình huống nào, ref câu mẫu}}
+       mine = {tag chỗ thu (câu / tình huống / bậc sửa từ): [lần này, lần trước] — {blob, url, s điểm, t, ref câu mẫu, fresh thu trong phiên này}}
+              giọng mình lưu trong trình duyệt này (js/voice-store.js), nạp lại khi mở khung · vstat = số bản ghi + dung lượng (trang chính)
        rec = lần thu đang chạy {key, long, max, hear, sec, ctl} · err = {key, msg} · azOpen = mở ô nhập key Azure */
   var V = { screen: 'home', unit: null, step: 0, build: 0, c1: false, swap: 0, fix: null, hint: 0, lu: 'p3', li: START_LI, fq: 0,
     wsc: {}, cs: {}, bs: {}, sw: {}, fr: {}, ds: {}, mine: {}, rec: null, err: null, azOpen: false };
@@ -147,7 +148,7 @@
   }
   function findFrame(id) { for (var a = 0; a < UNITS.length; a++) for (var b = 0; b < UNITS[a].items.length; b++) if (UNITS[a].items[b].id === id) return [UNITS[a].id, b]; return null; }
   function openLoop(uid, i) { cancelRec(); V.lu = uid; V.li = i; V.screen = 'loop'; V.step = 0; V.build = 0; V.c1 = false; V.fix = null; V.hint = 0; V.swap = 0; V.fq = 0;
-    V.wsc = {}; V.cs = {}; V.bs = {}; V.sw = {}; V.fr = {}; V.ds = {}; V.err = null; dropMine();
+    V.wsc = {}; V.cs = {}; V.bs = {}; V.sw = {}; V.fr = {}; V.ds = {}; V.err = null; dropMine(); loadMine(cur().it.id);
     var it = (unitById(uid) || { items: [] }).items[i], r = it && recOf(it.id);
     V.step = FP.startStep(r); if (r && r.w) Object.keys(r.w).forEach(function (w) { V.wsc[w] = r.w[w]; }); }
   // Mở thẳng một màn hình để xem nhanh: ?screen=loop&step=2&c1=1  ·  ?frame=f-ifdone&step=3&fq=1  ·  ?screen=unit&unit=review
@@ -171,14 +172,36 @@
     A.tts(t).then(function (url) { if (player === tok) playURL(url, then); }, function () { if (player === tok) browser(); });
   }
   /* giọng mình: ghi song song khi Azure chấm (js/azure-speech.js keepAudio) — để tự nghe vì sao máy chấm thấp */
-  function dropMine(keep) { Object.keys(V.mine).forEach(function (k) { if (keep && keep(k)) return; URL.revokeObjectURL(V.mine[k].url); delete V.mine[k]; }); }
-  function setMine(key, url, tag, ref) { if (V.mine[key]) URL.revokeObjectURL(V.mine[key].url); V.mine[key] = { url: url, tag: tag, ref: ref }; }
+  var VS = window.VoiceStore;
+  function urlOf(c) { if (!c.url && c.blob) c.url = URL.createObjectURL(c.blob); return c.url; }
+  function freeClip(c) { if (c && c.url) { URL.revokeObjectURL(c.url); c.url = null; } }
+  function dropMine() { Object.keys(V.mine).forEach(function (k) { V.mine[k].forEach(freeClip); }); V.mine = {}; }
+  /* bản thu mới vào đầu, giữ 2 bản (lần này + lần trước) như kho lưu */
+  function addMine(tag, c) { var l = V.mine[tag] || (V.mine[tag] = []); l.unshift(c); l.splice(VS ? VS.PER_TAG : 2).forEach(freeClip); }
+  /* có cả bản ghi và điểm thì lưu vào trình duyệt (chỉ lưu lần được chấm) */
+  function keepClip(r) {
+    if (!r.clip || !r.at || r.kept) return; r.kept = true;
+    r.clip.s = r.at.s[4] == null ? null : Math.round(r.at.s[4]); r.clip.h = r.at.h;
+    if (VS) VS.put({ id: r.id, tag: r.tag, t: r.clip.t, s: r.clip.s, ref: r.clip.ref, h: r.clip.h, blob: r.clip.blob }).then(function () { V.vstat = null; }, function () {});
+  }
+  /* mở khung: nạp các bản ghi đã lưu của khung đó */
+  function loadMine(id) {
+    if (!VS) return;
+    VS.byFrame(id).then(function (list) {
+      if (V.screen !== 'loop' || cur().it.id !== id) return;
+      list.forEach(function (c) { var l = V.mine[c.tag] || (V.mine[c.tag] = []); if (l.length < VS.PER_TAG && !l.some(function (x) { return x.t === c.t; })) l.push({ blob: c.blob, s: c.s, t: c.t, ref: c.ref, h: c.h }); });
+      draw();
+    }, function () {});
+  }
+  function scoreTxt(c) { return c.s == null ? '' : ' · ' + c.s; }
   function mineBtns(key, tag) {
-    var m = V.mine[key]; if (!m || busy(key) || (tag != null && m.tag !== tag)) return '';
+    var l = V.mine[tag]; if (!l || !l.length || busy(key)) return '';
+    var a = l[0], b = l[1], ta = esc(tag);
     return '<div class="flex flex-wrap items-center gap-2">' +
-      '<button class="btn btn-outline btn-xs border-base-300" data-mine="' + key + '">' + icon('play', 'size-3.5') + 'Nghe lại giọng mình</button>' +
-      (m.ref ? '<button class="btn btn-outline btn-xs border-base-300" data-cmp="' + key + '" title="Phát giọng mẫu rồi tới giọng bạn — nghe chỗ khác nhau">' + icon('listening', 'size-3.5') + 'Mẫu → giọng mình</button>' : '') +
-      '<span class="text-xs text-base-content/50">so với mẫu để nghe chỗ bị chấm thấp</span></div>';
+      '<button class="btn btn-outline btn-xs border-base-300" data-mine="' + ta + '" data-n="0">' + icon('play', 'size-3.5') + 'Nghe lại giọng mình' + (a.fresh ? '' : scoreTxt(a)) + '</button>' +
+      (a.ref ? '<button class="btn btn-outline btn-xs border-base-300" data-cmp="' + ta + '" title="Phát giọng mẫu rồi tới giọng bạn — nghe chỗ khác nhau">' + icon('listening', 'size-3.5') + 'Mẫu → giọng mình</button>' : '') +
+      (b ? '<button class="btn btn-ghost btn-xs" data-mine="' + ta + '" data-n="1" title="Bản ghi lần trước — nghe xem đã khá hơn chưa">' + icon('play', 'size-3.5') + 'Lần trước' + scoreTxt(b) + ' · ' + dm(FP.ymd(new Date(b.t))) + '</button>' : '') +
+      '<span class="text-xs text-base-content/50">' + (a.fresh ? 'so với mẫu để nghe chỗ bị chấm thấp' : 'bản ghi ngày ' + dm(FP.ymd(new Date(a.t))) + ' · lưu trên trình duyệt này') + '</span></div>';
   }
   function sayBtn(t, label) { return '<button class="btn btn-sm" data-say="' + esc(t) + '">' + icon('listening', 'size-4') + (label || 'Nghe') + '</button>'; }
   function unitById(id) { for (var i = 0; i < UNITS.length; i++) if (UNITS[i].id === id) return UNITS[i]; return null; }
@@ -275,6 +298,16 @@
   }
 
   /* ---------- TRANG CHÍNH ---------- */
+  /* số bản ghi giọng đã lưu trên trình duyệt này + nút xoá hết (đọc kho một lần, lưu bản mới thì đọc lại) */
+  function voiceLine() {
+    if (!VS) return '';
+    if (V.vstat == null && !V.vstatBusy) { V.vstatBusy = true; VS.stats().then(function (st) { V.vstat = st; V.vstatBusy = false; if (V.screen === 'home') draw(); }, function () { V.vstat = { n: 0, bytes: 0 }; V.vstatBusy = false; }); }
+    var st = V.vstat; if (!st || !st.n) return '';
+    var mb = st.bytes / 1048576;
+    return '<p class="flex flex-wrap items-center gap-x-2 text-xs text-base-content/60">' + icon('speaking', 'size-3.5') +
+      '<span>Bản ghi giọng của bạn: <b>' + st.n + '</b> bản (' + (mb < 0.1 ? '<0,1' : mb.toFixed(1).replace('.', ',')) + ' MB) — chỉ lưu trên trình duyệt này, mỗi câu giữ lần này + lần trước.</span>' +
+      '<button class="link" data-vclear>Xoá tất cả</button></p>';
+  }
   function home() {
     var ids = allIds(), now = new Date(), sm = FP.summary(frames(), ids, now), nx = FP.next(frames(), ids, now), nf = nx && FBY[nx.id], nu = nx && findFrame(nx.id);
     var seen = {}, weak = sm.weak.concat(sm.fixing.filter(function (x) { return x.s != null; }).map(function (x) { return { w: x.w, s: x.s, note: '' }; }))
@@ -291,6 +324,7 @@
         tile('Từ phát âm yếu', weak.length ? weak.map(function (w) { return esc(w.w) + ' ' + w.s; }).join(' · ') : '—',
           (weak.length ? esc(weak[0].note || 'điểm Azure gần nhất dưới ' + FP.PASS) : 'lấy từ lần chấm Azure gần nhất') +
           (sm.fixed || sm.fixing.length ? ' · cần sửa ' + sm.fixing.length + ', đã sửa ' + sm.fixed + ' từ' : '')) + '</div>' +
+      voiceLine() +
       '<div class="card border border-primary/30 bg-base-100"><div class="card-body gap-3 p-5 sm:flex-row sm:items-center sm:justify-between">' +
         '<div><p class="text-xs font-semibold uppercase tracking-wider text-primary">Hôm nay' + (sm.due.length ? ' · ' + sm.due.length + ' khung cần ôn' : '') + '</p>' +
           (nf ? '<p class="text-lg font-semibold">' + (nx.review ? 'Ôn: ' : stOf(nx.id) || (recOf(nx.id) || {}).attempts ? 'Luyện tiếp: ' : 'Khung mới: ') + esc(nf.b2) + '</p>' +
@@ -415,12 +449,15 @@
     V.err = null;
     if (!AZ.ready()) { V.azOpen = true; V.err = { key: key, msg: 'Cần nhập key và region của Azure trước — ô ở đầu trang.' }; draw(); return; }
     if (player || synth) stopAudio();
-    var r = { key: key, long: !!opts.long, max: opts.max || 0, hear: '', sec: 0 }, tag = opts.tag || opts.ref || key;
+    var tag = opts.tag || opts.ref || key, r = { key: key, long: !!opts.long, max: opts.max || 0, hear: '', sec: 0, id: cur().it.id, tag: tag };
     r.ctl = AZ.assess({ ref: opts.ref || '', long: r.long, maxMs: r.max * 1000, keepAudio: true,
-      onAudio: function (url) { setMine(key, url, tag, opts.ref || ''); if (V.rec !== r) draw(); },
+      onAudio: function (url, blob) {
+        r.clip = { url: url, blob: blob, s: null, t: new Date().toISOString(), ref: opts.ref || '', fresh: true };
+        if (cur().it.id === r.id) addMine(tag, r.clip); keepClip(r); if (V.rec !== r) draw();
+      },
       onHear: function (t) { r.hear = t; paintLive(); }, onTick: function (s) { r.sec = s; paintLive(); } });
     V.rec = r; draw();
-    r.ctl.done.then(function (at) { if (V.rec !== r) return; V.rec = null; if (at) onDone(at, r); draw(); },
+    r.ctl.done.then(function (at) { r.at = at; keepClip(r); if (V.rec !== r) return; V.rec = null; if (at) onDone(at, r); draw(); },
       function (e) { if (V.rec !== r) return; V.rec = null; V.err = { key: key, msg: e.message }; draw(); });
   }
   function recBtn(key, attr, label) {
@@ -547,7 +584,7 @@
     var sv = FP.fixOf(recOf(cur().it.id), f.w);
     var rows = f.steps.map(function (s, i) {
       var at = V.ds[f.w + '|' + i], k = 'x' + i, v = at ? DS.termScore(at, f.w) : null, ok = v != null && v >= FIX_OK, old = !at && sv && sv.b[i] != null ? sv.b[i] : null;
-      var more = recLine(k, f.w + '|' + i) + (at && !busy(k) ? colorWords(at, false, true) +
+      var more = recLine(k, f.w.toLowerCase() + '|' + i) + (at && !busy(k) ? colorWords(at, false, true) +
         (v == null ? '' : ok ? '<p class="text-sm font-semibold text-success">✓ “' + esc(f.w) + '” được ' + v + ' — đạt' + (i < f.steps.length - 1 ? ', sang bậc tiếp.' : '. Quay lại nói lại cả cụm/câu.') + '</p>'
           : '<p class="text-sm text-warning">“' + esc(f.w) + '” được ' + v + ' — cần ' + FIX_OK + '. Nghe mẫu rồi nói lại.</p>') + fixList(at, true) : '');
       return '<li class="rounded-box border px-3 py-2 ' + (ok ? 'border-success/40' : 'border-base-300') + '"><div class="flex flex-wrap items-center gap-2"><span class="w-6 text-xs text-base-content/50">' + (i + 1) + '.</span>' +
@@ -681,16 +718,20 @@
   document.addEventListener('click', function (e) {
     var t = e.target.closest('button'); if (!t || !$('vocabApp').contains(t)) return;
     if (t.hasAttribute('data-say')) { say(t.getAttribute('data-say')); return; }
-    if (t.hasAttribute('data-mine')) { var mm = V.mine[t.getAttribute('data-mine')]; if (mm) playURL(mm.url); return; }
-    if (t.hasAttribute('data-cmp')) { var mc = V.mine[t.getAttribute('data-cmp')]; if (mc) say(mc.ref, function () { setTimeout(function () { playURL(mc.url); }, 400); }); return; }
-    if (t.hasAttribute('data-drill')) { cancelRec(); dropMine(function (k) { return k[0] !== 'x'; }); V.fix = fixFromWord(t.getAttribute('data-drill')); draw(); return; }
-    if (t.hasAttribute('data-fixw')) { cancelRec(); dropMine(function (k) { return k[0] !== 'x'; }); V.fix = fixFromWord(t.getAttribute('data-fixw')); draw(); return; }
-    if (t.hasAttribute('data-fix')) { var fx = t.getAttribute('data-fix').split('|'), fat = ATS[+fx[0]]; cancelRec(); dropMine(function (k) { return k[0] !== 'x'; }); V.fix = fat ? fixFromAt(fat, +fx[1]) : null; draw(); return; }
+    if (t.hasAttribute('data-mine')) { var ml = V.mine[t.getAttribute('data-mine')], mm = ml && ml[+t.getAttribute('data-n') || 0]; if (mm) playURL(urlOf(mm)); return; }
+    if (t.hasAttribute('data-cmp')) { var mc = (V.mine[t.getAttribute('data-cmp')] || [])[0]; if (mc) say(mc.ref, function () { setTimeout(function () { playURL(urlOf(mc)); }, 400); }); return; }
+    if (t.hasAttribute('data-vclear')) {
+      if (!VS || !confirm('Xoá tất cả bản ghi giọng của bạn trên trình duyệt này? Không khôi phục được.')) return;
+      VS.clear().then(function () { dropMine(); V.vstat = { n: 0, bytes: 0 }; draw(); }); return;
+    }
+    if (t.hasAttribute('data-drill')) { cancelRec(); V.fix = fixFromWord(t.getAttribute('data-drill')); draw(); return; }
+    if (t.hasAttribute('data-fixw')) { cancelRec(); V.fix = fixFromWord(t.getAttribute('data-fixw')); draw(); return; }
+    if (t.hasAttribute('data-fix')) { var fx = t.getAttribute('data-fix').split('|'), fat = ATS[+fx[0]]; cancelRec(); V.fix = fat ? fixFromAt(fat, +fx[1]) : null; draw(); return; }
     if (t.hasAttribute('data-hint')) { V.hint = +t.getAttribute('data-hint'); draw(); return; }
     if (t.hasAttribute('data-azset')) { V.azOpen = !V.azOpen; draw(); return; }
     if (t.hasAttribute('data-azsave')) { AZ.saveKey($('azKeyIn').value, $('azRegIn').value); V.azOpen = !AZ.ready(); V.err = null; draw(); return; }
     if (t.hasAttribute('data-chunk')) { var ci = +t.getAttribute('data-chunk'); startRec('c' + ci, { ref: cur().L.chunks[ci][0] }, function (at) { V.cs[ci] = at; save('c', at, { i: ci, words: keepWords(at) }); }); return; }
-    if (t.hasAttribute('data-ladder')) { var fk = V.fix, di = +t.getAttribute('data-ladder'); if (!fk) return; startRec('x' + di, { ref: fk.steps[di][0], tag: fk.w + '|' + di }, function (at) { V.ds[fk.w + '|' + di] = at; save('x', at, { w: fk.w, i: di, n: fk.steps.length, ws: DS.termScore(at, fk.w), words: keepWords(at) }); }); return; }
+    if (t.hasAttribute('data-ladder')) { var fk = V.fix, di = +t.getAttribute('data-ladder'); if (!fk) return; startRec('x' + di, { ref: fk.steps[di][0], tag: fk.w.toLowerCase() + '|' + di }, function (at) { V.ds[fk.w + '|' + di] = at; save('x', at, { w: fk.w, i: di, n: fk.steps.length, ws: DS.termScore(at, fk.w), words: keepWords(at) }); }); return; }
     if (t.hasAttribute('data-build')) {
       var bl = buildLines(cur().L), bi = V.build;
       startRec('b', { ref: bl[bi] }, function (at) { V.bs[bi] = at; save('b', at, { i: bi, n: bl.length, words: keepWords(at) }); if (at.s[4] != null && at.s[4] >= DS.PASS) V.build = Math.min(bl.length, bi + 1); }); return;
@@ -732,5 +773,6 @@
   Store.subscribe(function () { draw(); });
   render(Store.state());
   draw();
+  if (V.screen === 'loop') loadMine(cur().it.id);
   Store.init({ seedGv: false });
 })();
