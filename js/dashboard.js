@@ -260,6 +260,14 @@
     mountGoogleLogin();
   }
 
+  /* Vừa vào tài khoản mà máy còn tiến độ làm lúc chưa đăng nhập: hỏi trước khi gộp
+     (máy dùng chung thì đó có thể là tiến độ của người khác, nên không tự gộp). */
+  function offerGuestMerge() {
+    if (!Store.hasGuestProgress()) return;
+    if (!confirm('Máy này còn tiến độ làm khi chưa đăng nhập.\n\nGộp tiến độ đó vào tài khoản này?\nOK = gộp · Huỷ = để riêng (không mất, vẫn nằm trên máy khi chưa đăng nhập)')) return;
+    Store.adoptGuest().then(function () { toast('Đã gộp tiến độ trên máy vào tài khoản.', 'ok'); });
+  }
+
   /* ---------- Gmail: nút Google trong hộp đăng nhập + gắn Gmail trong Cài đặt ---------- */
   function googleId() { return Store.state().fileMode ? Promise.resolve(null) : Store.authConfig().then(function (c) { return c && c.google; }); }
   function mountGoogleLogin() {
@@ -269,7 +277,7 @@
       GOOG.mount($('gBtn'), cid, function (cred) {
         $('authErr').hidden = true;
         Store.googleLogin(cred)
-          .then(function (st) { $('authModal').close(); toast('Xin chào ' + (st.user ? st.user.name : '') + '!', 'ok'); })
+          .then(function (st) { $('authModal').close(); toast('Xin chào ' + (st.user ? st.user.name : '') + '!', 'ok'); offerGuestMerge(); })
           .catch(showAuthErr);
       }).then(function (ok) { if (!ok) $('gWrap').hidden = true; });
     });
@@ -325,7 +333,7 @@
       });
     },
     logout: function () {
-      var wipe = confirm('Đăng xuất khỏi máy này.\n\nXoá luôn tiến độ đang lưu trên máy này? (Nên chọn OK nếu đây là máy dùng chung.)\nOK = xoá trên máy · Huỷ = giữ lại');
+      var wipe = confirm('Đăng xuất khỏi máy này.\n\nXoá luôn bản sao tiến độ của tài khoản trên máy này? Tiến độ vẫn còn trong tài khoản.\nOK = xoá trên máy · Huỷ = giữ lại để lần sau mở nhanh (người khác dùng máy này cũng không thấy)');
       Store.logout(wipe).then(function () { GOOG.signOut(); $('settingsModal').close(); toast('Đã đăng xuất.', 'info'); });
     },
     export: function () {
@@ -341,7 +349,13 @@
     import: function () { $('importFile').value = ''; $('importFile').click(); },
     reset: function () {
       if (!confirm('Xoá toàn bộ tiến độ của tất cả kỹ năng? Không hoàn tác được.')) return;
-      Store.resetAll(); $('settingsModal').close(); toast('Đã xoá tiến độ.', 'info');
+      var inAccount = !!Store.state().user;
+      $('settingsModal').close();
+      Store.resetAll().then(function (ok) {
+        if (!inAccount) toast('Đã xoá tiến độ trên máy này.', 'info');
+        else if (ok) toast('Đã xoá tiến độ, cả trong tài khoản.', 'info');
+        else toast('Đã xoá trên máy, nhưng chưa xoá được trong tài khoản (mạng?). Bấm xoá lại khi có mạng.', 'err');
+      });
     }
   };
 
@@ -366,14 +380,14 @@
   $('loginForm').addEventListener('submit', function (e) {
     e.preventDefault(); $('authErr').hidden = true;
     withBusy($('loginBtn'), Store.login($('loginId').value, $('loginPw').value))
-      .then(function (st) { $('authModal').close(); toast('Xin chào ' + (st.user ? st.user.name : '') + '!', 'ok'); })
+      .then(function (st) { $('authModal').close(); toast('Xin chào ' + (st.user ? st.user.name : '') + '!', 'ok'); offerGuestMerge(); })
       .catch(showAuthErr);
   });
   $('registerForm').addEventListener('submit', function (e) {
     e.preventDefault(); $('authErr').hidden = true;
     if ($('regPw').value !== $('regPw2').value) { showAuthErr({ code: 'mismatch' }); return; }
     withBusy($('registerBtn'), Store.register($('regInvite').value, $('regId').value, $('regName').value, $('regPw').value))
-      .then(function (st) { $('authModal').close(); toast('Đã tạo tài khoản. Xin chào ' + (st.user ? st.user.name : '') + '!', 'ok'); })
+      .then(function (st) { $('authModal').close(); toast('Đã tạo tài khoản. Xin chào ' + (st.user ? st.user.name : '') + '!', 'ok'); offerGuestMerge(); })
       .catch(showAuthErr);
   });
 

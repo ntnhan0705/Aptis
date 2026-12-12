@@ -200,6 +200,8 @@
   render(Store.state());
   // Như trang cũ: sau khi tải, ghi điểm làm ở web khác (ext) đúng 1 lần — lớp lưu cũng ghi khi mở trang tổng
   Store.init({ seedGv: false }).then(function () {
-    Store.update(function (p) { if (!p.gvtest) p.gvtest = {}; return E.seedExt(p.gvtest, TESTS) ? undefined : false; });
+    // Điểm làm ở web khác (ghi sẵn trong trang này) là của chủ web: chỉ bổ sung đề mới vào tài khoản đã có loại điểm này
+    // (cùng quy tắc với AptisStore). Khách, tài khoản khác, hay tài khoản vừa xoá tiến độ mở trang này không bị chép.
+    Store.update(function (p) { if (!Store.isGvExtOwner(p)) return false; return E.seedExt(p.gvtest, TESTS) ? undefined : false; });
   });
 })();

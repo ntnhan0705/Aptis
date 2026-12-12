@@ -1,8 +1,10 @@
 /* Aptis — lớp dữ liệu (I/O). NƠI DUY NHẤT đọc/ghi tiến độ, đồng bộ mây và đăng nhập.
    Giao diện chỉ gọi các hàm AptisStore.* và đọc AptisStore.state() — không tự đụng
    localStorage, fetch hay PROG. Mỗi lần dữ liệu đổi, store báo cho ai đã subscribe().
-   Tiến độ: bản trên máy (localStorage aptis_progress — để mở nhanh, dùng được khi mất mạng)
-   + bản trong tài khoản trên mây (/progress?code=s.<token>). Đồng bộ bằng mã riêng (cách cũ) đã bỏ. */
+   Tiến độ: bản trên máy (để mở nhanh, dùng được khi mất mạng) + bản trong tài khoản trên mây (/progress?code=s.<token>).
+   Trên máy MỖI TÀI KHOẢN MỘT NGĂN: aptis_progress@<id>; aptis_progress là ngăn "khách" (làm khi chưa đăng nhập).
+   Đăng nhập chỉ gộp ngăn của chính tài khoản đó — không bao giờ tự chép tiến độ của người khác dùng chung máy.
+   Đồng bộ bằng mã riêng (cách cũ) đã bỏ. */
 (function (root) {
   'use strict';
 
@@ -48,22 +50,44 @@
       c = c || code(); if (!c) return Promise.resolve(null);
       return fetch(url(c), { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; });
     }
-    function pushNow(data) {
-      if (!code()) return Promise.resolve(false);
-      return fetch(url(code()), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) })
+    function pushNow(data, c) {
+      c = c || code(); if (!c) return Promise.resolve(false);
+      return fetch(url(c), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) })
         .then(function (r) { return r.ok; }).catch(function () { return false; });
     }
-    function push(data) { if (!code()) return; clearTimeout(t); t = setTimeout(function () { pushNow(data); }, 1200); }
-    return { code: code, setCode: setCode, clear: clear, merge: merge, pull: pull, pushNow: pushNow, push: push };
+    // Đẩy trễ 1,2 s: nhớ phiên lúc ghi, để dữ liệu của tài khoản này không bị đẩy nhầm sang tài khoản đăng nhập sau đó
+    var pending = null;
+    function push(data) {
+      var c = code(); if (!c) return;
+      clearTimeout(t); pending = function () { pending = null; return pushNow(data, c); };
+      t = setTimeout(pending, 1200);
+    }
+    function flush() { clearTimeout(t); return pending ? pending() : Promise.resolve(true); }   // đăng xuất: đẩy nốt phần đang chờ
+    return { code: code, setCode: setCode, clear: clear, merge: merge, pull: pull, pushNow: pushNow, push: push, flush: flush };
   })();
 
   /* ===== Trạng thái ===== */
-  var PROG = readJson(PROG_KEY, {});      // có ngay dữ liệu trên máy để vẽ lần đầu
-  var sessionExpired = false;
-  var listeners = [];
-
   function user() { var u = readJson(USER_KEY, null); return u && u.id ? u : null; }
   function isSession(c) { return !!c && c.indexOf(SESSION_PREFIX) === 0; }
+
+  /* Ngăn tiến độ trên máy: của tài khoản đang đăng nhập, hoặc ngăn khách khi chưa đăng nhập */
+  function accountKey(id) { return PROG_KEY + '@' + id; }
+  function progKey() { var u = isSession(CLOUD.code()) ? user() : null; return u ? accountKey(u.id) : PROG_KEY; }
+  function hasData(p) {
+    return !!p && typeof p === 'object' && Object.keys(p).some(function (k) { return k !== 'updated' && p[k] && typeof p[k] === 'object' && Object.keys(p[k]).length > 0; });
+  }
+
+  /* Bản cũ dùng một ngăn chung cho mọi tài khoản. Đang đăng nhập mà tài khoản chưa có ngăn riêng
+     → ngăn chung lúc này là của tài khoản đó: chuyển sang ngăn riêng, để trống ngăn khách. */
+  (function moveSharedToAccount() {
+    var u = isSession(lsGet(CODE_KEY) || '') ? user() : null;
+    if (!u || lsGet(accountKey(u.id)) !== null || lsGet(PROG_KEY) === null) return;
+    lsSet(accountKey(u.id), lsGet(PROG_KEY)); lsDel(PROG_KEY);
+  })();
+
+  var PROG = readJson(progKey(), {});     // có ngay dữ liệu trên máy để vẽ lần đầu
+  var sessionExpired = false;
+  var listeners = [];
 
   function state() {
     var c = CLOUD.code();
@@ -80,11 +104,11 @@
   function subscribe(fn) { listeners.push(fn); return function () { listeners = listeners.filter(function (f) { return f !== fn; }); }; }
 
   /* ===== Lưu trên máy ===== */
-  function persistLocal() { lsSet(PROG_KEY, JSON.stringify(PROG)); }
+  function persistLocal() { lsSet(progKey(), JSON.stringify(PROG)); }
 
   /* Mở trang: lấy bản trên máy, rồi (nếu đã đăng nhập) gộp với bản trong tài khoản và đẩy bản gộp lên. */
   function loadProg() {
-    PROG = readJson(PROG_KEY, {});
+    PROG = readJson(progKey(), {});
     if (!CLOUD.code()) return Promise.resolve();
     return CLOUD.pull().then(function (remote) {
       if (remote === null) return;
@@ -93,8 +117,15 @@
     });
   }
 
-  /* Đề Grammar & Vocab làm ở web khác: điểm nằm trong aptis_gv_test.html (ext). Ghi mỗi đề 1 lần. */
+  /* Đề Grammar & Vocab làm ở web khác: điểm nằm trong aptis_gv_test.html (ext). Ghi mỗi đề 1 lần.
+     Điểm đó là của chủ web: chỉ chép vào tài khoản đã có điểm loại này (tài khoản chủ, nhận từ trước),
+     để tài khoản mới hay của người khác không bao giờ bị chép. */
+  function isGvExtOwner(p) {
+    var g = (p || PROG || {}).gvtest;
+    return !!g && Object.keys(g).some(function (k) { return g[k] && g[k].ext; });
+  }
   function seedGvExt() {
+    if (!isGvExtOwner()) return Promise.resolve(false);
     return fetch('aptis_gv_test.html', { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; }).catch(function () { return ''; })
       .then(function (txt) {
         if (!txt) return false;
@@ -135,11 +166,13 @@
   }
   function sessionToken() { var c = CLOUD.code(); return isSession(c) ? c.slice(SESSION_PREFIX.length) : null; }
   function startSession(res) {
-    // Gộp dữ liệu trên máy với tài khoản, rồi máy này đồng bộ theo tài khoản.
+    // Chỉ gộp bản trên máy của CHÍNH tài khoản này với bản trên mây. Tiến độ của người khác hay của khách
+    // nằm ở ngăn khác nên không bị chép vào (gộp tiến độ khách: adoptGuest(), khi người dùng đồng ý).
     return Promise.resolve().then(function () {
       CLOUD.setCode(SESSION_PREFIX + res.token);
       setUser(res.user);
       sessionExpired = false;
+      PROG = readJson(accountKey(res.user.id), {});
       return CLOUD.pull();
     }).then(function (remote) {
       if (remote) PROG = CLOUD.merge(PROG, remote);
@@ -168,21 +201,35 @@
     if (hint) return Promise.reject(authErr('invalid', { hint: hint }));
     return authCall('/auth/register', f).then(startSession);
   }
+  /* clearLocal: xoá bản sao tiến độ của tài khoản này trên máy (tiến độ vẫn còn trong tài khoản).
+     Dù giữ hay xoá, sau khi đăng xuất máy chỉ hiện ngăn khách — người dùng sau không thấy tiến độ của tài khoản vừa thoát. */
   function logout(clearLocal) {
-    var c = CLOUD.code(), tok = isSession(c) ? c.slice(SESSION_PREFIX.length) : null;
-    var call = tok ? authCall('/auth/logout', {}, tok).catch(function () {}) : Promise.resolve();
-    return call.then(function () {
+    var c = CLOUD.code(), tok = isSession(c) ? c.slice(SESSION_PREFIX.length) : null, key = progKey();
+    return CLOUD.flush().then(function () {
+      return tok ? authCall('/auth/logout', {}, tok).catch(function () {}) : null;
+    }).then(function () {
       CLOUD.clear(); lsDel(USER_KEY);
-      if (clearLocal) { PROG = {}; lsDel(PROG_KEY); }
+      if (clearLocal && key !== PROG_KEY) lsDel(key);
+      PROG = readJson(PROG_KEY, {});
       emit(); return state();
     });
+  }
+  /* Máy có tiến độ làm khi chưa đăng nhập? (giao diện hỏi người dùng trước khi gộp vào tài khoản) */
+  function hasGuestProgress() { return hasData(readJson(PROG_KEY, {})); }
+  /* Người dùng đồng ý: gộp tiến độ khách vào tài khoản đang đăng nhập, rồi dọn ngăn khách */
+  function adoptGuest() {
+    if (!isSession(CLOUD.code()) || !user()) return Promise.resolve(state());
+    PROG = CLOUD.merge(PROG, readJson(PROG_KEY, {}));
+    persistLocal(); lsDel(PROG_KEY);
+    return CLOUD.pushNow(PROG).then(function () { emit(); return state(); });
   }
   function checkSession() {
     var c = CLOUD.code(); if (!isSession(c) || !SERVED) return Promise.resolve();
     return authCall('/auth/me', null, c.slice(SESSION_PREFIX.length)).then(function (j) {
       if (j && j.user) setUser(j.user);
     }).catch(function (e) {
-      if (e.code === 'auth' || e.code === 'http401') { CLOUD.clear(); lsDel(USER_KEY); sessionExpired = true; }
+      // phiên hết hạn: về ngăn khách (bản của tài khoản vẫn nằm trong ngăn riêng, đăng nhập lại là có)
+      if (e.code === 'auth' || e.code === 'http401') { CLOUD.clear(); lsDel(USER_KEY); sessionExpired = true; PROG = readJson(PROG_KEY, {}); }
     });
   }
 
@@ -227,8 +274,11 @@
     // Gộp, không ghi đè: mỗi đề giữ bản làm nhiều hơn (cùng luật với đồng bộ mây) → không mất lượt mới trên máy này
     PROG = CLOUD.merge(PROG, data); persistLocal(); CLOUD.push(PROG); emit();
   }
+  /* Xoá toàn bộ: đẩy bản trống lên tài khoản NGAY (không hẹn 1,2 s — tải lại trang sớm thì lệnh xoá trên mây bị mất
+     và tiến độ cũ tải về lại). Phần đang chờ đẩy được đẩy trước, để bản trống là bản cuối cùng. Trả về: đã xoá trên mây chưa. */
   function resetAll() {
-    PROG = {}; lsDel(PROG_KEY); CLOUD.push(PROG); emit();
+    PROG = {}; lsDel(progKey()); emit();
+    return CLOUD.flush().then(function () { return CLOUD.pushNow({}); });
   }
 
   /* opts.seedGv (mặc định true): ghi điểm Grammar & Vocab làm ở web khác — chỉ trang tổng cần.
@@ -246,8 +296,8 @@
 
   root.AptisStore = {
     init: init, state: state, subscribe: subscribe, update: update,
-    login: login, register: register, logout: logout,
+    login: login, register: register, logout: logout, hasGuestProgress: hasGuestProgress, adoptGuest: adoptGuest,
     authConfig: authConfig, googleLogin: googleLogin, googleLink: googleLink, googleUnlink: googleUnlink,
-    syncNow: syncNow, exportJson: exportJson, importJson: importJson, resetAll: resetAll
+    syncNow: syncNow, exportJson: exportJson, importJson: importJson, resetAll: resetAll, isGvExtOwner: isGvExtOwner
   };
 })(typeof globalThis !== 'undefined' ? globalThis : this);
