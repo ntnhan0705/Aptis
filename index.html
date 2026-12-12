@@ -7,6 +7,7 @@
 <link rel="stylesheet" href="css/app.css">
 </head>
 <body class="bg-base-200 text-base-content">
+<a href="#main" data-act="skip" class="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded-field focus:bg-base-100 focus:px-4 focus:py-2 focus:shadow">Bỏ qua tới nội dung</a>
 
 <!-- Khung trang. Nội dung do js/dashboard.js vẽ; dữ liệu do js/aptis-store.js + js/aptis-score.js xử lý. -->
 <div class="drawer lg:drawer-open">
@@ -14,7 +15,7 @@
 
   <div class="drawer-content flex min-h-screen flex-col">
     <!-- Thanh trên — chỉ điện thoại/máy tính bảng -->
-    <header class="navbar sticky top-0 z-30 min-h-14 gap-1 border-b border-base-300 bg-base-100/90 px-3 backdrop-blur lg:hidden">
+    <header class="navbar sticky top-0 z-30 min-h-14 gap-1 border-b border-base-300 bg-base-200/90 px-3 backdrop-blur lg:hidden">
       <label for="navToggle" class="btn btn-ghost btn-square btn-sm" aria-label="Mở menu">
         <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16"/><path d="M4 12h16"/><path d="M4 18h16"/></svg>
       </label>
@@ -27,15 +28,12 @@
 
     <div id="notice"></div>
 
-    <main class="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
-      <!-- Tab Tổng quan -->
-      <div id="viewOverview" class="space-y-6">
-        <section id="hero" aria-label="Chào mừng"></section>
-        <section id="progress" aria-labelledby="progressTitle"></section>
-        <section aria-labelledby="skillsTitle">
-          <h2 id="skillsTitle" class="mb-3 text-lg font-semibold">Kỹ năng</h2>
-          <div id="skills" class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3"></div>
-        </section>
+    <main id="main" tabindex="-1" class="outline-none mx-auto w-full max-w-[1232px] px-5 pb-16 pt-8 sm:px-8 lg:px-14 lg:pb-24 lg:pt-12">
+      <!-- Tab Tổng quan — kiểu ở src/app.css (.ov-*), theo bản nháp drafts/taste-overview -->
+      <div id="viewOverview" class="ov">
+        <section id="hero" class="ov-hero" aria-labelledby="heroTitle"></section>
+        <section id="progress" class="ov-block" aria-labelledby="progressTitle"></section>
+        <section id="skills" class="ov-block" aria-labelledby="skillsTitle"></section>
       </div>
       <!-- Tab Tiến bộ (#tien-bo) — js/view-progress.js -->
       <div id="viewProgress" hidden></div>
@@ -45,11 +43,11 @@
   <!-- Thanh bên dạng cây -->
   <div class="drawer-side z-40">
     <label for="navToggle" class="drawer-overlay" aria-label="Đóng menu"></label>
-    <aside class="flex min-h-full w-72 flex-col border-r border-base-300 bg-base-100">
+    <aside class="flex min-h-full w-72 flex-col border-r border-base-300 bg-base-200">
       <a href="index.html" class="flex items-center gap-3 px-5 pb-3 pt-5">
         <span class="grid size-10 place-items-center rounded-xl bg-primary text-base font-bold text-primary-content shadow-sm">A</span>
         <span class="leading-tight">
-          <span class="block font-semibold">Ôn thi <span class="text-primary">Aptis</span></span>
+          <span class="block font-semibold">Ôn thi Aptis</span>
           <span class="block text-xs text-base-content/55">General · tự học</span>
         </span>
       </a>

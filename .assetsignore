@@ -20,3 +20,6 @@ aptis-architecture.excalidraw
 scripts
 .dev.vars
 .gitignore
+
+# Bản nháp giao diện (có bản sao tiến độ) — không đưa lên web
+drafts
