@@ -137,9 +137,9 @@
     var inner = src
       ? '<img src="' + src + '" class="w-full rounded-box border border-base-300 object-cover" alt="' + esc(caption || 'Ảnh đề bài') + '">' +
         (editable ? '<div class="mt-1 flex gap-1"><button class="btn btn-ghost btn-xs" data-pic-pick="' + key + '">Đổi ảnh</button><button class="btn btn-ghost btn-xs" data-pic-del="' + key + '">Xoá</button></div>' : '')
-      : '<button class="grid aspect-[4/3] w-full place-items-center rounded-box border-2 border-dashed border-base-300 bg-base-200/50 p-4 text-center text-sm text-base-content/60 hover:border-primary/50" data-pic-pick="' + key + '">' +
-        '<span>' + icon('download', 'size-6 mx-auto mb-1') + '<b class="block">' + esc(hint || 'Bấm để thêm ảnh') + '</b><span class="text-xs">' + (hint ? 'Tạo ảnh cảnh này rồi bấm để tải lên' : 'Tạo ảnh theo prompt rồi tải lên') + '</span></span></button>';
-    return pair ? '<figure>' + inner + '<figcaption class="mt-1 text-center text-xs text-base-content/60">' + caption + '</figcaption></figure>' : '<div class="max-w-md">' + inner + '</div>';
+      : '<button class="grid aspect-[4/3] w-full place-items-center rounded-box border-2 border-dashed border-base-300 bg-base-200/50 p-4 text-center text-sm text-base-content/65 hover:border-primary/50" data-pic-pick="' + key + '">' +
+        '<span>' + icon('download', 'size-6 mx-auto mb-1') + '<b class="block">' + esc(hint || 'Bấm để thêm ảnh') + '</b><span class="text-[13px]">' + (hint ? 'Tạo ảnh cảnh này rồi bấm để tải lên' : 'Tạo ảnh theo prompt rồi tải lên') + '</span></span></button>';
+    return pair ? '<figure>' + inner + '<figcaption class="mt-1 text-center text-[13px] text-base-content/65">' + caption + '</figcaption></figure>' : '<div class="max-w-md">' + inner + '</div>';
   }
   function pictures(d, deck) {
     if (!d.hasImg) return '';
@@ -160,7 +160,7 @@
     var count = function (pf) { return E.buildList(D, 0, pf).items.length; };
     var card = function (pf, title, sub) {
       return '<div class="rounded-box border border-base-300 bg-base-100 p-4"><div class="flex items-start justify-between gap-2"><div><div class="font-semibold">' + title + '</div>' +
-        '<div class="text-xs text-base-content/60">' + sub + '</div></div><button class="btn btn-sm" data-pf-start="' + pf + '">Luyện</button></div></div>';
+        '<div class="text-[13px] text-base-content/65">' + sub + '</div></div><button class="ov-link -mr-1 -mt-2.5 shrink-0" data-pf-start="' + pf + '">Luyện' + icon('arrow', 'size-3.5') + '</button></div></div>';
     };
     return card(1, 'Part 1', 'bộ ' + count(1) + ' câu, qua mọi đề') + card(2, 'Part 2', count(2) + ' câu · tả tranh') + card(3, 'Part 3', count(3) + ' câu · so sánh 2 tranh') + card(4, 'Part 4', count(4) + ' câu · nói dài');
   }
@@ -182,14 +182,14 @@
         RUN.statTile('Đã ôn', sum.done + '/' + DECK.length + ' đề', 'gồm ' + E.FOCUS + ' đề trọng tâm') +
         RUN.statTile('Lần AI chấm', String(graded), 'cộng dồn mọi đề') +
       '</div>' +
-      '<section><div class="mb-3"><h2 class="text-lg font-semibold">' + E.FOCUS + ' đề trọng tâm</h2>' +
-        '<p class="text-sm text-base-content/60">Luyện tập: nghe mẫu, đọc theo, thu âm, gửi AI chấm. Thi cả đề: như thật (~12 phút), tự ghi âm và AI chấm từng bản ghi.</p></div>' +
+      '<section><div class="mb-5"><h2 class="text-2xl font-medium tracking-tight">' + E.FOCUS + ' đề trọng tâm</h2>' +
+        '<p class="mt-1 text-base-content/70">Luyện tập: nghe mẫu, đọc theo, thu âm, gửi AI chấm. Thi cả đề: như thật (~12 phút), tự ghi âm và AI chấm từng bản ghi.</p></div>' +
         '<div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">' + E.ORDER.slice(0, E.FOCUS).map(card).join('') + '</div></section>' +
-      '<section><div class="mb-3"><h2 class="text-lg font-semibold">Đề phụ</h2><p class="text-sm text-base-content/60">Trùng chủ đề với đề trọng tâm.</p></div>' +
+      '<section><div class="mb-5"><h2 class="text-2xl font-medium tracking-tight">Đề phụ</h2><p class="mt-1 text-base-content/70">Trùng chủ đề với đề trọng tâm.</p></div>' +
         '<div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">' + E.ORDER.slice(E.FOCUS).map(card).join('') + '</div></section>' +
-      '<section><div class="mb-3"><h2 class="text-lg font-semibold">Luyện theo Part</h2><p class="text-sm text-base-content/60">Gom một Part của mọi đề vào một danh sách.</p></div>' +
+      '<section><div class="mb-5"><h2 class="text-2xl font-medium tracking-tight">Luyện theo Part</h2><p class="mt-1 text-base-content/70">Gom một Part của mọi đề vào một danh sách.</p></div>' +
         '<div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">' + partCards() + '</div></section>';
-    $('speakingApp').innerHTML = '<div class="space-y-6">' +
+    $('speakingApp').innerHTML = '<div class="space-y-12">' +
       RUN.pageHeader('speaking', 'Speaking', DECK.length + ' đề · 4 phần · thi thật khoảng 12 phút. Nghe mẫu, đọc theo, thu âm và gửi AI chấm.') + tabs() + body + '</div>';
     if (S.tab === 'outline') { var host = $('guideHost'), tpl = $('speakingGuide'); if (host && tpl) host.appendChild(tpl.content.cloneNode(true)); }
   }
@@ -199,7 +199,7 @@
       DECK.filter(function (e) { return (e.vocab || []).length; }).length + ' đề. Từ có nhãn "↻ dùng lại" xuất hiện ở nhiều đề — học trước.</span></div>' +
       '<div class="grid gap-4 lg:grid-cols-2">' + E.ORDER.map(function (n) {
         var e = DECK[n - 1], voc = e.vocab || []; if (!voc.length) return '';
-        return '<div class="card border border-base-300 bg-base-100"><div class="card-body gap-1 p-4"><h3 class="font-semibold">' + esc(e.title) + ' <span class="text-sm font-normal text-base-content/55">(' + voc.length + ' từ)</span></h3>' +
+        return '<div class="card rounded-3xl border border-base-300 bg-base-100"><div class="card-body gap-1 p-4"><h3 class="font-semibold">' + esc(e.title) + ' <span class="text-sm font-normal text-base-content/65">(' + voc.length + ' từ)</span></h3>' +
           voc.map(function (v) { return window.AptisFlashcard.vocRow(v, cnt[v.en.toLowerCase()] > 1); }).join('') + '</div></div>';
       }).join('') + '</div>';
   }
@@ -218,7 +218,7 @@
     return S.pf === 1 ? 'Part 1 · bộ ' + window.DATA.length + ' câu' : 'Part ' + S.pf + ' · ' + window.DATA.length + ' câu, mọi đề';
   }
   function topBar() {
-    return '<div class="sticky top-14 z-20 -mx-4 -mt-6 border-b border-base-300 bg-base-200/95 px-4 py-3 backdrop-blur sm:-mx-6 sm:px-6 lg:top-0 lg:-mx-8 lg:-mt-8 lg:px-8">' +
+    return '<div class="sticky top-14 z-20 -mx-5 -mt-8 border-b border-base-300 bg-base-200/95 px-5 py-3 backdrop-blur sm:-mx-8 sm:px-8 lg:top-0 lg:-mx-14 lg:-mt-12 lg:px-14">' +
       '<div class="flex flex-wrap items-center gap-x-3 gap-y-2">' +
         '<button class="btn btn-ghost btn-sm -ml-2 gap-1" data-s="back">' + icon('back', 'size-4') + '<span class="hidden sm:inline">Danh sách đề</span></button>' +
         '<span class="min-w-0 flex-1 truncate font-semibold">' + title() + '</span>' +
@@ -270,7 +270,7 @@
       return '<div class="' + ROW + '" data-srow="' + si + '">' +
         '<span class="grid size-7 shrink-0 place-items-center rounded-lg bg-secondary text-sm font-bold text-secondary-content">' + (si + 1) + '</span>' +
         '<div class="min-w-0 flex-1"><p class="text-[15px] leading-relaxed">' + txt + '</p>' +
-          (S.ipa && d.ipa && d.ipa[si] ? '<p class="mt-0.5 font-mono text-xs text-base-content/55">' + esc(d.ipa[si]) + '</p>' : '') +
+          (S.ipa && d.ipa && d.ipa[si] ? '<p class="mt-0.5 font-mono text-[13px] text-base-content/65">' + esc(d.ipa[si]) + '</p>' : '') +
           (S.vi && d.vi_each && d.vi_each[si] ? '<p class="mt-0.5 text-sm text-base-content/65">' + esc(d.vi_each[si]) + '</p>' : '') +
           (one ? oneResult(one) : '') +
         '</div>' +
@@ -284,7 +284,7 @@
     if (!r.cmp) return '<p class="mt-2 text-sm"><b>Máy không nghe được gì.</b> Hãy đọc to, rõ hơn.' + (r.url ? ' <button class="btn btn-ghost btn-xs" data-play-one>Nghe lại</button>' : '') + '</p>';
     var row = r.cmp.rows[0];
     return '<div class="mt-2 rounded-box bg-base-200/60 px-3 py-2 text-sm"><p class="leading-relaxed">' + row.html + '</p>' +
-      '<p class="mt-1"><span class="' + TONE[tone(row.pct)] + '">' + row.pct + '%</span> (' + row.ok + '/' + row.total + ' từ khớp) · <span class="text-base-content/60">Máy nghe: ' + esc(r.heard) + '</span>' +
+      '<p class="mt-1"><span class="' + TONE[tone(row.pct)] + '">' + row.pct + '%</span> (' + row.ok + '/' + row.total + ' từ khớp) · <span class="text-base-content/65">Máy nghe: ' + esc(r.heard) + '</span>' +
       (r.url ? ' <button class="btn btn-ghost btn-xs" data-play-one>Nghe lại bản thu</button>' : '') + '</p></div>';
   }
 
@@ -300,11 +300,11 @@
     var pron = (r.pronunciation || []).length ? '<p class="mt-2"><b>Phát âm cần sửa:</b> ' + r.pronunciation.map(function (x) { return '<b>' + esc(x.word) + '</b> <span class="text-base-content/65">' + esc(x.tip) + '</span>'; }).join(' · ') + '</p>' : '';
     return '<div class="rounded-box border border-primary/30 bg-base-100 px-4 py-3 text-sm">' +
       '<p><span class="' + TONE[tone(A.pct)] + ' font-semibold">AI chấm: ' + (r.bandMax ? 'band ' + esc(String(r.band)) + '/' + esc(String(r.bandMax)) + ' · ' : '') + esc(String(r.overall)) + '/10' + (r.cefr ? ' · ' + esc(r.cefr) : '') + '</span> ' +
-        '<span class="text-xs text-base-content/55">' + Math.round(A.dur) + 's / yêu cầu ~' + (E.PART_SEC[E.partOf(q())] || 45) + 's' + (r.hadAudio === false ? ' · không gửi được file ghi âm, chấm theo bản chữ' : '') + '</span></p>' +
+        '<span class="text-[13px] text-base-content/65">' + Math.round(A.dur) + 's / yêu cầu ~' + (E.PART_SEC[E.partOf(q())] || 45) + 's' + (r.hadAudio === false ? ' · không gửi được file ghi âm, chấm theo bản chữ' : '') + '</span></p>' +
       (r.summary ? '<p class="mt-2">' + esc(r.summary) + '</p>' : '') + (crit ? '<ul class="mt-2 space-y-1.5">' + crit + '</ul>' : '') + pron +
       '<p class="mt-2"><b>AI nghe được:</b> <i>' + esc(r.transcript || '') + '</i></p>' +
       '<div class="mt-2 rounded-box bg-success/5 px-3 py-2"><b>Bản nói tốt hơn:</b> <button class="btn btn-ghost btn-xs" data-say="' + esc(r.better || '') + '">' + icon('listening', 'size-3.5') + '</button><br>' + esc(r.better || '') + '</div>' +
-      '<p class="mt-2 text-xs text-base-content/55">Điểm đã ghi vào tiến độ đề (TB ' + A.pr.lastScore + '% · ' + A.pr.pronCount + ' lần chấm)' + (r.tokens ? ' · ' + (r.tokens.total || 0) + ' token' : '') + '</p></div>';
+      '<p class="mt-2 text-[13px] text-base-content/65">Điểm đã ghi vào tiến độ đề (TB ' + A.pr.lastScore + '% · ' + A.pr.pronCount + ' lần chấm)' + (r.tokens ? ' · ' + (r.tokens.total || 0) + ' token' : '') + '</p></div>';
   }
   function compareBox(d) {
     var C = S.cmp; if (C === undefined || C === null && !S.take) return '';
@@ -312,12 +312,12 @@
     var msg = C.overall >= 85 ? 'Tuyệt vời! Phát âm rất rõ.' : C.overall >= 65 ? 'Khá ổn — chú ý các từ gạch đỏ.' : 'Cần luyện thêm các từ gạch đỏ.';
     return '<details class="rounded-box border border-base-300 bg-base-100 px-4 py-3 text-sm"' + (S.ai ? '' : ' open') + '><summary class="cursor-pointer font-semibold">Máy bắt chữ — đối chiếu bài mẫu (để luyện đọc theo, không tính điểm) · khớp ' + C.overall + '%</summary>' +
       '<div class="mt-2 space-y-2">' + C.rows.map(function (r, si) {
-        return '<div><p class="leading-relaxed">' + r.html + '</p>' + (d.vi_each && d.vi_each[si] ? '<p class="text-base-content/60">' + esc(d.vi_each[si]) + '</p>' : '') +
-          '<p class="text-xs">Câu ' + (si + 1) + ': <span class="' + TONE[tone(r.pct)] + '">' + r.pct + '%</span> (' + r.ok + '/' + r.total + ' từ khớp)</p></div>';
+        return '<div><p class="leading-relaxed">' + r.html + '</p>' + (d.vi_each && d.vi_each[si] ? '<p class="text-base-content/65">' + esc(d.vi_each[si]) + '</p>' : '') +
+          '<p class="text-[13px]">Câu ' + (si + 1) + ': <span class="' + TONE[tone(r.pct)] + '">' + r.pct + '%</span> (' + r.ok + '/' + r.total + ' từ khớp)</p></div>';
       }).join('') + '</div>' +
       '<p class="mt-2"><b>Máy nghe được:</b> ' + esc(S.take ? S.take.text || '(không có)' : '') + '</p>' +
-      '<p class="mt-1 text-base-content/60">Khớp bài mẫu ' + C.overall + '% (' + C.ok + '/' + C.total + ' từ) — ' + msg + ' Điểm thật: bấm "Gửi AI chấm".</p>' +
-      '<p class="mt-1 text-xs text-base-content/50">Lưu ý: đây là kiểm tra gián tiếp qua nhận giọng nói, không phải chấm điểm phát âm chính thức. Từ bị đỏ có thể do máy nghe nhầm hoặc do bạn nói nhanh / nuốt âm.</p></details>';
+      '<p class="mt-1 text-base-content/65">Khớp bài mẫu ' + C.overall + '% (' + C.ok + '/' + C.total + ' từ) — ' + msg + ' Điểm thật: bấm "Gửi AI chấm".</p>' +
+      '<p class="mt-1 text-[13px] text-base-content/65">Lưu ý: đây là kiểm tra gián tiếp qua nhận giọng nói, không phải chấm điểm phát âm chính thức. Từ bị đỏ có thể do máy nghe nhầm hoặc do bạn nói nhanh / nuốt âm.</p></details>';
   }
 
   function questionCard() {
@@ -325,23 +325,23 @@
     if (d.isVocab) {
       if (FC.active()) return FC.html();
       var voc = DECK[S.de].vocab || [], cnt = V.vocabCounts(DECK), reused = voc.filter(function (v) { return cnt[v.en.toLowerCase()] > 1; }).length;
-      return '<div class="card border border-base-300 bg-base-100"><div class="card-body gap-3 p-5 sm:p-6">' +
-        '<p class="text-xs font-semibold uppercase tracking-wider text-primary">Từ vựng — ' + esc(DECK[S.de].title) + '</p>' +
+      return '<div class="card rounded-3xl border border-base-300 bg-base-100"><div class="card-body gap-3 p-5 sm:p-6">' +
+        '<p class="text-[13px] font-medium text-primary">Từ vựng — ' + esc(DECK[S.de].title) + '</p>' +
         '<p class="text-sm">Đề này có <b>' + voc.length + ' từ</b> (tô nền xanh trong bài) — <b>' + (voc.length - reused) + ' từ mới</b> · ' + reused + ' dùng lại.</p>' +
         '<button class="btn btn-primary w-fit" data-s="fc">' + icon('vocab', 'size-4') + 'Học flashcard — nghe · gõ chính tả · đọc to</button>' +
         '<div>' + voc.map(function (v) { return window.AptisFlashcard.vocRow(v, false); }).join('') + '</div></div></div>';
     }
-    return '<div class="card border border-base-300 bg-base-100"><div class="card-body gap-4 p-5 sm:p-6">' +
-      '<div><p class="text-xs font-semibold uppercase tracking-wider text-primary">' + esc(window.DATALAB[cur()] || d.badge) + '</p>' +
+    return '<div class="card rounded-3xl border border-base-300 bg-base-100"><div class="card-body gap-4 p-5 sm:p-6">' +
+      '<div><p class="text-[13px] font-medium text-primary">' + esc(window.DATALAB[cur()] || d.badge) + '</p>' +
         '<h2 class="mt-1 text-xl font-semibold leading-snug">' + esc(d.q) + '</h2>' +
-        '<p class="mt-1 text-sm text-base-content/60">' + d.sentences.length + ' câu mẫu · ' + (p.prep ? 'chuẩn bị 1 phút, nói 2 phút' : 'nói ' + p.talk + ' giây') + '</p></div>' +
+        '<p class="mt-1 text-sm text-base-content/65">' + d.sentences.length + ' câu mẫu · ' + (p.prep ? 'chuẩn bị 1 phút, nói 2 phút' : 'nói ' + p.talk + ' giây') + '</p></div>' +
       pictures(d, deck) +
       '<div class="flex flex-wrap gap-2">' +
         (playing ? '<button class="btn btn-sm" data-s="stop">' + icon('x', 'size-4') + 'Dừng</button>' : '<button class="btn btn-sm btn-secondary" data-s="play">' + icon('play', 'size-4') + 'Nghe cả đoạn</button>') +
         '<button class="btn btn-sm ' + (S.loop ? 'btn-secondary btn-outline' : 'btn-ghost border border-base-300') + '" data-s="loop" aria-pressed="' + S.loop + '">' + icon('redo', 'size-4') + 'Lặp: ' + (S.loop ? 'bật' : 'tắt') + '</button>' +
         '<button class="btn btn-sm btn-ghost border border-base-300" data-s="azure" title="Luyện phát âm từng câu với Azure: nghe giọng mẫu, thu âm, chấm từng âm (IPA), từ thiếu / thừa, ngữ điệu">🎯 Luyện phát âm (Azure)</button></div>' +
       '<div class="space-y-2">' + sentenceRows(d) + '</div>' +
-      '<p class="text-xs text-base-content/55"><span class="' + SEG[1] + '">khung</span> cần thuộc · <span class="' + SEG[2] + '">từ vựng</span> của đề · 🔊 nghe từng câu · 🎙 thu & chấm riêng câu đó · 🎯 chấm phát âm từng âm (Azure)</p>' +
+      '<p class="text-[13px] text-base-content/65"><span class="' + SEG[1] + '">khung</span> cần thuộc · <span class="' + SEG[2] + '">từ vựng</span> của đề · 🔊 nghe từng câu · 🎙 thu & chấm riêng câu đó · 🎯 chấm phát âm từng âm (Azure)</p>' +
       // đồng hồ
       '<div class="rounded-box border border-base-300 bg-base-200/50 p-3"><div class="flex flex-wrap items-center gap-3">' +
         '<button class="btn btn-sm" id="spTimerBtn" data-s="timer"></button><span id="spTimer" class="text-2xl font-bold tabular-nums"></span></div>' +
@@ -352,7 +352,7 @@
         (S.rec || !S.recUrl ? '' : '<button class="btn btn-ghost btn-sm" data-s="playback">' + icon('redo', 'size-4') + 'Nghe lại bản thu</button>') +
         (S.take && S.take.q === cur() && !recOn ? (!AI.canUse() && !(S.ai && S.ai.data) ? RUN.aiLoginBtn('btn-secondary btn-outline btn-sm') :
           '<button class="btn btn-secondary btn-sm" data-s="grade"' + (S.ai && (S.ai.busy || S.ai.data) ? ' disabled' : '') + '>' + icon('checks', 'size-4') + (S.ai && S.ai.data ? 'Đã chấm bản này' : 'Gửi AI chấm') + '</button>') : '') +
-        '<span class="text-sm text-base-content/60">' + (!SR_OK ? 'Trình duyệt này không hỗ trợ micro / nhận giọng nói — hãy dùng Chrome hoặc Edge.' : recOn ? 'Đang nghe… trả lời bằng tiếng Anh rồi bấm Dừng.' : S.take ? 'Ưng bản thu thì bấm Gửi AI chấm (10–30 giây), chưa ưng thì thu lại.' : 'Bấm rồi trả lời bằng tiếng Anh — bấm Dừng để xem máy bắt chữ.') + '</span></div>' +
+        '<span class="text-sm text-base-content/65">' + (!SR_OK ? 'Trình duyệt này không hỗ trợ micro / nhận giọng nói — hãy dùng Chrome hoặc Edge.' : recOn ? 'Đang nghe… trả lời bằng tiếng Anh rồi bấm Dừng.' : S.take ? 'Ưng bản thu thì bấm Gửi AI chấm (10–30 giây), chưa ưng thì thu lại.' : 'Bấm rồi trả lời bằng tiếng Anh — bấm Dừng để xem máy bắt chữ.') + '</span></div>' +
       aiBox() + compareBox(d) +
       // bản dịch
       '<details class="rounded-box border border-base-300 px-4 py-2"' + (S.vi ? ' open' : '') + ' data-vi><summary class="cursor-pointer text-sm font-semibold">Bản dịch tiếng Việt</summary><p class="mt-2 text-sm text-base-content/75">' + esc(d.vi || '') + '</p></details>' +
@@ -361,8 +361,8 @@
 
   function sideCard(st) {
     var prog = st.prog || {}, pr = (prog.speaking || {})[keyOf(cur())];
-    return '<div class="card border border-base-300 bg-base-100 lg:sticky lg:top-40"><div class="card-body gap-3 p-4">' +
-      '<h2 class="text-sm font-semibold uppercase tracking-wider text-base-content/60">Giọng đọc mẫu</h2>' +
+    return '<div class="card rounded-3xl border border-base-300 bg-base-100 lg:sticky lg:top-40"><div class="card-body gap-3 p-4">' +
+      '<h2 class="font-medium">Giọng đọc mẫu</h2>' +
       '<select id="spVoice" class="select select-sm w-full" aria-label="Giọng đọc">' + voiceOptions() + '</select>' +
       '<label class="flex items-center gap-2 text-sm">Tốc độ <input id="spRate" type="range" min="0.5" max="1.1" step="0.05" value="' + S.rate + '" class="range range-xs flex-1"><span id="spRateVal" class="tabular-nums">' + S.rate.toFixed(2).replace(/0$/, '') + '×</span></label>' +
       '<label class="flex cursor-pointer items-center gap-2 text-sm"><input type="checkbox" class="toggle toggle-sm" data-s="ipa"' + (S.ipa ? ' checked' : '') + '>Phiên âm IPA</label>' +
@@ -370,7 +370,7 @@
       '<div class="divider my-0"></div>' +
       '<p class="text-sm">' + (pr ? 'Đề này: <b>' + pr.attempts + '</b> lượt ôn' + (pr.pronCount ? ' · điểm TB <b class="text-success">' + pr.lastScore + '%</b> (' + pr.pronCount + ' lần chấm) · tốt nhất ' + pr.bestScore + '%' : '') : 'Đề này chưa có lượt ôn.') + '</p>' +
       (S.pf === 0 ? '<button class="btn btn-sm btn-outline border-base-300" data-s="review">' + icon('checks', 'size-4') + 'Ghi 1 lượt ôn đề</button>' : '') +
-      '<p class="text-xs text-base-content/55">← → đổi câu (khi không gõ). Cách luyện: nghe cả đoạn, rồi 🔊 từng câu và đọc theo; chỉnh tốc độ chậm (0.7×) rồi tăng dần.</p>' +
+      '<p class="text-[13px] text-base-content/65">← → đổi câu (khi không gõ). Cách luyện: nghe cả đoạn, rồi 🔊 từng câu và đọc theo; chỉnh tốc độ chậm (0.7×) rồi tăng dần.</p>' +
       '</div></div>';
   }
 
@@ -543,11 +543,11 @@
   function exPics(d, deck) {
     var upKey = d.up || (deck.id + '_' + d.badge), p1 = d.img || deck.img || USERIMG[upKey + '_a'], p2 = d.img2 || deck.img2 || USERIMG[upKey + '_b'];
     if (!d.hasImg) return '';
-    if (d.img2 || d.pair) return '<div class="grid grid-cols-2 gap-3">' + [p1, p2].map(function (src, k) { return src ? '<figure><img src="' + src + '" class="w-full rounded-box border border-base-300" alt="Picture ' + (k + 1) + '"><figcaption class="mt-1 text-center text-xs">Picture ' + (k + 1) + '</figcaption></figure>' : ''; }).join('') + '</div>';
+    if (d.img2 || d.pair) return '<div class="grid grid-cols-2 gap-3">' + [p1, p2].map(function (src, k) { return src ? '<figure><img src="' + src + '" class="w-full rounded-box border border-base-300" alt="Picture ' + (k + 1) + '"><figcaption class="mt-1 text-center text-[13px]">Picture ' + (k + 1) + '</figcaption></figure>' : ''; }).join('') + '</div>';
     return p1 ? '<img src="' + p1 + '" class="max-w-md rounded-box border border-base-300" alt="Ảnh đề bài">' : '';
   }
   function exSample(st) {
-    return '<details class="text-sm"><summary class="cursor-pointer text-base-content/60">Xem bài mẫu</summary>' + st.qs.map(function (x) {
+    return '<details class="text-sm"><summary class="cursor-pointer text-base-content/65">Xem bài mẫu</summary>' + st.qs.map(function (x) {
       return (st.qs.length > 1 ? '<p class="mt-2 font-semibold">' + esc(x.q) + '</p>' : '') + '<p class="mt-1">' + esc((x.sentences || []).map(E.sentencePlain).join(' ').replace(/\s+/g, ' ').trim()) + '</p>';
     }).join('') + '</details>';
   }
@@ -561,9 +561,9 @@
   function exRender() {
     var st = EX.steps[EX.i], deck = DECK[EX.de], same = EX.steps.filter(function (x) { return x.part === st.part; });
     var qh = st.qs.length > 1 ? '<ol class="list-decimal space-y-1 pl-5">' + st.qs.map(function (x) { return '<li>' + esc(x.q) + '</li>'; }).join('') + '</ol>' : esc(st.qs[0].q);
-    $('speakingApp').innerHTML = '<div class="mx-auto max-w-3xl space-y-4"><div class="card border border-base-300 bg-base-100"><div class="card-body gap-4 p-5 sm:p-6">' +
+    $('speakingApp').innerHTML = '<div class="mx-auto max-w-3xl space-y-4"><div class="card rounded-3xl border border-base-300 bg-base-100"><div class="card-body gap-4 p-5 sm:p-6">' +
       '<div class="flex flex-wrap gap-1.5">' + exChips() + '</div>' +
-      '<p class="text-xs font-semibold uppercase tracking-wider text-primary">' + esc(deck.title.split(' — ')[0]) + ' · Part ' + st.part.slice(1) + (same.length > 1 ? ' · câu ' + (same.indexOf(st) + 1) + '/' + same.length : '') + ' · bước ' + (EX.i + 1) + '/' + EX.steps.length + '</p>' +
+      '<p class="text-[13px] font-medium text-primary">' + esc(deck.title.split(' — ')[0]) + ' · Part ' + st.part.slice(1) + (same.length > 1 ? ' · câu ' + (same.indexOf(st) + 1) + '/' + same.length : '') + ' · bước ' + (EX.i + 1) + '/' + EX.steps.length + '</p>' +
       '<div class="text-xl font-semibold leading-snug">' + qh + '</div>' + exPics(st.qs[0], deck) +
       '<div class="flex items-center justify-between gap-3"><span id="exPhase" class="font-semibold"></span><span id="exTime" class="text-3xl font-bold tabular-nums"></span></div>' +
       '<progress id="exBar" class="' + BAR.idle + '" value="100" max="100"></progress>' +
@@ -636,12 +636,12 @@
           : '<div role="alert" class="alert alert-error alert-soft text-sm">AI chưa chấm được bản ghi nào nên chưa lưu kết quả. Kiểm tra mạng / micro rồi bấm Thi lại.</div>')
       : (function () { var a = Score.to50(R.pct), c = Score.cefrOf('speaking', a);
           return '<div class="flex flex-wrap items-end gap-x-5 gap-y-1"><span class="text-4xl font-bold tabular-nums">' + R.avg10.toFixed(1) + '/10</span>' +
-            '<span class="pb-1 text-lg"><b class="' + LEVEL[Score.goalLevel(DEF, a)].text + '">≈ ' + a + '/50' + (c ? ' · ' + c : '') + '</b> <span class="text-sm text-base-content/55">(ước tính)</span></span></div>' +
-            '<p class="text-sm text-base-content/60">Đã lưu kết quả thi: ' + R.pct + '% · ' + fmt(EX.sec) + ' · lần thứ ' + EX.saved.attempts + ' của đề này' + (R.graded.length < 4 ? ' · có Part chưa chấm được — điểm tính trên ' + R.graded.length + ' Part' : '') + '.</p>'; })();
+            '<span class="pb-1 text-lg"><b class="' + LEVEL[Score.goalLevel(DEF, a)].text + '">≈ ' + a + '/50' + (c ? ' · ' + c : '') + '</b> <span class="text-sm text-base-content/65">(ước tính)</span></span></div>' +
+            '<p class="text-sm text-base-content/65">Đã lưu kết quả thi: ' + R.pct + '% · ' + fmt(EX.sec) + ' · lần thứ ' + EX.saved.attempts + ' của đề này' + (R.graded.length < 4 ? ' · có Part chưa chấm được — điểm tính trên ' + R.graded.length + ' Part' : '') + '.</p>'; })();
     var answers = EX.steps.map(function (st, i) {
       var r = st.ai, sc = r ? Math.max(0, Math.min(10, +r.overall || 0)) : null;
       var tag = r ? '<span class="' + TONE[tone(sc * 10)] + '">' + (r.bandMax ? 'band ' + esc(String(r.band)) + '/' + esc(String(r.bandMax)) + ' · ' : '') + sc + '/10' + (r.cefr ? ' · ' + esc(r.cefr) : '') + '</span>'
-        : st.err ? '<span class="badge badge-soft badge-error">' + esc(st.err) + '</span>' : '<span class="text-xs text-base-content/55">đang chấm…</span>';
+        : st.err ? '<span class="badge badge-soft badge-error">' + esc(st.err) + '</span>' : '<span class="text-[13px] text-base-content/65">đang chấm…</span>';
       var det = r ? '<details class="mt-1 text-sm"><summary class="cursor-pointer">Nhận xét chi tiết</summary><p class="mt-1">' + esc(r.summary || '') + '</p>' +
         (r.criteria || []).map(function (c) { return '<p class="mt-1"><span class="badge badge-ghost badge-sm">' + (+c.score < 0 ? '—' : c.score + '/5') + '</span> <b>' + esc(c.name) + '</b>' + (c.comment ? ' — ' + esc(c.comment) : '') + '</p>'; }).join('') +
         '<p class="mt-1"><b>AI nghe được:</b> <i>' + esc(r.transcript || '') + '</i></p><p class="mt-1"><b>Bản nói tốt hơn:</b> ' + esc(r.better || '') + '</p></details>' : '';
@@ -649,11 +649,11 @@
         '<span class="min-w-0 flex-1 text-sm">' + st.qs.map(function (x) { return esc(x.q); }).join('<br>') + '</span>' +
         (st.url ? '<button class="btn btn-ghost btn-xs" data-ex-play="' + i + '">' + icon('redo', 'size-3.5') + 'Nghe lại</button>' : '') + tag + '</div>' + det + exSample(st) + '</div>';
     }).join('');
-    return '<div class="mx-auto max-w-3xl space-y-4"><div class="card border border-primary/30 bg-base-100"><div class="card-body gap-3 p-5 sm:p-6">' +
-      '<p class="text-xs font-semibold uppercase tracking-wider text-base-content/55">✓ Đã nộp bài · ' + esc(deck.title.split(' — ')[0]) + ' · tổng ' + fmt(EX.sec) + '</p>' +
+    return '<div class="mx-auto max-w-3xl space-y-4"><div class="card rounded-3xl border border-primary/30 bg-base-100"><div class="card-body gap-3 p-5 sm:p-6">' +
+      '<p class="text-[13px] font-medium text-base-content/65">✓ Đã nộp bài · ' + esc(deck.title.split(' — ')[0]) + ' · tổng ' + fmt(EX.sec) + '</p>' +
       score + table + '<div class="flex flex-wrap gap-2"><button class="btn btn-primary btn-sm" data-ex="again">' + icon('redo', 'size-4') + 'Thi lại đề này</button>' +
       '<button class="btn btn-sm" data-ex="quit">' + icon('back', 'size-4') + 'Về luyện tập</button></div></div></div>' +
-      '<div class="card border border-base-300 bg-base-100"><div class="card-body p-5 sm:p-6"><h3 class="font-semibold">Từng câu</h3>' + answers + '</div></div></div>';
+      '<div class="card rounded-3xl border border-base-300 bg-base-100"><div class="card-body p-5 sm:p-6"><h3 class="font-semibold">Từng câu</h3>' + answers + '</div></div></div>';
   }
   function exPaintResults() { if (EX && S.screen === 'exam') $('speakingApp').innerHTML = exResultsHtml(); }
   function exGrade(st) {

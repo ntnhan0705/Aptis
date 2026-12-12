@@ -90,21 +90,21 @@
     var byCode = {}; parts.forEach(function (p) { byCode[p.code] = p; });
 
     $('listeningApp').innerHTML =
-      '<div class="space-y-8">' + RUN.pageHeader('listening', 'Listening', n + ' đề · 4 phần · thi thật khoảng 40 phút. Đoạn nghe đọc bằng giọng máy của trình duyệt.') +
+      '<div class="space-y-12">' + RUN.pageHeader('listening', 'Listening', n + ' đề · 4 phần · thi thật khoảng 40 phút. Đoạn nghe đọc bằng giọng máy của trình duyệt.') +
       '<div class="grid grid-cols-3 gap-2 sm:gap-3">' +
         RUN.statTile('Hiện tại', ab ? '<span class="' + LEVEL[ab.level].text + '">' + UI.abText(ab) + '</span>' : '—', ab ? UI.goalLabel(ab.level, ab) + ' · TB 3 lượt gần nhất' : 'Làm 1 đề để có điểm') +
         RUN.statTile('Đã làm', done + '/' + n + ' đề', done < n ? 'còn ' + (n - done) + ' đề chưa làm' : 'đã làm hết') +
         RUN.statTile('Part yếu', known.length ? esc(E.PART_SHORT[known[0].code] || known[0].label) + ' · ' + known[0].acc + '%' : '—', known.length ? 'tỉ lệ câu đúng, gộp mọi đề' : 'chưa đủ dữ liệu') +
       '</div>' +
-      '<section><div class="mb-3"><h2 class="text-lg font-semibold">Làm trọn đề</h2>' +
-        '<p class="text-sm text-base-content/60">25 câu mỗi đề. Điểm quy ra thang Aptis 0–50 (ước tính). Thi bấm giờ: mỗi Part có quỹ thời gian riêng.</p></div>' +
+      '<section><div class="mb-5"><h2 class="text-2xl font-medium tracking-tight">Làm trọn đề</h2>' +
+        '<p class="mt-1 text-base-content/70">25 câu mỗi đề. Điểm quy ra thang Aptis 0–50 (ước tính). Thi bấm giờ: mỗi Part có quỹ thời gian riêng.</p></div>' +
         '<div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">' +
           D.TESTS.map(function (t) {
             return RUN.deCard({ id: t.num, label: 'Đề ' + t.num, rec: S['de' + t.num], def: DEF, weak: weakId === 'de' + t.num, topics: E.topicsOf(t) });
           }).join('') +
         '</div></section>' +
-      '<section><div class="mb-3 flex flex-wrap items-end justify-between gap-3"><div><h2 class="text-lg font-semibold">Luyện theo Part</h2>' +
-        '<p class="text-sm text-base-content/60">Gom một Part của cả ' + n + ' đề. Chỉ luyện tập, không lưu điểm.</p></div>' + RUN.shuffleToggle(shufflePref) + '</div>' +
+      '<section><div class="mb-5 flex flex-wrap items-end justify-between gap-3"><div><h2 class="text-2xl font-medium tracking-tight">Luyện theo Part</h2>' +
+        '<p class="mt-1 text-base-content/70">Gom một Part của cả ' + n + ' đề. Chỉ luyện tập, không lưu điểm.</p></div>' + RUN.shuffleToggle(shufflePref) + '</div>' +
         '<div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">' + E.PORDER.map(function (c) {
           return RUN.partCard(c.toLowerCase(), E.PART_SHORT[c], E.PARTLABEL[c].split(' · ')[1] || '', byCode[c]);
         }).join('') + '</div></section>' +
@@ -118,7 +118,7 @@
     var n = it.subs.length;
     return '<div class="mb-4 flex items-center gap-3 rounded-box border border-base-300 bg-base-200/60 p-3">' +
       '<button id="lPlay" class="' + (playing ? PLAY.on : PLAY.idle) + '" aria-label="Phát đoạn nghe">' + icon('play', 'size-5') + '</button>' +
-      '<div class="min-w-0 flex-1"><div class="font-semibold">Nghe lời thoại</div><div class="text-xs text-base-content/60">' + (n > 1 ? '1 đoạn · ' + n + ' câu' : 'Bấm để phát · phím Space') + '</div></div>' +
+      '<div class="min-w-0 flex-1"><div class="font-semibold">Nghe lời thoại</div><div class="text-[13px] text-base-content/65">' + (n > 1 ? '1 đoạn · ' + n + ' câu' : 'Bấm để phát · phím Space') + '</div></div>' +
       '<button id="lRate" class="btn btn-sm btn-ghost tabular-nums" aria-label="Tốc độ đọc">' + rate.toFixed(1) + '×</button></div>';
   }
 
@@ -135,7 +135,7 @@
 
   function body(it, rev, lock, R) {
     var A = R.A, multi = it.subs.length > 1;
-    var h = it.intro ? '<p class="mb-3 text-sm italic text-base-content/65">' + esc(it.intro) + (it.intro_vi ? '<br><span class="not-italic text-base-content/55">' + esc(it.intro_vi) + '</span>' : '') + '</p>' : '';
+    var h = it.intro ? '<p class="mb-3 text-sm italic text-base-content/65">' + esc(it.intro) + (it.intro_vi ? '<br><span class="not-italic text-base-content/65">' + esc(it.intro_vi) + '</span>' : '') + '</p>' : '';
     h += player(it);
     it.subs.forEach(function (sub, si) {
       var v = A.responses[A.cur + '_' + si] || '', ok = E.isCorrect(A.items, A.responses, A.cur, si), ans = E.answerOf(sub);

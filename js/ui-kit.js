@@ -57,7 +57,7 @@
     good: { label: 'Tốt',      text: 'text-success', badge: 'badge badge-soft badge-success badge-sm', bar: 'progress progress-success' },
     fair: { label: 'Khá',      text: 'text-warning', badge: 'badge badge-soft badge-warning badge-sm', bar: 'progress progress-warning' },
     weak: { label: 'Cần ôn',   text: 'text-error',   badge: 'badge badge-soft badge-error badge-sm',   bar: 'progress progress-error' },
-    none: { label: 'Chưa có điểm', text: 'text-base-content/45', badge: 'badge badge-ghost badge-sm', bar: 'progress' }
+    none: { label: 'Chưa có điểm', text: 'text-base-content/65', badge: 'badge badge-ghost badge-sm', bar: 'progress' }
   };
 
   function $(id) { return document.getElementById(id); }
@@ -78,6 +78,17 @@
     return LEVEL[level].label;
   }
 
+  /* Đầu trang chung cho mọi trang (cùng kiểu chữ với trang Tổng quan): nhãn nhỏ, tiêu đề lớn, một câu dẫn.
+     kicker, title: chữ thường (được escape). lead, aside: HTML do trang tự dựng (aside = cụm nút bên phải, có thể bỏ). */
+  function pageHead(kicker, title, lead, aside) {
+    return '<header class="flex flex-wrap items-end justify-between gap-x-8 gap-y-4"><div class="min-w-0">' +
+      '<p class="text-[13px] font-medium text-base-content/65">' + esc(kicker) + '</p>' +
+      '<h1 class="mt-2 text-4xl font-medium leading-[1.05] tracking-[-0.03em] sm:text-[44px]">' + esc(title) + '</h1>' +
+      (lead ? '<p class="mt-3 max-w-[66ch] text-[17px] leading-relaxed text-base-content/80">' + lead + '</p>' : '') +
+      '</div>' + (aside || '') + '</header>';
+  }
+
   window.AptisUI = { ICON: ICON, icon: icon, LEVEL: LEVEL, $: $, esc: esc, fmtDate: fmtDate, fmtDay: fmtDay,
-                     pctText: pctText, num1: num1, name: name, abText: abText, goalName: goalName, goalLabel: goalLabel };
+                     pctText: pctText, num1: num1, name: name, abText: abText, goalName: goalName, goalLabel: goalLabel,
+                     pageHead: pageHead };
 })();

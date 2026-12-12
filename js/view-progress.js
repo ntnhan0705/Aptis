@@ -13,7 +13,7 @@
 
   /* ---------- Khối nhỏ ---------- */
   function eyebrow(ic, text) {
-    return '<p class="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-base-content/55">' + icon(ic, 'size-3.5') + esc(text) + '</p>';
+    return '<p class="flex items-center gap-1.5 text-[13px] font-medium text-base-content/65">' + icon(ic, 'size-3.5') + esc(text) + '</p>';
   }
 
   function trendSentence(t, weakPart) {
@@ -26,11 +26,7 @@
 
   /* ---------- Đầu trang + tóm tắt ---------- */
   function header() {
-    return '<div class="flex items-start gap-4">' +
-      '<span class="grid size-12 shrink-0 place-items-center rounded-2xl border border-base-300 bg-base-100 text-base-content/70">' + icon('up', 'size-6') + '</span>' +
-      '<div><p class="text-xs font-semibold uppercase tracking-[0.14em] text-base-content/55">Cá nhân</p>' +
-      '<h1 class="text-3xl font-bold tracking-tight">Tiến bộ của tôi</h1>' +
-      '<p class="mt-1 text-base-content/65">Điểm quy ra thang Aptis 0–50 và bậc CEFR, cùng cách tính với trang Lộ trình. Mục tiêu mỗi kỹ năng: B2.</p></div></div>';
+    return UI.pageHead('Cá nhân', 'Tiến bộ của tôi', 'Điểm quy ra thang Aptis 0–50 và bậc CEFR, cùng cách tính với trang Lộ trình. Mục tiêu mỗi kỹ năng: B2.');
   }
 
   function summary(r) {
@@ -38,40 +34,40 @@
     var chips = scored.length ? scored.map(function (s) {
       return '<span class="badge badge-outline h-auto gap-1.5 border-base-300 py-1 font-medium">' +
         '<span class="status ' + (s.level === 'good' ? 'status-success' : s.level === 'fair' ? 'status-warning' : 'status-error') + '"></span>' +
-        esc(nm(s.def)) + ' <b class="tabular-nums">' + abText(s.ab) + '</b> <span class="text-base-content/60">· ' + goalLabel(s.level, s.ab) + '</span></span>';
-    }).join('') : '<span class="text-sm text-base-content/55">Chưa có kỹ năng nào có điểm.</span>';
+        esc(nm(s.def)) + ' <b class="tabular-nums">' + abText(s.ab) + '</b> <span class="text-base-content/65">· ' + goalLabel(s.level, s.ab) + '</span></span>';
+    }).join('') : '<span class="text-sm text-base-content/65">Chưa có kỹ năng nào có điểm.</span>';
 
     var best = r.trend.best, trendHtml = best
-      ? '<p class="text-lg font-semibold">' + esc(nm(best.def)) + ' đang tăng <span class="badge badge-soft badge-success align-middle font-semibold">+' + UI.num1(best.delta) + ' điểm</span></p>' +
-        '<p class="mt-1 text-sm text-base-content/60">TB 3 lượt gần nhất ' + best.recent + '/50 (3 lượt trước đó ' + best.prev + '/50).</p>'
-      : '<p class="text-lg font-semibold">Chưa thấy kỹ năng nào tăng</p><p class="mt-1 text-sm text-base-content/60">Cần ít nhất 4 lượt làm một kỹ năng để so sánh.</p>';
+      ? '<p class="text-xl font-medium tracking-tight">' + esc(nm(best.def)) + ' đang tăng <span class="ov-pill ml-1 align-middle">' + icon('up', 'size-3.5 text-success') + '+' + UI.num1(best.delta) + ' điểm</span></p>' +
+        '<p class="mt-1 text-[15px] text-base-content/70">TB 3 lượt gần nhất ' + best.recent + '/50 (3 lượt trước đó ' + best.prev + '/50).</p>'
+      : '<p class="text-xl font-medium tracking-tight">Chưa thấy kỹ năng nào tăng</p><p class="mt-1 text-[15px] text-base-content/70">Cần ít nhất 4 lượt làm một kỹ năng để so sánh.</p>';
 
     var p = r.priorities[0], nextHtml = p
-      ? '<p class="text-lg font-semibold">' + esc(nm(p.def)) + (p.part ? ' · ' + esc(p.part.label) : '') + '</p>' +
-        '<p class="mt-1 text-sm text-base-content/60">' + (p.part ? 'Đúng ' + p.acc + '% số câu (' + p.part.seen + ' lượt câu).' : 'Hiện tại ' + abText(p.ab) + ', mốc ' + UI.goalName(p.ab) + ' ' + p.ab.target + '/50.') + '</p>' +
-        '<a href="' + p.def.file + '" class="btn btn-primary btn-sm mt-3">Ôn ' + esc(nm(p.def)) + icon('arrow', 'size-4') + '</a>'
-      : '<p class="text-lg font-semibold">Mọi phần đều đạt mục tiêu</p><p class="mt-1 text-sm text-base-content/60">Giữ nhịp: làm thêm đề để duy trì.</p>';
+      ? '<p class="text-xl font-medium tracking-tight">' + esc(nm(p.def)) + (p.part ? ' · ' + esc(p.part.label) : '') + '</p>' +
+        '<p class="mt-1 text-[15px] text-base-content/70">' + (p.part ? 'Đúng ' + p.acc + '% số câu (' + p.part.seen + ' lượt câu).' : 'Hiện tại ' + abText(p.ab) + ', mốc ' + UI.goalName(p.ab) + ' ' + p.ab.target + '/50.') + '</p>' +
+        '<a href="' + p.def.file + '" class="ov-btn mt-4">Ôn ' + esc(nm(p.def)) + icon('arrow', 'size-4') + '</a>'
+      : '<p class="text-xl font-medium tracking-tight">Mọi phần đều đạt mục tiêu</p><p class="mt-1 text-[15px] text-base-content/70">Giữ nhịp: làm thêm đề để duy trì.</p>';
 
-    return '<div class="card border border-base-300 bg-base-100"><div class="grid md:grid-cols-3 md:divide-x md:divide-base-300">' +
+    return '<div class="card rounded-3xl border border-base-300 bg-base-100"><div class="grid md:grid-cols-3 md:divide-x md:divide-base-300">' +
       '<div class="space-y-3 p-5 sm:p-6">' + eyebrow('compass', 'Bạn đang ở đâu') + '<div class="flex flex-wrap gap-2">' + chips + '</div>' +
-        '<p class="text-sm text-base-content/55">Đạt mục tiêu ' + r.overview.met + '/' + r.overview.total + ' phần thi · ' + r.attempts + ' lượt đã chấm</p></div>' +
+        '<p class="text-[15px] text-base-content/70">Đạt mục tiêu ' + r.overview.met + '/' + r.overview.total + ' phần thi · ' + r.attempts + ' lượt đã chấm</p></div>' +
       '<div class="space-y-3 border-t border-base-300 p-5 sm:p-6 md:border-t-0">' + eyebrow('up', 'Có khá lên không') + '<div>' + trendHtml + '</div></div>' +
-      '<div class="space-y-3 border-t border-base-300 bg-linear-to-br from-primary/5 to-transparent p-5 sm:p-6 md:border-t-0">' + eyebrow('play', 'Nên làm gì tiếp') + '<div>' + nextHtml + '</div></div>' +
+      '<div class="space-y-3 border-t border-base-300 p-5 sm:p-6 md:border-t-0">' + eyebrow('play', 'Nên làm gì tiếp') + '<div>' + nextHtml + '</div></div>' +
       '</div></div>';
   }
 
-  function statTile(ic, icCls, value, label) {
-    return '<div class="card border border-base-300 bg-base-100"><div class="card-body flex-row items-center gap-4 p-5">' +
-      '<span class="grid size-11 shrink-0 place-items-center rounded-xl ' + icCls + '">' + icon(ic) + '</span>' +
-      '<div><div class="text-2xl font-bold leading-tight">' + value + '</div><div class="text-sm text-base-content/60">' + label + '</div></div></div></div>';
+  /* cùng kiểu ô số liệu với các trang luyện (nhãn trên, số dưới, không ô icon màu) */
+  function statTile(label, value) {
+    return '<div class="min-w-0 rounded-3xl border border-base-300 bg-base-100 p-5 sm:p-6"><div class="text-[13px] font-medium text-base-content/65">' + label + '</div>' +
+      '<div class="mt-1.5 text-[26px] font-medium leading-tight tracking-tight">' + value + '</div></div>';
   }
 
   function tiles(r) {
     var rec = r.best ? esc(nm(r.best.def)) + ' ' + r.best.rec.a + '/50' : '—';
     return '<div class="grid gap-4 sm:grid-cols-3">' +
-      statTile('flame', 'bg-primary/10 text-primary', r.activity.streak + ' tuần', 'học liên tiếp') +
-      statTile('checks', 'bg-base-200 text-base-content/70', String(r.attempts), 'lượt đã chấm') +
-      statTile('trophy', 'bg-warning/15 text-warning', rec, 'kỷ lục một lượt') + '</div>';
+      statTile('Học liên tiếp', r.activity.streak + ' tuần') +
+      statTile('Lượt đã chấm', String(r.attempts)) +
+      statTile('Kỷ lục một lượt', rec) + '</div>';
   }
 
   /* ---------- Nên luyện tiếp (top 3) ---------- */
@@ -82,27 +78,27 @@
       : 'Chưa có điểm theo Part. Hiện tại (TB 3 lượt gần nhất) ' + abText(p.ab) + ', còn thiếu ' + (-p.ab.gap) + ' điểm tới mốc ' + UI.goalName(p.ab) + ' (' + p.ab.target + '/50).';
     var badge = p.part ? lv.label : goalLabel(p.level, p.ab);
     var meter = p.part
-      ? '<progress class="' + lv.bar + ' h-2 flex-1" value="' + p.acc + '" max="100" aria-label="Đúng ' + p.acc + '%"></progress><span class="text-sm font-semibold tabular-nums">' + p.acc + '% đúng</span>'
-      : '<progress class="' + lv.bar + ' h-2 flex-1" value="' + p.ab.cur + '" max="50" aria-label="' + abText(p.ab) + '"></progress><span class="text-sm font-semibold tabular-nums">' + abText(p.ab) + '</span>';
-    return '<div class="card border border-base-300 bg-base-100"><div class="card-body gap-3 p-5">' +
+      ? '<progress class="' + lv.bar + ' h-2 flex-1" value="' + p.acc + '" max="100" aria-label="Đúng ' + p.acc + '%"></progress><span class="text-[15px] font-medium tabular-nums">' + p.acc + '% đúng</span>'
+      : '<progress class="' + lv.bar + ' h-2 flex-1" value="' + p.ab.cur + '" max="50" aria-label="' + abText(p.ab) + '"></progress><span class="text-[15px] font-medium tabular-nums">' + abText(p.ab) + '</span>';
+    return '<div class="card rounded-3xl border border-base-300 bg-base-100"><div class="card-body gap-4 p-6">' +
       '<div class="flex items-start gap-3">' +
-        '<span class="grid size-8 shrink-0 place-items-center rounded-full bg-primary/10 text-sm font-bold text-primary">' + p.rank + '</span>' +
-        '<div class="min-w-0 flex-1"><p class="text-xs font-semibold uppercase tracking-wider text-base-content/55">' + esc(nm(p.def)) + '</p>' +
-        '<p class="text-lg font-semibold leading-tight">' + (p.part ? esc(p.part.label) : 'Toàn kỹ năng') + '</p></div>' +
+        '<span class="grid size-8 shrink-0 place-items-center rounded-full bg-base-200 text-sm font-medium">' + p.rank + '</span>' +
+        '<div class="min-w-0 flex-1"><p class="text-[13px] font-medium text-base-content/65">' + esc(nm(p.def)) + '</p>' +
+        '<p class="text-xl font-medium leading-tight tracking-tight">' + (p.part ? esc(p.part.label) : 'Toàn kỹ năng') + '</p></div>' +
         '<span class="' + lv.badge + ' shrink-0">' + badge + '</span></div>' +
       '<div class="flex items-center gap-3">' + meter + '</div>' +
-      '<p class="text-sm text-base-content/65">' + detail + '</p>' +
-      (p.set ? '<div class="rounded-box bg-base-200 px-3 py-2 text-sm"><span class="text-base-content/60">Đề điểm thấp nhất:</span> <b>' + esc(p.set.label) + '</b> (' + p.set.score + '/50)</div>' : '') +
-      '<div class="card-actions mt-auto pt-1"><a href="' + p.def.file + '" class="btn btn-primary btn-sm">Ôn ' + esc(nm(p.def)) + icon('arrow', 'size-4') + '</a></div>' +
+      '<p class="text-[15px] text-base-content/70">' + detail + '</p>' +
+      (p.set ? '<div class="rounded-box bg-base-200 px-3 py-2 text-sm"><span class="text-base-content/65">Đề điểm thấp nhất:</span> <b>' + esc(p.set.label) + '</b> (' + p.set.score + '/50)</div>' : '') +
+      '<div class="mt-auto"><a href="' + p.def.file + '" class="ov-link -my-2">Ôn ' + esc(nm(p.def)) + icon('arrow', 'size-3.5') + '</a></div>' +
       '</div></div>';
   }
 
   function prioritySection(r) {
     var body = r.priorities.length
       ? '<div class="grid gap-4 md:grid-cols-3">' + r.priorities.map(priorityCard).join('') + '</div>'
-      : '<div class="rounded-box border border-dashed border-base-300 p-6 text-center text-base-content/60">Mọi Part đều đúng từ ' + GOOD + '% và mọi kỹ năng đã đạt mốc. Tiếp tục làm đề để giữ phong độ.</div>';
-    return '<section><h2 class="text-lg font-semibold">Nên luyện tiếp</h2>' +
-      '<p class="mb-3 text-sm text-base-content/60">Part có tỉ lệ câu đúng dưới ' + GOOD + '%, hoặc kỹ năng chưa đạt mốc B2 — xa mục tiêu nhất xếp trước.</p>' + body + '</section>';
+      : '<div class="rounded-box border border-dashed border-base-300 p-6 text-center text-base-content/65">Mọi Part đều đúng từ ' + GOOD + '% và mọi kỹ năng đã đạt mốc. Tiếp tục làm đề để giữ phong độ.</div>';
+    return '<section><h2 class="text-2xl font-medium tracking-tight">Nên luyện tiếp</h2>' +
+      '<p class="mb-5 mt-1 text-base-content/70">Part có tỉ lệ câu đúng dưới ' + GOOD + '%, hoặc kỹ năng chưa đạt mốc B2 — xa mục tiêu nhất xếp trước.</p>' + body + '</section>';
   }
 
   /* ---------- Điểm theo kỹ năng (biểu đồ) ---------- */
@@ -111,25 +107,25 @@
     var ab = s.ab, tgt = Score.targetOf(s.def), goalName = s.def.kind === 'gv' ? 'Mục tiêu' : 'Mốc B2';
     var target = !ab ? 'chưa có điểm'
       : ab.gap >= 0 ? 'đã đạt — hiện tại ' + abText(ab) : 'còn thiếu ' + (-ab.gap) + ' điểm — hiện tại ' + abText(ab);
-    return '<div class="card border border-base-300 bg-base-100"><div class="card-body gap-3 p-5">' +
+    return '<div class="card rounded-3xl border border-base-300 bg-base-100"><div class="card-body gap-3 p-5">' +
       '<div class="flex items-center gap-3">' +
-        '<span class="grid size-9 shrink-0 place-items-center rounded-xl bg-base-200 text-primary">' + icon(key, 'size-[1.125rem]') + '</span>' +
-        '<h3 class="flex-1 font-semibold">' + esc(s.def.name) + (s.def.scoreNote ? ' <span class="text-xs font-normal text-base-content/50">(' + esc(s.def.scoreNote) + ')</span>' : '') + '</h3>' +
+        '<span class="grid size-9 shrink-0 place-items-center rounded-xl bg-base-200 text-base-content/75">' + icon(key, 'size-[1.125rem]') + '</span>' +
+        '<h3 class="flex-1 text-[17px] font-medium">' + esc(s.def.name) + (s.def.scoreNote ? ' <span class="text-[13px] font-normal text-base-content/65">(' + esc(s.def.scoreNote) + ')</span>' : '') + '</h3>' +
         (s.record ? '<span class="badge badge-soft badge-warning gap-1 font-semibold">' + icon('trophy', 'size-3.5') + 'Kỷ lục ' + s.record.a + '/50</span>' : '') +
       '</div>' +
       '<p class="flex items-start gap-2 text-sm">' + icon(tr.ic, 'size-4 mt-0.5 shrink-0') + '<span><b>' + tr.head + '</b> — ' + tr.text +
         (s.trend.state === 'few' ? ' <a class="link link-primary font-medium" href="' + s.def.file + '">Chọn đề</a>' : '') + '</span></p>' +
-      '<div class="rounded-box bg-base-200 px-3 py-2 text-sm"><span class="text-base-content/60">' + goalName + ' (' + tgt + '/50):</span> <b>' + target + '</b></div>' +
-      (n ? '<div class="relative" data-chart="' + key + '"></div>' : '<div class="grid h-40 place-items-center rounded-box border border-dashed border-base-300 text-sm text-base-content/50">Chưa có lượt làm có điểm</div>') +
-      (n ? '<div class="flex items-center justify-between text-xs text-base-content/55"><span>' + n + (s.def.key === 'speaking' ? ' đề · mỗi chấm là một đề' : ' lượt · mỗi chấm là một lượt làm') + '</span>' +
+      '<div class="rounded-box bg-base-200 px-3 py-2 text-sm"><span class="text-base-content/65">' + goalName + ' (' + tgt + '/50):</span> <b>' + target + '</b></div>' +
+      (n ? '<div class="relative" data-chart="' + key + '"></div>' : '<div class="grid h-40 place-items-center rounded-box border border-dashed border-base-300 text-sm text-base-content/65">Chưa có lượt làm có điểm</div>') +
+      (n ? '<div class="flex items-center justify-between text-[13px] text-base-content/65"><span>' + n + (s.def.key === 'speaking' ? ' đề · mỗi chấm là một đề' : ' lượt · mỗi chấm là một lượt làm') + '</span>' +
         '<button class="btn btn-ghost btn-xs gap-1.5" data-toggle-table="' + key + '">' + (tableMode[key] ? icon('chart', 'size-3.5') + 'Xem biểu đồ' : icon('table', 'size-3.5') + 'Xem dạng bảng') + '</button></div>' : '') +
       '</div></div>';
   }
 
   function chartSection(r) {
     var list = r.skills.filter(function (s) { return Score.isAptis(s.def); });
-    return '<section><h2 class="text-lg font-semibold">Điểm theo kỹ năng</h2>' +
-      '<p class="mb-3 text-sm text-base-content/60">Điểm từng lượt quy ra thang Aptis 0–50 (điểm % ÷ 2, như trang Lộ trình); nền là các bậc CEFR theo ngưỡng tham khảo Aptis của từng kỹ năng. Rê chuột hoặc dùng phím ← → để xem từng lượt.</p>' +
+    return '<section><h2 class="text-2xl font-medium tracking-tight">Điểm theo kỹ năng</h2>' +
+      '<p class="mb-5 mt-1 text-base-content/70">Điểm từng lượt quy ra thang Aptis 0–50 (điểm % ÷ 2, như trang Lộ trình); nền là các bậc CEFR theo ngưỡng tham khảo Aptis của từng kỹ năng. Rê chuột hoặc dùng phím ← → để xem từng lượt.</p>' +
       '<div class="grid gap-4 lg:grid-cols-2">' + list.map(chartCard).join('') + '</div></section>';
   }
 
@@ -140,23 +136,23 @@
       var sub = s.def.kind === 'gv' ? p.runs + ' lượt · 25 câu mỗi lượt' : p.seen + ' lượt câu · ' + p.sets + ' đề' + (p.enough ? '' : ' · ít dữ liệu');
       return '<li class="grid grid-cols-[minmax(0,8.5rem)_1fr_2.75rem_3.75rem] items-center gap-3 py-2">' +
         '<div class="min-w-0"><div class="truncate text-sm font-medium">' + esc(p.label) + '</div>' +
-          (pr ? '<div class="text-xs font-semibold text-primary">Ưu tiên #' + pr + '</div>' : '') + '</div>' +
+          (pr ? '<div class="text-[13px] font-semibold text-primary">Ưu tiên #' + pr + '</div>' : '') + '</div>' +
         '<div><progress class="' + lv.bar + ' h-2 w-full" value="' + p.acc + '" max="100" aria-label="' + esc(p.label) + ' ' + p.acc + '%"></progress>' +
-          '<div class="mt-0.5 text-xs text-base-content/50">' + sub + '</div></div>' +
+          '<div class="mt-0.5 text-[13px] text-base-content/65">' + sub + '</div></div>' +
         '<span class="text-right text-sm font-semibold tabular-nums">' + p.acc + '%</span>' +
-        '<span class="text-xs text-base-content/65">' + lv.label + '</span></li>';
-    }).join('') : '<li class="py-3 text-sm text-base-content/50">Chưa có dữ liệu theo Part cho kỹ năng này.</li>';
-    return '<div class="card border border-base-300 bg-base-100"><div class="card-body gap-2 p-5">' +
-      '<div class="flex items-center gap-3"><span class="grid size-9 shrink-0 place-items-center rounded-xl bg-base-200 text-primary">' + icon(s.def.key, 'size-[1.125rem]') + '</span>' +
-      '<h3 class="font-semibold">' + esc(s.def.name) + '</h3></div><ul class="divide-y divide-base-200">' + rows + '</ul></div></div>';
+        '<span class="text-[13px] text-base-content/65">' + lv.label + '</span></li>';
+    }).join('') : '<li class="py-3 text-sm text-base-content/65">Chưa có dữ liệu theo Part cho kỹ năng này.</li>';
+    return '<div class="card rounded-3xl border border-base-300 bg-base-100"><div class="card-body gap-2 p-5">' +
+      '<div class="flex items-center gap-3"><span class="grid size-9 shrink-0 place-items-center rounded-xl bg-base-200 text-base-content/75">' + icon(s.def.key, 'size-[1.125rem]') + '</span>' +
+      '<h3 class="text-[17px] font-medium">' + esc(s.def.name) + '</h3></div><ul class="divide-y divide-base-200">' + rows + '</ul></div></div>';
   }
 
   function partSection(r) {
     var prioByKey = {};
     r.priorities.forEach(function (p) { if (p.part) prioByKey[p.def.key + '|' + p.part.code] = p.rank; });
     var list = r.skills.filter(function (s) { return Score.isAptis(s.def); });
-    return '<section><h2 class="text-lg font-semibold">Mạnh, yếu theo Part</h2>' +
-      '<p class="mb-3 text-sm text-base-content/60">Tỉ lệ câu đúng theo từng Part, gộp mọi đề đã làm (% câu đúng, không phải điểm Aptis). Tốt ≥ ' + GOOD + '% · Khá ≥ ' + Score.LEVEL_MIN.fair + '%.</p>' +
+    return '<section><h2 class="text-2xl font-medium tracking-tight">Mạnh, yếu theo Part</h2>' +
+      '<p class="mb-5 mt-1 text-base-content/70">Tỉ lệ câu đúng theo từng Part, gộp mọi đề đã làm (% câu đúng, không phải điểm Aptis). Tốt ≥ ' + GOOD + '% · Khá ≥ ' + Score.LEVEL_MIN.fair + '%.</p>' +
       '<div class="grid gap-4 lg:grid-cols-2">' + list.map(function (s) { return partCard(s, prioByKey); }).join('') + '</div></section>';
   }
 
@@ -251,7 +247,7 @@
       dot.setAttribute('cx', px); dot.setAttribute('cy', py); dot.style.visibility = 'visible';
       tip.textContent = '';
       var v = document.createElement('div'); v.className = 'font-semibold'; v.textContent = p.a + '/50' + (c ? ' · ' + c : '') + (cur === recIdx ? ' · kỷ lục' : '');
-      var l = document.createElement('div'); l.className = 'text-xs text-base-content/60'; l.textContent = Score.setLabel(p.set) + ' · ' + UI.fmtDate(p.t) + ' · điểm gốc ' + p.s + '%';
+      var l = document.createElement('div'); l.className = 'text-[13px] text-base-content/65'; l.textContent = Score.setLabel(p.set) + ' · ' + UI.fmtDate(p.t) + ' · điểm gốc ' + p.s + '%';
       tip.appendChild(v); tip.appendChild(l);
       tip.classList.remove('hidden');
       var tx = px + 12; if (tx + tip.offsetWidth > W) tx = px - tip.offsetWidth - 12;
@@ -281,7 +277,7 @@
         var lvl = hasCefr ? Score.cefrOf(key, p.a) : goalLabel(Score.goalLevel(s.def, p.a), null);
         return '<tr><td>' + UI.fmtDate(p.t) + '</td><td class="font-medium">' + esc(Score.setLabel(p.set)) + '</td>' +
           '<td class="text-right font-semibold tabular-nums">' + p.a + '</td><td>' + lvl + '</td>' +
-          '<td class="text-right tabular-nums text-base-content/55">' + p.s + '%</td></tr>';
+          '<td class="text-right tabular-nums text-base-content/65">' + p.s + '%</td></tr>';
       }).join('') + '</tbody></table></div>';
   }
 
@@ -296,7 +292,7 @@
 
   function render(report, el) {
     lastReport = report; rootEl = el;
-    el.innerHTML = '<div class="space-y-8">' + header() + '<div class="space-y-4">' + summary(report) + tiles(report) + '</div>' +
+    el.innerHTML = '<div class="space-y-12">' + header() + '<div class="space-y-4">' + summary(report) + tiles(report) + '</div>' +
       prioritySection(report) + chartSection(report) + partSection(report) + '</div>';
     drawCharts();
   }

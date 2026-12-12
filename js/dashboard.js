@@ -215,7 +215,7 @@
     if (st.user) {
       acc = '<div class="flex items-center gap-3">' +
           window.AptisShell.avatar(st.user, 'size-10 text-base') +
-          '<div class="min-w-0"><div class="font-semibold truncate">' + esc(st.user.name || st.user.id) + '</div><div class="text-sm text-base-content/60">@' + esc(st.user.id) + ' · đang đồng bộ</div></div></div>' +
+          '<div class="min-w-0"><div class="font-semibold truncate">' + esc(st.user.name || st.user.id) + '</div><div class="text-sm text-base-content/65">@' + esc(st.user.id) + ' · đang đồng bộ</div></div></div>' +
         '<div class="mt-3 flex flex-wrap gap-2"><button class="btn btn-sm" data-act="sync">' + icon('cloud', 'size-4') + 'Đồng bộ ngay</button>' +
         '<button class="btn btn-ghost btn-sm" data-act="logout">Đăng xuất</button></div>' +
         '<div id="gLinkBox" class="mt-4 rounded-box border border-base-300 p-3" hidden>' +
@@ -231,14 +231,14 @@
         '<button class="btn btn-sm" data-act="register">Đăng ký (cần mã mời)</button></div>';
     }
     $('settingsBody').innerHTML =
-      '<section><h4 class="mb-2 text-xs font-semibold uppercase tracking-wider text-base-content/50">Tài khoản</h4>' + acc + '</section>' +
+      '<section><h4 class="mb-2 text-[13px] font-medium text-base-content/65">Tài khoản</h4>' + acc + '</section>' +
       '<div class="divider my-4"></div>' +
-      '<section><h4 class="mb-2 text-xs font-semibold uppercase tracking-wider text-base-content/50">Dữ liệu</h4>' +
+      '<section><h4 class="mb-2 text-[13px] font-medium text-base-content/65">Dữ liệu</h4>' +
         '<div class="flex flex-wrap gap-2"><button class="btn btn-sm" data-act="export">Xuất tiến độ (.json)</button>' +
         '<button class="btn btn-sm" data-act="import">Nạp tiến độ</button></div>' +
-        '<p class="mt-2 text-xs text-base-content/55">' + (st.fileMode ? 'Đang mở từ file — tiến độ chỉ lưu tạm trong trình duyệt.' : st.user ? 'Tiến độ lưu trên máy này và tự đồng bộ vào tài khoản sau mỗi bài.' : 'Tiến độ đang chỉ lưu trên máy này — đăng nhập để lưu vào tài khoản và dùng trên máy khác.') + '</p></section>' +
+        '<p class="mt-2 text-[13px] text-base-content/65">' + (st.fileMode ? 'Đang mở từ file — tiến độ chỉ lưu tạm trong trình duyệt.' : st.user ? 'Tiến độ lưu trên máy này và tự đồng bộ vào tài khoản sau mỗi bài.' : 'Tiến độ đang chỉ lưu trên máy này — đăng nhập để lưu vào tài khoản và dùng trên máy khác.') + '</p></section>' +
       '<div class="divider my-4"></div>' +
-      '<section><h4 class="mb-2 text-xs font-semibold uppercase tracking-wider text-error/80">Vùng nguy hiểm</h4>' +
+      '<section><h4 class="mb-2 text-[13px] font-medium text-error/80">Vùng nguy hiểm</h4>' +
         '<button class="btn btn-outline btn-error btn-sm" data-act="reset">Xoá toàn bộ tiến độ</button></section>';
   }
 

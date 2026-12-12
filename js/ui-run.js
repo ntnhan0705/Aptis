@@ -26,18 +26,18 @@
       tr: 'mt-2 rounded-box border-l-4 border-secondary bg-secondary/5 px-3 py-2 text-sm'
     },
     BLOCK_LBL: {
-      vi: 'mb-1 text-[11px] font-semibold uppercase tracking-wider text-accent',
-      ex: 'mb-1 text-[11px] font-semibold uppercase tracking-wider text-success',
-      kw: 'mb-1 text-[11px] font-semibold uppercase tracking-wider text-base-content/70',
-      tr: 'mb-1 text-[11px] font-semibold uppercase tracking-wider text-secondary'
+      vi: 'mb-1 text-[13px] font-medium text-accent',
+      ex: 'mb-1 text-[13px] font-medium text-success',
+      kw: 'mb-1 text-[13px] font-medium text-base-content/70',
+      tr: 'mb-1 text-[13px] font-medium text-secondary'
     },
     MARK: 'rounded bg-warning/30 px-0.5 font-semibold text-inherit'
   };
   var CELL = {
-    todo: 'relative grid aspect-square place-items-center rounded-lg border border-base-300 bg-base-100 text-xs font-semibold tabular-nums transition hover:-translate-y-0.5',
-    done: 'relative grid aspect-square place-items-center rounded-lg border border-secondary bg-secondary/10 text-xs font-semibold tabular-nums text-secondary transition hover:-translate-y-0.5',
-    ok: 'relative grid aspect-square place-items-center rounded-lg border border-success bg-success/15 text-xs font-semibold tabular-nums text-success transition hover:-translate-y-0.5',
-    no: 'relative grid aspect-square place-items-center rounded-lg border border-error bg-error/10 text-xs font-semibold tabular-nums text-error transition hover:-translate-y-0.5'
+    todo: 'relative grid aspect-square place-items-center rounded-lg border border-base-300 bg-base-100 text-[13px] font-semibold tabular-nums transition hover:-translate-y-0.5',
+    done: 'relative grid aspect-square place-items-center rounded-lg border border-secondary bg-secondary/10 text-[13px] font-semibold tabular-nums text-secondary transition hover:-translate-y-0.5',
+    ok: 'relative grid aspect-square place-items-center rounded-lg border border-success bg-success/15 text-[13px] font-semibold tabular-nums text-success transition hover:-translate-y-0.5',
+    no: 'relative grid aspect-square place-items-center rounded-lg border border-error bg-error/10 text-[13px] font-semibold tabular-nums text-error transition hover:-translate-y-0.5'
   };
   var CELL_CUR = 'ring-2 ring-warning ring-offset-1 ring-offset-base-100';
   var CELL_SAY = { todo: 'chưa làm', done: 'đã làm', ok: 'đúng hết', no: 'có câu sai' };
@@ -60,7 +60,7 @@
   }
   function passage(label, html, border) {
     return '<div class="mb-4 whitespace-pre-wrap rounded-box border-l-4 bg-base-200/60 px-4 py-3 text-[15px] leading-relaxed ' + (border || 'border-secondary') + '">' +
-      (label ? '<div class="mb-1 text-[11px] font-semibold uppercase tracking-wider text-secondary">' + label + '</div>' : '') + html + '</div>';
+      (label ? '<div class="mb-1 text-[13px] font-medium text-secondary">' + label + '</div>' : '') + html + '</div>';
   }
   /* Ô chọn (danh sách): khi đã chấm thì hiện lựa chọn của mình thành nhãn có màu. options = [{v, t}] */
   function pickField(si, v, ok, rev, lock, placeholder, options, label) {
@@ -73,42 +73,39 @@
       '<option value="">' + placeholder + '</option>' + options.map(function (o) { return '<option value="' + esc(o.v) + '"' + (v === o.v ? ' selected' : '') + '>' + esc(o.t) + '</option>'; }).join('') + '</select>';
   }
   function statTile(label, value, sub) {
-    return '<div class="min-w-0 rounded-box border border-base-300 bg-base-100 p-3 sm:p-4"><div class="truncate text-[11px] font-semibold uppercase tracking-wider text-base-content/55 sm:text-xs">' + label + '</div>' +
-      '<div class="mt-1 text-base font-bold leading-tight sm:text-xl">' + value + '</div>' + (sub ? '<div class="hidden text-sm text-base-content/60 sm:block">' + sub + '</div>' : '') + '</div>';
+    return '<div class="min-w-0 rounded-3xl border border-base-300 bg-base-100 p-4 sm:p-6"><div class="truncate text-[13px] font-medium text-base-content/65">' + label + '</div>' +
+      '<div class="mt-1.5 text-lg font-medium leading-tight tracking-tight sm:text-[26px]">' + value + '</div>' + (sub ? '<div class="mt-1 hidden text-[15px] text-base-content/70 sm:block">' + sub + '</div>' : '') + '</div>';
   }
-  function pageHeader(iconKey, title, sub) {
-    return '<div class="flex items-start gap-4">' +
-      '<span class="grid size-12 shrink-0 place-items-center rounded-2xl border border-base-300 bg-base-100 text-primary">' + icon(iconKey, 'size-6') + '</span>' +
-      '<div><p class="text-xs font-semibold uppercase tracking-[0.14em] text-base-content/55">Luyện kỹ năng</p>' +
-      '<h1 class="text-3xl font-bold tracking-tight">' + esc(title) + '</h1><p class="mt-1 text-base-content/65">' + sub + '</p></div></div>';
-  }
+  /* iconKey giữ cho chữ ký cũ; đầu trang mới không còn ô icon (UI.pageHead) */
+  function pageHeader(iconKey, title, sub) { return UI.pageHead('Luyện kỹ năng', title, sub); }
   /* Thẻ một đề trong danh sách. topics: mảng dòng mô tả (có thể rỗng) */
   function deCard(o) {
     var r = o.rec, done = r && r.attempts > 0, scored = done && typeof r.lastScore === 'number' && (r.pronCount === undefined || r.pronCount > 0);
-    var status = done ? '<span class="badge badge-soft badge-success badge-sm gap-1">' + icon('check', 'size-3') + 'Đã làm</span>' : '<span class="badge badge-ghost badge-sm">Chưa làm</span>';
+    var status = done ? '<span class="ov-pill">' + icon('check', 'size-3.5 text-success') + 'Đã làm</span>' : '<span class="ov-pill text-base-content/70">Chưa làm</span>';
     var score = scored
-      ? '<span class="font-semibold tabular-nums ' + LEVEL[Score.goalLevel(o.def, Score.to50(r.lastScore))].text + '">' + abLine(o.def, r.lastScore) + '</span><span class="text-base-content/55"> · ' + r.attempts + ' lần</span>'
-      : '<span class="text-base-content/55">—</span>';
-    return '<div class="card border border-base-300 bg-base-100' + (o.weak ? ' ring-1 ring-warning' : '') + '"><div class="card-body gap-3 p-4">' +
-      '<div class="flex items-center gap-2"><h3 class="text-lg font-bold">' + esc(o.label) + '</h3>' + status +
-        (o.weak ? '<span class="badge badge-soft badge-warning badge-sm gap-1">' + icon('flag', 'size-3') + 'Điểm thấp nhất</span>' : '') + '</div>' +
-      (o.topics && o.topics.length ? '<ul class="space-y-0.5 text-sm text-base-content/70">' + o.topics.map(function (t) { return '<li class="truncate" title="' + esc(t) + '">' + esc(t) + '</li>'; }).join('') + '</ul>' : '') +
-      '<div class="text-sm">' + score + '</div>' +
-      '<div class="card-actions mt-auto">' +
-        '<button class="btn btn-primary btn-sm" data-start="' + esc(o.id) + '" data-mode="practice">Luyện tập</button>' +
-        '<button class="btn btn-outline btn-sm border-base-300" data-start="' + esc(o.id) + '" data-mode="exam">' + icon('clock', 'size-4') + 'Thi bấm giờ</button>' +
+      ? '<span class="font-medium tabular-nums ' + LEVEL[Score.goalLevel(o.def, Score.to50(r.lastScore))].text + '">' + abLine(o.def, r.lastScore) + '</span><span class="text-base-content/65"> · ' + r.attempts + ' lần</span>'
+      : '<span class="text-base-content/65">Chưa có điểm</span>';
+    /* cả lưới có nhiều thẻ: nút trong thẻ để màu trung tính, trang không có hàng chục nút đỏ */
+    return '<div class="card rounded-3xl border border-base-300 bg-base-100"><div class="card-body gap-4 p-6">' +
+      '<div class="flex flex-wrap items-center gap-2"><h3 class="mr-1 text-xl font-medium tracking-tight">' + esc(o.label) + '</h3>' + status +
+        (o.weak ? '<span class="ov-pill ov-pill--due">' + icon('flag', 'size-3.5') + 'Điểm thấp nhất</span>' : '') + '</div>' +
+      (o.topics && o.topics.length ? '<ul class="space-y-1 text-[15px] text-base-content/75">' + o.topics.map(function (t) { return '<li class="truncate" title="' + esc(t) + '">' + esc(t) + '</li>'; }).join('') + '</ul>' : '') +
+      '<div class="text-[15px]">' + score + '</div>' +
+      '<div class="mt-auto flex flex-wrap items-center gap-2">' +
+        '<button class="ov-btn ov-btn--quiet" data-start="' + esc(o.id) + '" data-mode="practice">Luyện tập</button>' +
+        '<button class="ov-btn ov-btn--text" data-start="' + esc(o.id) + '" data-mode="exam">' + icon('clock', 'size-4') + 'Thi bấm giờ</button>' +
       '</div></div></div>';
   }
   function partCard(code, short, sub, stat) {
     var acc = stat ? stat.acc : null, lv = LEVEL[Score.levelOf(acc)];
-    return '<div class="rounded-box border border-base-300 bg-base-100 p-4">' +
-      '<div class="flex items-start justify-between gap-2"><div><div class="font-semibold">' + esc(short) + '</div>' +
-        '<div class="text-xs text-base-content/60">' + esc(sub) + '</div></div>' +
-        '<button class="btn btn-sm" data-part="' + code + '">Luyện</button></div>' +
+    return '<div class="rounded-3xl border border-base-300 bg-base-100 p-5">' +
+      '<div class="flex items-start justify-between gap-2"><div class="min-w-0"><div class="text-[17px] font-medium">' + esc(short) + '</div>' +
+        '<div class="text-[13px] text-base-content/65">' + esc(sub) + '</div></div>' +
+        '<button class="ov-link -mr-1 -mt-2.5 shrink-0" data-part="' + code + '">Luyện' + icon('arrow', 'size-3.5') + '</button></div>' +
       (stat
         ? '<div class="mt-3 flex items-center gap-2"><progress class="' + lv.bar + ' h-1.5 flex-1" value="' + acc + '" max="100" aria-label="Đúng ' + acc + '%"></progress>' +
-          '<span class="text-sm font-semibold tabular-nums">' + acc + '%</span></div><div class="mt-0.5 text-xs text-base-content/55">đúng · ' + stat.seen + ' lượt câu</div>'
-        : '<div class="mt-3 text-xs text-base-content/55">Chưa có dữ liệu</div>') +
+          '<span class="text-[15px] font-medium tabular-nums">' + acc + '%</span></div><div class="mt-0.5 text-[13px] text-base-content/65">đúng · ' + stat.seen + ' lượt câu</div>'
+        : '<div class="mt-3 text-[13px] text-base-content/65">Chưa có dữ liệu</div>') +
       '</div>';
   }
   function abLine(def, pct) { var a = Score.to50(pct), c = Score.cefrOf(def.key, a); return a + '/50' + (c ? ' · ' + c : ''); }
@@ -156,7 +153,7 @@
 
     function topBar() {
       var n = A.items.length;
-      return '<div class="sticky top-14 z-20 -mx-4 -mt-6 border-b border-base-300 bg-base-200/95 px-4 py-3 backdrop-blur sm:-mx-6 sm:px-6 lg:top-0 lg:-mx-8 lg:-mt-8 lg:px-8">' +
+      return '<div class="sticky top-14 z-20 -mx-5 -mt-8 border-b border-base-300 bg-base-200/95 px-5 py-3 backdrop-blur sm:-mx-8 sm:px-8 lg:top-0 lg:-mx-14 lg:-mt-12 lg:px-14">' +
         '<div class="flex flex-wrap items-center gap-x-3 gap-y-2">' +
           '<button class="btn btn-ghost btn-sm -ml-2 gap-1" data-r="back">' + icon('back', 'size-4') + '<span class="hidden sm:inline">Danh sách đề</span></button>' +
           '<div class="flex min-w-0 flex-1 items-center gap-2"><span class="truncate font-semibold">' + cfg.title(A.sel) + '</span>' +
@@ -177,8 +174,8 @@
           (check ? '<button class="btn btn-primary" id="rCheck"' + (E.screenAnswered(A.items, A.responses, A.cur) ? '' : ' disabled') + '>' + icon('check', 'size-4') + 'Kiểm tra màn này</button>' : '') +
           '<button class="btn btn-ghost" id="rReveal">' + icon('eye', 'size-4') + (cfg.revealLabel || 'Xem đáp án') + '</button></div>'
         : '';
-      return '<div class="card border border-base-300 bg-base-100"><div class="card-body p-5 sm:p-6">' +
-        '<div class="mb-3 flex flex-wrap items-center justify-between gap-2"><span class="text-xs font-semibold uppercase tracking-wider text-primary">Màn ' + (A.cur + 1) + '/' + A.items.length + (multi ? ' · ' + it.subs.length + ' câu' : '') + '</span>' +
+      return '<div class="card rounded-3xl border border-base-300 bg-base-100"><div class="card-body p-5 sm:p-6">' +
+        '<div class="mb-3 flex flex-wrap items-center justify-between gap-2"><span class="text-[13px] font-medium text-primary">Màn ' + (A.cur + 1) + '/' + A.items.length + (multi ? ' · ' + it.subs.length + ' câu' : '') + '</span>' +
           '<span class="badge badge-outline border-base-300">' + esc(E.PARTLABEL[it.part]) + (A.sel.part !== 'all' ? ' · ' + esc(cfg.fromLabel(it)) : '') + '</span></div>' +
         (lock ? '<div role="alert" class="alert alert-error alert-soft mb-4 text-sm">' + icon('lock', 'size-4') + '<span><b>Hết giờ ' + esc(E.PART_SHORT[it.part]) + '</b> — phần này đã khoá.</span></div>' : '') +
         cfg.body(it, rev, lock, R) + actions + '</div></div>';
@@ -194,21 +191,21 @@
         var s = cellState(i), mark = s === 'ok' ? '✓' : s === 'no' ? '✗' : s === 'done' ? '•' : '';
         return '<button class="' + CELL[s] + (i === A.cur ? ' ' + CELL_CUR : '') + '" data-go="' + i + '" aria-label="Màn ' + (i + 1) + ', ' + E.PART_SHORT[it.part] + ', ' + CELL_SAY[s] + '"' + (i === A.cur ? ' aria-current="step"' : '') + '>' +
           (i + 1) + '<span class="absolute right-1 top-0.5 text-[9px] font-normal opacity-70">' + mark + '</span>' +
-          '<span class="absolute bottom-0.5 left-1 text-[8px] font-normal text-base-content/50">' + it.part + '</span></button>';
+          '<span class="absolute bottom-0.5 left-1 text-[8px] font-normal text-base-content/65">' + it.part + '</span></button>';
       }).join('');
     }
     function legend() {
       var sw = function (cls, t) { return '<span class="flex items-center gap-1.5"><i class="inline-block size-3 rounded ' + cls + '"></i>' + t + '</span>'; };
-      return '<div class="flex flex-wrap gap-x-3 gap-y-1 text-xs text-base-content/65">' +
+      return '<div class="flex flex-wrap gap-x-3 gap-y-1 text-[13px] text-base-content/65">' +
         (isExam() && !A.submitted ? sw('border border-secondary bg-secondary/10', 'Đã làm •') : sw('border border-success bg-success/15', 'Đúng ✓') + sw('border border-error bg-error/10', 'Sai ✗')) +
         sw('border border-base-300 bg-base-100', 'Chưa làm') + sw('ring-2 ring-warning', 'Đang ở') + '</div>';
     }
     function mapCard() {
-      return '<div class="card border border-base-300 bg-base-100 lg:sticky lg:top-40"><div class="card-body gap-3 p-4">' +
-        '<h2 class="text-sm font-semibold uppercase tracking-wider text-base-content/60">Bản đồ câu</h2>' + legend() +
+      return '<div class="card rounded-3xl border border-base-300 bg-base-100 lg:sticky lg:top-40"><div class="card-body gap-3 p-4">' +
+        '<h2 class="font-medium">Bản đồ câu</h2>' + legend() +
         '<div id="rMap" class="grid grid-cols-6 gap-1.5 sm:grid-cols-8 lg:grid-cols-5">' + mapCells() + '</div>' +
         '<button class="btn btn-primary w-full" id="rSubmit"' + (A.submitted ? ' disabled' : '') + '>' + (A.submitted ? 'Đã nộp' : icon('checks', 'size-4') + 'Nộp bài & chấm điểm') + '</button>' +
-        '<p class="text-xs text-base-content/55">Bấm một ô để nhảy tới màn đó. Phím ← → để chuyển màn.' + (cfg.keysHint ? ' ' + cfg.keysHint : '') +
+        '<p class="text-[13px] text-base-content/65">Bấm một ô để nhảy tới màn đó. Phím ← → để chuyển màn.' + (cfg.keysHint ? ' ' + cfg.keysHint : '') +
           (A.sel.part === 'all' ? ' Nộp trọn đề thì điểm được lưu.' : ' Luyện theo Part không lưu điểm.') + '</p>' +
         '</div></div>';
     }
@@ -234,19 +231,19 @@
           .filter(function (x) { return x.wrong > 0; }).sort(function (x, y) { return (y.wrong / y.seen) - (x.wrong / x.seen); }).slice(0, 4);
         rec = '<div class="mt-4 rounded-box bg-base-200 px-4 py-3 text-sm">' +
           '<p>Lần thứ <b>' + Rs.rec.attempts + '</b> với đề này · tốt nhất <b class="text-success">' + abLine(cfg.def, Rs.rec.bestScore) + '</b></p>' +
-          '<p class="mt-1 font-mono text-xs text-base-content/60">Các lần gần nhất (/50): ' + hist + '</p>' +
+          '<p class="mt-1 font-mono text-[13px] text-base-content/65">Các lần gần nhất (/50): ' + hist + '</p>' +
           (wrong.length ? '<p class="mt-1.5 text-error"><b>Hay sai:</b> ' + wrong.map(function (x) { return esc(qLabel(x.k)) + ' (' + x.wrong + '/' + x.seen + ')'; }).join(' · ') + '</p>' : '') +
           '</div>';
       }
       var saved = A.sel.part === 'all' ? (Store.state().user ? 'Đã lưu tiến độ vào tài khoản.' : 'Đã lưu trên máy này — đăng nhập để lưu vào tài khoản.') : 'Luyện theo Part — không lưu điểm.';
-      return '<div class="card border border-primary/30 bg-base-100 shadow-sm"><div class="card-body p-5 sm:p-6">' +
-        '<p class="text-xs font-semibold uppercase tracking-wider text-base-content/55">Kết quả · ' + cfg.title(A.sel) + '</p>' +
+      return '<div class="card rounded-3xl border border-primary/30 bg-base-100 shadow-sm"><div class="card-body p-5 sm:p-6">' +
+        '<p class="text-[13px] font-medium text-base-content/65">Kết quả · ' + cfg.title(A.sel) + '</p>' +
         '<div class="flex flex-wrap items-end gap-x-5 gap-y-1"><span class="text-4xl font-bold tabular-nums">' + g.correct + '/' + g.total + '</span>' +
-          '<span class="pb-1 text-lg">Đúng ' + g.pct + '% · <b class="' + LEVEL[Score.goalLevel(cfg.def, a)].text + '">≈ ' + a + '/50' + (c ? ' · ' + c : '') + '</b> <span class="text-sm text-base-content/55">(ước tính)</span></span></div>' +
+          '<span class="pb-1 text-lg">Đúng ' + g.pct + '% · <b class="' + LEVEL[Score.goalLevel(cfg.def, a)].text + '">≈ ' + a + '/50' + (c ? ' · ' + c : '') + '</b> <span class="text-sm text-base-content/65">(ước tính)</span></span></div>' +
         '<div class="mt-3 flex flex-wrap gap-1.5">' + parts + '</div>' + time + rec +
         '<div class="mt-4 flex flex-wrap gap-2"><button class="btn btn-primary btn-sm" data-r="redo">' + icon('redo', 'size-4') + (A.sel.part === 'all' ? 'Làm lại đề này' : 'Làm lại') + '</button>' +
           '<button class="btn btn-sm" data-r="back">' + icon('back', 'size-4') + 'Về danh sách đề</button></div>' +
-        '<p class="mt-2 text-xs text-base-content/55">' + saved + ' Xem lại từng màn bên dưới.</p>' +
+        '<p class="mt-2 text-[13px] text-base-content/65">' + saved + ' Xem lại từng màn bên dưới.</p>' +
         '</div></div>';
     }
 

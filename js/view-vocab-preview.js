@@ -201,7 +201,7 @@
       '<button class="btn btn-outline btn-xs border-base-300" data-mine="' + ta + '" data-n="0">' + icon('play', 'size-3.5') + 'Nghe lại giọng mình' + (a.fresh ? '' : scoreTxt(a)) + '</button>' +
       (a.ref ? '<button class="btn btn-outline btn-xs border-base-300" data-cmp="' + ta + '" title="Phát giọng mẫu rồi tới giọng bạn — nghe chỗ khác nhau">' + icon('listening', 'size-3.5') + 'Mẫu → giọng mình</button>' : '') +
       (b ? '<button class="btn btn-ghost btn-xs" data-mine="' + ta + '" data-n="1" title="Bản ghi lần trước — nghe xem đã khá hơn chưa">' + icon('play', 'size-3.5') + 'Lần trước' + scoreTxt(b) + ' · ' + dm(FP.ymd(new Date(b.t))) + '</button>' : '') +
-      '<span class="text-xs text-base-content/50">' + (a.fresh ? 'so với mẫu để nghe chỗ bị chấm thấp' : 'bản ghi ngày ' + dm(FP.ymd(new Date(a.t))) + ' · lưu trên trình duyệt này') + '</span></div>';
+      '<span class="text-[13px] text-base-content/65">' + (a.fresh ? 'so với mẫu để nghe chỗ bị chấm thấp' : 'bản ghi ngày ' + dm(FP.ymd(new Date(a.t))) + ' · lưu trên trình duyệt này') + '</span></div>';
   }
   function sayBtn(t, label) { return '<button class="btn btn-sm" data-say="' + esc(t) + '">' + icon('listening', 'size-4') + (label || 'Nghe') + '</button>'; }
   function unitById(id) { for (var i = 0; i < UNITS.length; i++) if (UNITS[i].id === id) return UNITS[i]; return null; }
@@ -214,7 +214,7 @@
       var used = hit && hit.indexOf(i) >= 0, sc = V.wsc[w[0]];
       return '<div class="px-3 py-1.5"><div class="flex flex-wrap items-center gap-x-3 gap-y-1">' +
         '<button class="btn btn-ghost btn-xs btn-square" data-say="' + esc(w[0].replace(/ \(.*\)$/, '')) + '" aria-label="Nghe ' + esc(w[0]) + '">' + icon('listening', 'size-3.5') + '</button>' +
-        '<span class="min-w-0 flex-1"><b>' + esc(w[0]) + '</b> <span class="text-sm text-base-content/55">' + esc(w[1]) + '</span></span>' +
+        '<span class="min-w-0 flex-1"><b>' + esc(w[0]) + '</b> <span class="text-sm text-base-content/65">' + esc(w[1]) + '</span></span>' +
         '<span class="text-sm text-base-content/65">' + esc(w[2]) + '</span>' + wordScore(w[0]) +
         (sc && sc[0] < 80 ? '<button class="btn btn-warning btn-soft btn-xs" data-drill="' + esc(w[0]) + '">' + icon('redo', 'size-3.5') + 'Sửa từ này</button>' : '') +
         (hit ? (used ? '<span class="badge badge-success badge-sm">✓ đã dùng</span>' : '<span class="badge badge-ghost badge-sm">chưa dùng</span>') : '') + '</div>' +
@@ -232,17 +232,17 @@
   function c1Block(it) {
     if (!it.c1) return '';
     return '<details class="collapse collapse-arrow border border-secondary/40 bg-secondary/5"><summary class="collapse-title py-2.5 text-sm"><span class="badge badge-secondary badge-sm mr-2">C1</span><b>' + esc(it.c1) + '</b></summary>' +
-      '<div class="collapse-content space-y-2 text-sm"><div class="rounded-box bg-base-100 px-3 py-2"><p class="text-[15px]">' + esc(it.c1eg) + '</p><p class="mt-0.5 text-base-content/55">' + esc(it.c1ipa) + '</p><div class="mt-2">' + sayBtn(it.c1eg, 'Nghe câu C1') + '</div></div>' +
+      '<div class="collapse-content space-y-2 text-sm"><div class="rounded-box bg-base-100 px-3 py-2"><p class="text-[15px]">' + esc(it.c1eg) + '</p><p class="mt-0.5 text-base-content/65">' + esc(it.c1ipa) + '</p><div class="mt-2">' + sayBtn(it.c1eg, 'Nghe câu C1') + '</div></div>' +
       (it.c1w && it.c1w.length ? '<p class="font-semibold">Từ C1 cần học</p>' + wordTable(it.c1w) : '') +
       '<table class="table table-sm"><thead><tr><th>B2</th><th>C1</th><th>Vì sao</th></tr></thead><tbody>' + it.up.map(function (u) {
-        return '<tr><td class="text-base-content/60">' + esc(u[0]) + '</td><td class="font-semibold text-secondary">' + esc(u[1]) + '</td><td>' + esc(u[2]) + '</td></tr>';
+        return '<tr><td class="text-base-content/65">' + esc(u[0]) + '</td><td class="font-semibold text-secondary">' + esc(u[1]) + '</td><td>' + esc(u[2]) + '</td></tr>';
       }).join('') + '</tbody></table></div></details>';
   }
   /* Khung dùng chung Speaking ↔ Writing trả lời ngắn */
   function shareLine(it) {
     var out = [];
     if (it.part === 'WS') {
-      out.push('<span class="badge badge-accent badge-soft badge-sm mr-1.5">Nói được</span>' + esc(it.sp) + (it.spn ? ' <b>Câu Speaking của bạn đã mở đầu bằng khung này ' + it.spn + ' lần.</b>' : ' <span class="text-base-content/55">Câu Speaking của bạn chưa dùng khung này — thử dùng ở lần nói tới.</span>'));
+      out.push('<span class="badge badge-accent badge-soft badge-sm mr-1.5">Nói được</span>' + esc(it.sp) + (it.spn ? ' <b>Câu Speaking của bạn đã mở đầu bằng khung này ' + it.spn + ' lần.</b>' : ' <span class="text-base-content/65">Câu Speaking của bạn chưa dùng khung này — thử dùng ở lần nói tới.</span>'));
       if (it.wuse) out.push('<span class="badge badge-ghost badge-sm mr-1.5">Writing</span>Câu trả lời ngắn của bạn dùng khung này ' + it.wuse.n + ' lần.');
     } else if (it.wuse && /^P/.test(it.part)) {
       out.push('<span class="badge badge-accent badge-soft badge-sm mr-1.5">Dùng chung</span>Câu trả lời ngắn Writing của bạn cũng dùng khung này ' + it.wuse.n + ' lần' + (it.wuse.ex[0] ? ', ví dụ: <i>' + esc(it.wuse.ex[0][0]) + '</i>' : '') + '.');
@@ -256,14 +256,14 @@
     if (!list.length) return '';
     list.sort(function (a, b) { return b.it.wuse.n - a.it.wuse.n; });
     var total = list.reduce(function (a, x) { return a + x.it.wuse.n; }, 0);
-    return '<div class="card border border-accent/40 bg-accent/5"><div class="card-body gap-3 p-4">' +
+    return '<div class="card rounded-3xl border border-accent/40 bg-accent/5"><div class="card-body gap-3 p-4">' +
       '<div><p class="text-lg font-semibold">Dùng lại khung Speaking</p><p class="text-sm text-base-content/70">Câu trả lời ngắn Writing của bạn đã mở đầu bằng ' + list.length + ' khung Speaking này ' + total + ' lần. Không cần học khung mới: luyện ở Speaking là viết được. Bấm để mở khung (có bản C1, từ và ngữ pháp).</p></div>' +
       '<div class="divide-y divide-base-200 rounded-box border border-base-300 bg-base-100">' + list.map(function (x) {
-        var it = x.it, alias = it.id === 'p1-ontop' ? '<p class="text-xs text-warning">Writing của bạn thường mở bằng “Also,” — đổi sang On top of that (B2) hoặc What&#39;s more (C1) cho đa dạng.</p>' : '';
+        var it = x.it, alias = it.id === 'p1-ontop' ? '<p class="text-[13px] text-warning">Writing của bạn thường mở bằng “Also,” — đổi sang On top of that (B2) hoặc What&#39;s more (C1) cho đa dạng.</p>' : '';
         return '<div class="space-y-1 px-3 py-2.5"><div class="flex flex-wrap items-center justify-between gap-2"><p><span class="badge badge-primary badge-soft badge-sm mr-2">' + esc(x.u.name.split(' · ')[0]) + '</span><b>' + esc(it.f) + '</b></p>' +
-          '<span class="text-sm tabular-nums text-base-content/60">Writing dùng ' + it.wuse.n + ' lần</span></div>' +
-          '<p class="text-sm"><span class="text-base-content/55">Writing của bạn:</span> ' + esc(it.wuse.ex[0] ? it.wuse.ex[0][0] : it.eg) + (it.wuse.ex[0] ? ' <span class="text-xs text-base-content/45">(' + esc(it.wuse.ex[0][1]) + ')</span>' : '') + '</p>' +
-          '<p class="text-sm"><span class="text-base-content/55">Speaking của bạn:</span> ' + esc(it.eg) + '</p>' +
+          '<span class="text-sm tabular-nums text-base-content/65">Writing dùng ' + it.wuse.n + ' lần</span></div>' +
+          '<p class="text-sm"><span class="text-base-content/65">Writing của bạn:</span> ' + esc(it.wuse.ex[0] ? it.wuse.ex[0][0] : it.eg) + (it.wuse.ex[0] ? ' <span class="text-[13px] text-base-content/65">(' + esc(it.wuse.ex[0][1]) + ')</span>' : '') + '</p>' +
+          '<p class="text-sm"><span class="text-base-content/65">Speaking của bạn:</span> ' + esc(it.eg) + '</p>' +
           '<p class="text-sm"><span class="badge badge-secondary badge-xs mr-1.5">C1</span>' + esc(it.c1) + '</p>' + alias +
           '<button class="btn btn-ghost btn-xs -ml-2" data-unit="' + x.u.id + '">' + icon('play', 'size-3.5') + 'Mở khung ở ' + esc(x.u.name.split(' · ')[0]) + '</button></div>';
       }).join('') + '</div>' +
@@ -277,11 +277,11 @@
   /* Một từ của kho: B2 (từ bạn đã dùng, trong câu của bạn) → C1 (thay vào chính câu đó) */
   function wordCard(w, showFrame) {
     var b2 = '<div class="flex flex-wrap items-center gap-x-3 gap-y-1"><button class="btn btn-ghost btn-xs btn-square" data-say="' + esc(w.en) + '" aria-label="Nghe ' + esc(w.en) + '">' + icon('listening', 'size-3.5') + '</button>' +
-      '<span class="min-w-0 flex-1"><span class="badge badge-primary badge-soft badge-xs mr-1.5 align-middle">B2</span><b>' + esc(w.en) + '</b> <span class="text-sm text-base-content/55">' + esc(w.ipa) + '</span></span><span class="text-sm text-base-content/65">' + esc(w.vi) + '</span></div>' +
+      '<span class="min-w-0 flex-1"><span class="badge badge-primary badge-soft badge-xs mr-1.5 align-middle">B2</span><b>' + esc(w.en) + '</b> <span class="text-sm text-base-content/65">' + esc(w.ipa) + '</span></span><span class="text-sm text-base-content/65">' + esc(w.vi) + '</span></div>' +
       '<div class="mt-1 flex items-start gap-2 pl-9 text-sm"><p class="flex-1">' + hlText(w.eg, w.hl, 'text-primary') + '</p><button class="btn btn-ghost btn-xs" data-say="' + esc(w.eg) + '">' + icon('listening', 'size-3.5') + 'Câu</button></div>' +
-      '<p class="pl-9 text-xs text-base-content/45">' + (w.src ? 'Câu của bạn ở Speaking ' + esc(w.src[0]) + (w.src.length > 1 ? ' (+' + (w.src.length - 1) + ' đề khác)' : '') : 'Câu mẫu công việc') + (showFrame && w.fr && FRAME_TXT[w.fr] ? ' · khung: ' + esc(FRAME_TXT[w.fr]) : (showFrame && !w.src && !w.fr ? ' · câu công việc hay dùng' : '')) + '</p>';
+      '<p class="pl-9 text-[13px] text-base-content/65">' + (w.src ? 'Câu của bạn ở Speaking ' + esc(w.src[0]) + (w.src.length > 1 ? ' (+' + (w.src.length - 1) + ' đề khác)' : '') : 'Câu mẫu công việc') + (showFrame && w.fr && FRAME_TXT[w.fr] ? ' · khung: ' + esc(FRAME_TXT[w.fr]) : (showFrame && !w.src && !w.fr ? ' · câu công việc hay dùng' : '')) + '</p>';
     var c1 = w.c1 ? '<div class="mt-2 rounded-box bg-secondary/5 py-1.5 pr-2"><div class="flex flex-wrap items-center gap-x-3 gap-y-1"><button class="btn btn-ghost btn-xs btn-square" data-say="' + esc(w.c1[0].replace(/ sb /, ' someone ')) + '" aria-label="Nghe ' + esc(w.c1[0]) + '">' + icon('listening', 'size-3.5') + '</button>' +
-      '<span class="min-w-0 flex-1"><span class="badge badge-secondary badge-xs mr-1.5 align-middle">C1</span><b class="text-secondary">' + esc(w.c1[0]) + '</b> <span class="text-sm text-base-content/55">' + esc(w.c1[1]) + '</span></span><span class="text-sm text-base-content/65">' + esc(w.c1[2]) + '</span></div>' +
+      '<span class="min-w-0 flex-1"><span class="badge badge-secondary badge-xs mr-1.5 align-middle">C1</span><b class="text-secondary">' + esc(w.c1[0]) + '</b> <span class="text-sm text-base-content/65">' + esc(w.c1[1]) + '</span></span><span class="text-sm text-base-content/65">' + esc(w.c1[2]) + '</span></div>' +
       '<div class="mt-1 flex items-start gap-2 pl-9 text-sm"><p class="flex-1">' + hlText(w.c1eg, w.c1hl, 'text-secondary') + '</p><button class="btn btn-ghost btn-xs" data-say="' + esc(w.c1eg) + '">' + icon('listening', 'size-3.5') + 'Câu</button></div></div>' : '';
     return '<div class="px-3 py-2">' + b2 + c1 + '</div>';
   }
@@ -289,7 +289,7 @@
   function fillBlock(it) {
     var own = wordsOf('fr', it.id), work = EW.WORDS.filter(function (w) { return w.fr === it.id; }), ws = own.concat(work); if (!ws.length) return '';
     var n1 = ws.filter(function (w) { return w.c1; }).length;
-    return '<details class="collapse collapse-arrow border border-base-300 bg-base-100"><summary class="collapse-title py-2.5 text-sm"><b>Từ để điền vào khung</b> <span class="text-base-content/60">· ' + (own.length ? own.length + ' từ bạn đã dùng với khung này' : '') + (own.length && work.length ? ', ' : '') + (work.length ? work.length + ' từ email công việc' : '') + (n1 ? ' · ' + n1 + ' từ có bản C1' : '') + '</span></summary>' +
+    return '<details class="collapse collapse-arrow border border-base-300 bg-base-100"><summary class="collapse-title py-2.5 text-sm"><b>Từ để điền vào khung</b> <span class="text-base-content/65">· ' + (own.length ? own.length + ' từ bạn đã dùng với khung này' : '') + (own.length && work.length ? ', ' : '') + (work.length ? work.length + ' từ email công việc' : '') + (n1 ? ' · ' + n1 + ' từ có bản C1' : '') + '</span></summary>' +
       '<div class="collapse-content p-0"><div class="divide-y divide-base-200 border-t border-base-200">' + ws.map(function (w) { return wordCard(w, false); }).join('') + '</div></div></details>';
   }
   function wordScore(en) {
@@ -304,7 +304,7 @@
     if (V.vstat == null && !V.vstatBusy) { V.vstatBusy = true; VS.stats().then(function (st) { V.vstat = st; V.vstatBusy = false; if (V.screen === 'home') draw(); }, function () { V.vstat = { n: 0, bytes: 0 }; V.vstatBusy = false; }); }
     var st = V.vstat; if (!st || !st.n) return '';
     var mb = st.bytes / 1048576;
-    return '<p class="flex flex-wrap items-center gap-x-2 text-xs text-base-content/60">' + icon('speaking', 'size-3.5') +
+    return '<p class="flex flex-wrap items-center gap-x-2 text-[13px] text-base-content/65">' + icon('speaking', 'size-3.5') +
       '<span>Bản ghi giọng của bạn: <b>' + st.n + '</b> bản (' + (mb < 0.1 ? '<0,1' : mb.toFixed(1).replace('.', ',')) + ' MB) — chỉ lưu trên trình duyệt này, mỗi câu giữ lần này + lần trước.</span>' +
       '<button class="link" data-vclear>Xoá tất cả</button></p>';
   }
@@ -312,11 +312,7 @@
     var ids = allIds(), now = new Date(), sm = FP.summary(frames(), ids, now), nx = FP.next(frames(), ids, now), nf = nx && FBY[nx.id], nu = nx && findFrame(nx.id);
     var seen = {}, weak = sm.weak.concat(sm.fixing.filter(function (x) { return x.s != null; }).map(function (x) { return { w: x.w, s: x.s, note: '' }; }))
       .sort(function (a, b) { return a.s - b.s; }).filter(function (x) { var k = String(x.w).toLowerCase(); if (seen[k]) return false; seen[k] = 1; return true; }).slice(0, 2);
-    return '<div class="flex items-start gap-4">' +
-        '<span class="grid size-12 shrink-0 place-items-center rounded-2xl border border-base-300 bg-base-100 text-primary">' + icon('frames', 'size-6') + '</span>' +
-        '<div><p class="text-xs font-semibold uppercase tracking-[0.14em] text-base-content/55">Phản xạ khung · Frame Drills</p>' +
-        '<h1 class="text-3xl font-bold tracking-tight">Frame Drills</h1>' +
-        '<p class="mt-1 text-base-content/65">Luyện khung câu đến mức nói ra không cần nghĩ — dùng được khi <b>thi Aptis</b> và khi <b>làm việc</b> với đồng nghiệp, khách hàng.</p></div></div>' +
+    return UI.pageHead('Luyện kỹ năng', 'Frame Drills', 'Luyện khung câu đến mức nói ra không cần nghĩ — dùng được khi <b>thi Aptis</b> và khi <b>làm việc</b> với đồng nghiệp, khách hàng.') +
       mock() +
       '<div class="grid grid-cols-3 gap-3">' +
         tile('Khung đã phản xạ', sm.reflex + ' / ' + sm.total, sm.follow ? sm.follow + ' khung nói theo được' : 'nói ra được không nhìn chữ') +
@@ -325,12 +321,12 @@
           (weak.length ? esc(weak[0].note || 'điểm Azure gần nhất dưới ' + FP.PASS) : 'lấy từ lần chấm Azure gần nhất') +
           (sm.fixed || sm.fixing.length ? ' · cần sửa ' + sm.fixing.length + ', đã sửa ' + sm.fixed + ' từ' : '')) + '</div>' +
       voiceLine() +
-      '<div class="card border border-primary/30 bg-base-100"><div class="card-body gap-3 p-5 sm:flex-row sm:items-center sm:justify-between">' +
-        '<div><p class="text-xs font-semibold uppercase tracking-wider text-primary">Hôm nay' + (sm.due.length ? ' · ' + sm.due.length + ' khung cần ôn' : '') + '</p>' +
+      '<div class="card rounded-3xl border border-primary/30 bg-base-100"><div class="card-body gap-3 p-5 sm:flex-row sm:items-center sm:justify-between">' +
+        '<div><p class="text-[13px] font-medium text-primary">Hôm nay' + (sm.due.length ? ' · ' + sm.due.length + ' khung cần ôn' : '') + '</p>' +
           (nf ? '<p class="text-lg font-semibold">' + (nx.review ? 'Ôn: ' : stOf(nx.id) || (recOf(nx.id) || {}).attempts ? 'Luyện tiếp: ' : 'Khung mới: ') + esc(nf.b2) + '</p>' +
             '<p class="text-sm text-base-content/65">' + esc(unitById(nu[0]).name) + ' · ' + (nx.review ? 'ôn từ bước Thay khung' : 'mỗi khung đi 4 bước: Nói từng cụm → Ghép cả câu → Thay khung → Dùng tự do') + '.</p>' : '') + '</div>' +
         '<button class="btn btn-primary shrink-0" data-next>' + icon('play', 'size-4') + (nx && nx.review ? 'Bắt đầu ôn' : 'Bắt đầu vòng luyện') + '</button></div></div>' +
-      '<div><h2 class="mb-3 text-lg font-semibold">Khung theo từng Part của Aptis</h2><div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">' +
+      '<div><h2 class="mb-5 text-2xl font-medium tracking-tight">Khung theo từng Part của Aptis</h2><div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">' +
         UNITS.map(unitCard).join('') + '</div></div>' + topicSection() + emailSection();
   }
   function topicSection() {
@@ -356,7 +352,7 @@
   function egroupView() {
     var g = egroupById(V.egroup) || EW.GROUPS[0], ws = EW.WORDS.filter(function (w) { return w.g === g.id; });
     return back('Trang chính', 'home') +
-      '<div><p class="text-xs font-semibold uppercase tracking-wider text-base-content/55">Từ vựng email công việc</p><h1 class="text-2xl font-bold">' + esc(g.name) + '</h1>' +
+      '<div><p class="text-[13px] font-medium text-base-content/65">Từ vựng email công việc</p><h1 class="text-2xl font-bold">' + esc(g.name) + '</h1>' +
       '<p class="mt-1 text-sm text-base-content/70">' + g.n + ' từ · ' + g.c1 + ' từ có bản C1. Câu mẫu là câu công việc chung, dùng khung email — nghe → nói cả câu, rồi nói lại với từ C1.</p></div>' +
       '<div class="flex flex-wrap gap-2">' + EW.GROUPS.filter(function (x) { return x.id !== g.id; }).map(function (x) { return '<button class="btn btn-sm btn-ghost border-base-300" data-egroup="' + x.id + '">' + esc(x.name) + '</button>'; }).join('') + '</div>' +
       '<div class="divide-y divide-base-200 rounded-box border border-base-300 bg-base-100">' + ws.map(function (w) { return wordCard(w, true); }).join('') + '</div>';
@@ -369,20 +365,21 @@
       '<div class="divide-y divide-base-200 rounded-box border border-base-300 bg-base-100">' + ws.map(function (w) { return wordCard(w, true); }).join('') + '</div>';
   }
   function tile(label, value, sub) {
-    return '<div class="min-w-0 rounded-box border border-base-300 bg-base-100 p-3 sm:p-4"><div class="truncate text-[11px] font-semibold uppercase tracking-wider text-base-content/55 sm:text-xs">' + label + '</div>' +
-      '<div class="mt-1 text-base font-bold leading-tight sm:text-xl">' + value + '</div><div class="hidden text-sm text-base-content/60 sm:block">' + sub + '</div></div>';
+    /* cùng kiểu với AptisRun.statTile (trang này không nạp ui-run.js) */
+    return '<div class="min-w-0 rounded-3xl border border-base-300 bg-base-100 p-4 sm:p-6"><div class="truncate text-[13px] font-medium text-base-content/65">' + label + '</div>' +
+      '<div class="mt-1.5 text-lg font-medium leading-tight tracking-tight sm:text-[26px]">' + value + '</div>' + (sub ? '<div class="mt-1 hidden text-[15px] text-base-content/70 sm:block">' + sub + '</div>' : '') + '</div>';
   }
   /* trạng thái khung + hạn ôn (đến hạn thì nổi bật) */
   function stBadge(id) {
     var r = recOf(id), st = stOf(id), due = r && r.due, now = new Date();
     return '<span class="flex items-center gap-1.5"><span class="' + ST[st][0] + '">' + ST[st][1] + '</span>' +
-      (due ? (FP.isDue(r, now) ? '<span class="badge badge-error badge-soft badge-sm">cần ôn</span>' : '<span class="text-xs text-base-content/50">ôn ' + dm(due) + '</span>') : '') + '</span>';
+      (due ? (FP.isDue(r, now) ? '<span class="badge badge-error badge-soft badge-sm">cần ôn</span>' : '<span class="text-[13px] text-base-content/65">ôn ' + dm(due) + '</span>') : '') + '</span>';
   }
   function unitCard(u) {
     var n = u.items.length, done = u.items.filter(function (it) { return stOf(it.id) === 2; }).length, pct = n ? Math.round(100 * done / n) : 0;
-    return '<button class="card border border-base-300 bg-base-100 text-left transition hover:border-primary/50 hover:shadow-sm" data-unit="' + u.id + '"><div class="card-body gap-2 p-4">' +
+    return '<button class="card rounded-3xl border border-base-300 bg-base-100 text-left transition hover:border-primary/50 hover:shadow-sm" data-unit="' + u.id + '"><div class="card-body gap-2 p-4">' +
       '<div class="flex items-start justify-between gap-2"><p class="font-semibold">' + esc(u.name) + '</p>' +
-        (u.note || !n ? '<span class="badge badge-ghost badge-sm shrink-0">' + esc(u.note || 'sắp có') + '</span>' : '<span class="text-sm tabular-nums text-base-content/60">' + done + '/' + n + '</span>') + '</div>' +
+        (u.note || !n ? '<span class="badge badge-ghost badge-sm shrink-0">' + esc(u.note || 'sắp có') + '</span>' : '<span class="text-sm tabular-nums text-base-content/65">' + done + '/' + n + '</span>') + '</div>' +
       '<p class="flex gap-2 text-sm"><span class="badge badge-secondary badge-soft badge-sm shrink-0">Ngoài đời</span><span class="text-base-content/75">' + esc(u.life) + '</span></p>' +
       '<p class="flex gap-2 text-sm"><span class="badge badge-primary badge-soft badge-sm shrink-0">Thi</span><span class="text-base-content/75">' + esc(u.exam) + '</span></p>' +
       (n ? '<progress class="progress progress-success mt-1 h-1.5" value="' + pct + '" max="100"></progress>' : '') + '</div></button>';
@@ -392,47 +389,47 @@
   function unitView() {
     var u = unitById(V.unit);
     var body = u.items.length ? u.items.map(function (it, i) {
-      return '<div class="card border border-base-300 bg-base-100"><div class="card-body gap-2 p-4">' +
+      return '<div class="card rounded-3xl border border-base-300 bg-base-100"><div class="card-body gap-2 p-4">' +
         '<div class="flex flex-wrap items-center justify-between gap-2"><p class="text-lg font-semibold"><span class="badge badge-primary badge-soft badge-sm mr-2 align-middle">B2</span>' + esc(it.f) + '</p>' + stBadge(it.id) + '</div>' +
-        '<p class="text-sm text-base-content/55">' + esc(it.vi) + (it.src ? ' · <span class="text-base-content/45">câu của bạn ở ' + esc(/^Writing /.test(it.src) ? it.src : 'Speaking ' + it.src) + '</span>' : '') + '</p>' +
-        '<div class="rounded-box bg-base-200/60 px-3 py-2"><p>' + esc(it.eg) + '</p>' + (it.ipa ? '<p class="mt-0.5 text-sm text-base-content/55">' + esc(it.ipa) + '</p>' : '') + '</div>' + shareLine(it) + wordTable(it.w || []) + gramBox(it.gr) + fillBlock(it) + c1Block(it) +
+        '<p class="text-sm text-base-content/65">' + esc(it.vi) + (it.src ? ' · <span class="text-base-content/65">câu của bạn ở ' + esc(/^Writing /.test(it.src) ? it.src : 'Speaking ' + it.src) + '</span>' : '') + '</p>' +
+        '<div class="rounded-box bg-base-200/60 px-3 py-2"><p>' + esc(it.eg) + '</p>' + (it.ipa ? '<p class="mt-0.5 text-sm text-base-content/65">' + esc(it.ipa) + '</p>' : '') + '</div>' + shareLine(it) + wordTable(it.w || []) + gramBox(it.gr) + fillBlock(it) + c1Block(it) +
         '<div class="flex flex-wrap gap-2">' + sayBtn(it.eg, 'Nghe câu') +
           '<button class="btn btn-sm btn-primary" data-go="loop" data-i="' + i + '">' + icon('play', 'size-4') + 'Luyện khung này</button></div>' +
         '</div></div>';
-    }).join('') : '<div class="rounded-box border border-dashed border-base-300 p-8 text-center text-base-content/60">' +
+    }).join('') : '<div class="rounded-box border border-dashed border-base-300 p-8 text-center text-base-content/65">' +
       (u.id === 'mine' ? 'Gặp một từ hay trong email hoặc cuộc họp? Thêm vào đây cùng một câu bạn đã nghe thấy.<br><button class="btn btn-primary btn-sm mt-3">+ Thêm từ / cụm</button>'
         : 'Nhóm này sẽ có khoảng 20–30 cụm. Bản xem trước chỉ có nội dung mẫu cho 3 nhóm đầu.') + '</div>';
     return back('Tất cả nhóm', 'home') +
       '<div><h1 class="text-2xl font-bold">' + esc(u.name) + '</h1>' +
       '<p class="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-sm text-base-content/70"><span><b>Ngoài đời:</b> ' + esc(u.life) + '</span><span><b>Thi:</b> ' + esc(u.exam) + '</span></p></div>' +
-      (u.id === 'wshort' ? sharedSection() : '') + (u.id === 'wemail' && EW.GROUPS.length ? '<div class="card border border-secondary/30 bg-secondary/5"><div class="card-body gap-2 p-4"><p class="font-semibold">Từ vựng email công việc · ' + EW.WORDS.length + ' từ</p><p class="text-sm text-base-content/70">Từ để điền vào các khung bên dưới, theo tình huống công việc. Mỗi khung cũng có mục <b>Từ để điền vào khung</b>.</p><div class="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">' + EW.GROUPS.map(egroupBtn).join('') + '</div></div></div>' : '') +
+      (u.id === 'wshort' ? sharedSection() : '') + (u.id === 'wemail' && EW.GROUPS.length ? '<div class="card rounded-3xl border border-secondary/30 bg-secondary/5"><div class="card-body gap-2 p-4"><p class="font-semibold">Từ vựng email công việc · ' + EW.WORDS.length + ' từ</p><p class="text-sm text-base-content/70">Từ để điền vào các khung bên dưới, theo tình huống công việc. Mỗi khung cũng có mục <b>Từ để điền vào khung</b>.</p><div class="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">' + EW.GROUPS.map(egroupBtn).join('') + '</div></div></div>' : '') +
       '<div class="space-y-3">' + body + '</div>';
   }
 
   /* ---------- VÒNG LUYỆN 4 BƯỚC (mọi khung: dữ liệu ở data/frame-loops.js) ---------- */
   function loopView() {
     var c = cur(), it = c.it, u = c.u, n = u.items.length, wr = /^Writing /.test(it.src || '');
-    var steps = '<ul class="steps steps-horizontal w-full text-xs sm:text-sm">' + STEPS.map(function (s, i) {
-      return '<li class="step ' + (i <= V.step ? 'step-primary' : '') + '"><button class="' + (i === V.step ? 'font-semibold' : 'text-base-content/60') + '" data-step="' + i + '">' + s[0] + '</button></li>';
+    var steps = '<ul class="steps steps-horizontal w-full text-[13px] sm:text-sm">' + STEPS.map(function (s, i) {
+      return '<li class="step ' + (i <= V.step ? 'step-primary' : '') + '"><button class="' + (i === V.step ? 'font-semibold' : 'text-base-content/65') + '" data-step="' + i + '">' + s[0] + '</button></li>';
     }).join('') + '</ul>';
     var body = [stepChunks, stepBuild, stepSwap, stepFree][V.step](it, c.L);
     var nextLbl = V.li < n - 1 ? 'Xong · sang khung ' + (V.li + 2) + ' ✓' : 'Xong cả nhóm ✓';
     return back('Thoát vòng luyện', 'home') +
-      '<div class="flex flex-wrap items-center justify-between gap-2"><div><p class="flex flex-wrap items-center gap-2 text-sm text-base-content/60">Khung ' + (V.li + 1) + ' / ' + n + ' · ' + esc(u.name) + stBadge(it.id) + (recOf(it.id) ? '<span class="text-xs text-base-content/50">' + recOf(it.id).attempts + ' lần chấm</span>' : '') + '</p><h1 class="text-2xl font-bold">' + esc(it.f) + '</h1>' +
-        (it.src ? '<p class="text-xs text-base-content/50">Câu mẫu: ' + (wr ? 'bài mẫu của bạn ở ' + esc(it.src) : 'câu trả lời của bạn ở Speaking ' + esc(it.src)) + '</p>' : '') + '</div>' +
+      '<div class="flex flex-wrap items-center justify-between gap-2"><div><p class="flex flex-wrap items-center gap-2 text-sm text-base-content/65">Khung ' + (V.li + 1) + ' / ' + n + ' · ' + esc(u.name) + stBadge(it.id) + (recOf(it.id) ? '<span class="text-[13px] text-base-content/65">' + recOf(it.id).attempts + ' lần chấm</span>' : '') + '</p><h1 class="text-2xl font-bold">' + esc(it.f) + '</h1>' +
+        (it.src ? '<p class="text-[13px] text-base-content/65">Câu mẫu: ' + (wr ? 'bài mẫu của bạn ở ' + esc(it.src) : 'câu trả lời của bạn ở Speaking ' + esc(it.src)) + '</p>' : '') + '</div>' +
         '<div class="flex gap-2"><button class="btn btn-sm btn-ghost" data-jump="-1"' + (V.li === 0 ? ' disabled' : '') + ' aria-label="Khung trước">' + icon('chevLeft', 'size-4') + '</button>' +
           '<button class="btn btn-sm btn-ghost" data-jump="1"' + (V.li >= n - 1 ? ' disabled' : '') + ' aria-label="Khung sau">' + icon('chevRight', 'size-4') + '</button>' +
           '<button class="btn btn-sm ' + (AZ.ready() ? 'btn-ghost' : 'btn-warning btn-soft') + '" data-azset title="Cài đặt chấm Azure">' + icon('speaking', 'size-4') + (AZ.ready() ? 'Azure ✓' : 'Azure: chưa có key') + '</button>' +
           '<button class="btn btn-sm ' + (V.c1 ? 'btn-secondary' : 'btn-outline btn-secondary') + '" data-c1>' + icon('up', 'size-4') + 'Nâng lên C1</button></div></div>' +
       azPanel() + (V.c1 ? c1Panel(it) : '') +
-      '<details class="collapse collapse-arrow border border-base-300 bg-base-100"' + (V.step === 0 ? ' open' : '') + '><summary class="collapse-title py-3 text-sm font-semibold">Từ cần học (' + it.w.length + ') & ngữ pháp · nghĩa khung: <span class="font-normal text-base-content/60">' + esc(it.vi) + '</span></summary>' +
+      '<details class="collapse collapse-arrow border border-base-300 bg-base-100"' + (V.step === 0 ? ' open' : '') + '><summary class="collapse-title py-3 text-sm font-semibold">Từ cần học (' + it.w.length + ') & ngữ pháp · nghĩa khung: <span class="font-normal text-base-content/65">' + esc(it.vi) + '</span></summary>' +
         '<div class="collapse-content space-y-2">' + wordTable(it.w) + gramBox(it.gr) + '</div></details>' + fixPanel(it) + steps +
-      '<div class="card border border-base-300 bg-base-100"><div class="card-body gap-4 p-5 sm:p-6">' + body + '</div></div>' +
+      '<div class="card rounded-3xl border border-base-300 bg-base-100"><div class="card-body gap-4 p-5 sm:p-6">' + body + '</div></div>' +
       '<div class="flex gap-3"><button class="btn flex-1" data-step="' + Math.max(0, V.step - 1) + '"' + (V.step === 0 ? ' disabled' : '') + '>' + icon('chevLeft', 'size-4') + 'Bước trước</button>' +
         (V.step === LAST ? '<button class="btn btn-secondary flex-1" data-jump="1">' + nextLbl + '</button>'
           : '<button class="btn btn-secondary flex-1" data-step="' + (V.step + 1) + '">Bước tiếp' + icon('chevRight', 'size-4') + '</button>') + '</div>';
   }
-  function hint(t) { return '<p class="text-sm text-base-content/60">' + t + '</p>'; }
+  function hint(t) { return '<p class="text-sm text-base-content/65">' + t + '</p>'; }
   /* ---------- chấm Azure: js/azure-speech.js thu âm, js/drill-score.js đọc điểm; ở đây chỉ vẽ ---------- */
   var AZ = window.AzureSpeech, DS = window.DrillScore;
   function clock(s) { return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); }
@@ -489,11 +486,11 @@
     var show = open.slice(0, 14);
     return '<div class="rounded-box border border-warning/40 bg-warning/5 px-4 py-3"><div class="flex flex-wrap items-center gap-2">' +
       '<span class="text-sm font-semibold">Từ cần sửa (' + open.length + ')</span>' +
-      '<span class="text-xs text-base-content/55">từ bị chấm sai trong câu bạn nói' + (done ? ' · đã sửa ' + done : '') + ' — bấm từ để luyện</span></div>' +
+      '<span class="text-[13px] text-base-content/65">từ bị chấm sai trong câu bạn nói' + (done ? ' · đã sửa ' + done : '') + ' — bấm từ để luyện</span></div>' +
       (show.length ? '<div class="mt-2 flex flex-wrap gap-1.5">' + show.map(function (x) {
         var g = DS.grade(x.s), c = g === 'low' ? 'border-error/50 text-error' : g === 'mid' ? 'border-warning/60 text-warning' : 'border-base-300';
         return '<button class="btn btn-xs bg-base-100 ' + c + '" data-fixw="' + esc(x.w) + '" title="' + (x.n ? 'Đã luyện sửa ' + x.n + ' lần' : 'Chưa luyện sửa') + '">' + esc(x.w) + ' <span class="opacity-70">' + (x.s == null ? '—' : x.s) + '</span></button>';
-      }).join('') + (open.length > show.length ? '<span class="self-center text-xs text-base-content/55">+' + (open.length - show.length) + ' từ</span>' : '') + '</div>'
+      }).join('') + (open.length > show.length ? '<span class="self-center text-[13px] text-base-content/65">+' + (open.length - show.length) + ' từ</span>' : '') + '</div>'
         : '<p class="mt-1 text-sm text-success">✓ Đã sửa hết các từ bị chấm sai.</p>') + '</div>';
   }
   /* câu đã nói, tô màu từng từ theo điểm Azure: xanh ≥80 · cam 60–79 · đỏ <60 · gạch ngang = bỏ sót · xám nghiêng = đọc thừa */
@@ -502,16 +499,16 @@
     if (!at || !at.w || !at.w.length) return '';
     var k = ATS.push(at) - 1;
     return '<p class="' + (big ? 'text-lg ' : '') + 'leading-relaxed">' + at.w.map(function (w, i) {
-      if (w.e === 'Insertion') return '<span class="italic text-base-content/50" title="Đọc thừa — câu mẫu không có">' + esc(w.w) + '<sup>+</sup></span>';
+      if (w.e === 'Insertion') return '<span class="italic text-base-content/65" title="Đọc thừa — câu mẫu không có">' + esc(w.w) + '<sup>+</sup></span>';
       var g = w.e === 'Omission' ? 'omit' : DS.grade(w.a);
-      var c = g === 'omit' ? 'text-error line-through decoration-2 opacity-70' : g === 'good' ? 'text-success' : g === 'mid' ? 'font-medium text-warning' : g === 'low' ? 'font-semibold text-error underline decoration-wavy' : 'text-base-content/60';
+      var c = g === 'omit' ? 'text-error line-through decoration-2 opacity-70' : g === 'good' ? 'text-success' : g === 'mid' ? 'font-medium text-warning' : g === 'low' ? 'font-semibold text-error underline decoration-wavy' : 'text-base-content/65';
       var tip = g === 'omit' ? 'Chưa đọc từ này' : w.a == null ? 'Không có điểm' : 'Điểm ' + Math.round(w.a) + '/100';
       if (noFix || g === 'good' || g === 'na') return '<span class="' + c + '" title="' + tip + '">' + esc(w.w) + '</span>';
       return '<button class="cursor-pointer rounded px-0.5 hover:bg-base-300 ' + c + '" data-fix="' + k + '|' + i + '" title="' + tip + ' — bấm để luyện sửa từ này">' + esc(w.w) + '</button>';
     }).join(' ') + '</p>';
   }
   function colorKey() {
-    return '<p class="flex flex-wrap gap-x-3 gap-y-0.5 text-xs text-base-content/60"><span><span class="font-semibold text-success">xanh</span> ≥80 tốt</span><span><span class="font-semibold text-warning">cam</span> 60–79 tạm</span>' +
+    return '<p class="flex flex-wrap gap-x-3 gap-y-0.5 text-[13px] text-base-content/65"><span><span class="font-semibold text-success">xanh</span> ≥80 tốt</span><span><span class="font-semibold text-warning">cam</span> 60–79 tạm</span>' +
       '<span><span class="font-semibold text-error">đỏ</span> &lt;60 cần sửa</span><span><span class="text-error line-through">gạch</span> bỏ sót</span><span><b>bấm vào từ cam/đỏ</b> để luyện sửa</span></p>';
   }
   function keepWords(at) { var r = DS.wordReport(at, cur().it.w.map(function (w) { return w[0]; })); Object.assign(V.wsc, r); return r; }
@@ -519,7 +516,7 @@
   function azPanel() {
     var s = AZ.settings(), ok = AZ.ready();
     if (ok && !V.azOpen) return '';
-    return '<div class="card border border-info/40 bg-info/5"><div class="card-body gap-3 p-4">' +
+    return '<div class="card rounded-3xl border border-info/40 bg-info/5"><div class="card-body gap-3 p-4">' +
       '<p class="text-sm"><b>Chấm phát âm bằng Azure.</b> Dùng chung key với trang Speaking; key chỉ lưu trong trình duyệt này. ' +
         (ok ? 'Đang dùng region <b>' + esc(s.region) + '</b> · chấm ' + esc(s.locale) + (s.locale === 'en-US' ? '.' : ' (không có điểm ngữ điệu — Azure chỉ chấm ngữ điệu với en-US).')
           : 'Chưa có key: tạo tài nguyên <b>Speech</b> (gói F0 miễn phí) trên Azure Portal, rồi dán <b>Key 1</b> và <b>Region</b> vào đây.') + '</p>' +
@@ -531,8 +528,8 @@
   function scoreRow(vals) {
     var lbl = ['Chính xác', 'Trôi chảy', 'Ngữ điệu', 'Tổng'];
     return '<div class="grid grid-cols-4 gap-2 text-center">' + vals.map(function (v, i) {
-      var g = DS.grade(v), c = g === 'good' ? 'text-success' : g === 'mid' ? 'text-warning' : g === 'low' ? 'text-error' : 'text-base-content/40';
-      return '<div class="rounded-box bg-base-200 py-2"><div class="text-xl font-bold ' + c + '">' + (v == null ? '—' : Math.round(v)) + '</div><div class="text-xs text-base-content/60">' + lbl[i] + '</div></div>';
+      var g = DS.grade(v), c = g === 'good' ? 'text-success' : g === 'mid' ? 'text-warning' : g === 'low' ? 'text-error' : 'text-base-content/65';
+      return '<div class="rounded-box bg-base-200 py-2"><div class="text-xl font-bold ' + c + '">' + (v == null ? '—' : Math.round(v)) + '</div><div class="text-[13px] text-base-content/65">' + lbl[i] + '</div></div>';
     }).join('') + '</div>';
   }
   function scoreOf(at) { return scoreRow([at.s[0], at.s[1], at.s[3], at.s[4]]); }
@@ -541,11 +538,11 @@
   function stepChunks(it, L) {
     var any = Object.keys(V.cs).length;
     return hint('Bước 1 — Nghe cả câu 1 lần để nắm giai điệu (không chấm). Sau đó luyện <b>từng cụm</b>: nghe → nói → Azure chấm từng âm. Cụm nào đạt khoảng 80 thì sang cụm sau.') +
-      '<div class="flex flex-wrap items-center gap-2 rounded-box bg-base-200/60 px-4 py-3"><div class="min-w-0 flex-1"><p class="text-lg">' + esc(it.eg) + '</p><p class="text-sm text-base-content/55">' + esc(it.ipa) + '</p></div>' + sayBtn(it.eg, 'Nghe cả câu') + '</div>' +
+      '<div class="flex flex-wrap items-center gap-2 rounded-box bg-base-200/60 px-4 py-3"><div class="min-w-0 flex-1"><p class="text-lg">' + esc(it.eg) + '</p><p class="text-sm text-base-content/65">' + esc(it.ipa) + '</p></div>' + sayBtn(it.eg, 'Nghe cả câu') + '</div>' +
       '<ol class="space-y-2">' + L.chunks.map(function (g, i) {
         var at = V.cs[i], k = 'c' + i, more = recLine(k, g[0]) + (at && !busy(k) ? colorWords(at) + fixList(at) : '');
         return '<li class="rounded-box border border-base-300 px-3 py-2"><div class="flex flex-wrap items-center gap-2">' +
-          '<span class="w-14 shrink-0 text-xs font-semibold text-base-content/55">Cụm ' + (i + 1) + '</span><span class="min-w-0 flex-1">' + esc(g[0]) + '<span class="block text-sm text-base-content/55">' + esc(g[1]) + '</span></span>' +
+          '<span class="w-14 shrink-0 text-[13px] font-semibold text-base-content/65">Cụm ' + (i + 1) + '</span><span class="min-w-0 flex-1">' + esc(g[0]) + '<span class="block text-sm text-base-content/65">' + esc(g[1]) + '</span></span>' +
           sayBtn(g[0]) + recBtn(k, 'data-chunk="' + i + '"', at ? 'Nói lại' : 'Nói') + (at ? badge(at.s[4]) : bestC(it.id, i)) + '</div>' +
           (more ? '<div class="mt-1 space-y-1 pl-16">' + more + '</div>' : '') + '</li>';
       }).join('') + '</ol>' + (any ? colorKey() : '') +
@@ -583,8 +580,8 @@
       : { a: f.a, note: f.note, ph: f.ph || [], lbl: 'Điểm gần nhất: ' };
     var phs = hd.ph.length ? '<div class="flex flex-wrap gap-1.5">' + hd.ph.map(function (p) {
         var g = DS.grade(p.a), c = g === 'good' ? 'border-success/40 bg-success/10' : g === 'mid' ? 'border-warning/50 bg-warning/10' : 'border-error/50 bg-error/10';
-        return '<span class="rounded-box border px-2 py-1 text-center text-sm ' + c + '"><b>/' + esc(p.p) + '/</b><span class="block text-xs">' + (p.a == null ? '—' : Math.round(p.a)) + '</span>' +
-          (p.alt && p.a != null && p.a < 80 ? '<span class="block text-[11px] text-error">nghe như /' + esc(p.alt) + '/</span>' : '') + '</span>';
+        return '<span class="rounded-box border px-2 py-1 text-center text-sm ' + c + '"><b>/' + esc(p.p) + '/</b><span class="block text-[13px]">' + (p.a == null ? '—' : Math.round(p.a)) + '</span>' +
+          (p.alt && p.a != null && p.a < 80 ? '<span class="block text-[13px] text-error">nghe như /' + esc(p.alt) + '/</span>' : '') + '</span>';
       }).join('') + '</div>' : '';
     var sv = FP.fixOf(recOf(cur().it.id), f.w);
     var rows = f.steps.map(function (s, i) {
@@ -592,16 +589,16 @@
       var more = recLine(k, f.w.toLowerCase() + '|' + i) + (at && !busy(k) ? colorWords(at, false, true) +
         (v == null ? '' : ok ? '<p class="text-sm font-semibold text-success">✓ “' + esc(f.w) + '” được ' + v + ' — đạt' + (i < f.steps.length - 1 ? ', sang bậc tiếp.' : '. Quay lại nói lại cả cụm/câu.') + '</p>'
           : '<p class="text-sm text-warning">“' + esc(f.w) + '” được ' + v + ' — cần ' + FIX_OK + '. Nghe mẫu rồi nói lại.</p>') + fixList(at, true) : '');
-      return '<li class="rounded-box border px-3 py-2 ' + (ok ? 'border-success/40' : 'border-base-300') + '"><div class="flex flex-wrap items-center gap-2"><span class="w-6 text-xs text-base-content/50">' + (i + 1) + '.</span>' +
-        '<span class="min-w-0 flex-1"><b>' + esc(s[0]) + '</b>' + (s[1] ? ' <span class="text-sm text-base-content/55">' + esc(s[1]) + '</span>' : '') + '</span>' +
+      return '<li class="rounded-box border px-3 py-2 ' + (ok ? 'border-success/40' : 'border-base-300') + '"><div class="flex flex-wrap items-center gap-2"><span class="w-6 text-[13px] text-base-content/65">' + (i + 1) + '.</span>' +
+        '<span class="min-w-0 flex-1"><b>' + esc(s[0]) + '</b>' + (s[1] ? ' <span class="text-sm text-base-content/65">' + esc(s[1]) + '</span>' : '') + '</span>' +
         sayBtn(s[0]) + recBtn(k, 'data-ladder="' + i + '"', at ? 'Nói lại' : 'Nói') + (ok ? '<span class="badge badge-success badge-soft">✓ ' + v + '</span>' : old != null ? '<span class="badge badge-ghost badge-sm" title="Điểm tốt nhất của từ này ở bậc này (đã lưu)">tốt nhất ' + old + '</span>' : '') + '</div>' +
         (more ? '<div class="mt-1 space-y-1 pl-8">' + more + '</div>' : '') + '</li>';
     }).join('');
     /* lớp phủ tự vẽ (không dùng .modal của daisyUI: hộp vẽ lại sau mỗi lần chấm, hiệu ứng mở sẽ nháy) */
     return '<div class="fixed inset-0 z-50 flex items-center justify-center bg-neutral/50 p-3 sm:p-6" data-fixbg role="dialog" aria-modal="true" aria-label="Sửa từ">' +
       '<div class="max-h-[92vh] w-full max-w-2xl space-y-3 overflow-y-auto rounded-box bg-base-100 p-5 shadow-xl sm:p-6">' +
-      '<div class="flex items-start justify-between gap-2"><div><p class="text-xs font-semibold uppercase tracking-wider text-base-content/50">Sửa từ</p>' +
-        '<p class="text-2xl font-bold">' + esc(f.w) + (f.ipa ? ' <span class="text-base font-normal text-base-content/55">' + esc(f.ipa) + '</span>' : '') + '</p></div>' +
+      '<div class="flex items-start justify-between gap-2"><div><p class="text-[13px] font-medium text-base-content/65">Sửa từ</p>' +
+        '<p class="text-2xl font-bold">' + esc(f.w) + (f.ipa ? ' <span class="text-base font-normal text-base-content/65">' + esc(f.ipa) + '</span>' : '') + '</p></div>' +
         '<button class="btn btn-ghost btn-sm btn-square" data-undrill aria-label="Đóng">' + icon('x', 'size-4') + '</button></div>' +
       (sv ? '<p class="text-sm ' + (sv.ok ? 'font-semibold text-success' : 'text-base-content/65') + '">' + (sv.ok ? '✓ Đã sửa xong ngày ' + dm(sv.ok) + ' — nói lại bậc cuối để giữ phản xạ.' : (sv.n ? 'Đang sửa · đã luyện ' + sv.n + ' lần — chưa đạt bậc cuối.' : 'Bị chấm sai trong câu bạn nói · chưa luyện sửa.')) + '</p>' : '') +
       (hd.a != null || hd.note ? '<p class="text-sm">' + (hd.a != null ? hd.lbl + badge(hd.a) + ' ' : '') + (hd.note ? '<span class="' + (hd.a != null && hd.a >= FIX_OK ? 'text-success' : 'text-warning') + '">' + esc(hd.note) + '</span>' : hd.a != null && hd.a >= FIX_OK ? '<span class="text-success">tốt</span>' : '') + '</p>' : '') +
@@ -620,12 +617,12 @@
         var on = i === V.build, done = i < V.build, at = V.bs[i], last = i === n - 1;
         var more = on ? recLine('b', t) + (at && !busy('b') ? colorWords(at) + '<p class="text-sm text-warning">Chưa đạt ' + DS.PASS + ' — nghe lại rồi nói lại. <button class="btn btn-ghost btn-xs" data-buildskip>Bỏ qua lượt này</button></p>' + fixList(at) + colorKey() : '') : mineBtns('b', t);
         return '<li class="rounded-box border px-3 py-2 ' + (on ? 'border-primary bg-primary/5' : 'border-base-300') + '"><div class="flex flex-wrap items-center gap-2">' +
-          '<span class="w-14 shrink-0 text-xs font-semibold text-base-content/55">' + (last ? 'Cả câu' : 'Lượt ' + (i + 1)) + '</span>' +
-          '<span class="min-w-0 flex-1 ' + (done ? 'text-base-content/60' : '') + '">' + esc(t) + '</span>' +
+          '<span class="w-14 shrink-0 text-[13px] font-semibold text-base-content/65">' + (last ? 'Cả câu' : 'Lượt ' + (i + 1)) + '</span>' +
+          '<span class="min-w-0 flex-1 ' + (done ? 'text-base-content/65' : '') + '">' + esc(t) + '</span>' +
           (done ? (at ? badge(at.s[4]) : '<span class="badge badge-ghost badge-sm">bỏ qua</span>') : on ? sayBtn(t) + ' ' + recBtn('b', 'data-build', at ? 'Nói lại' : 'Nói') + (at ? badge(at.s[4]) : '') : '') + '</div>' +
           (more ? '<div class="mt-1 space-y-1 pl-16">' + more + '</div>' : '') + '</li>';
       }).join('') + '</ol>' +
-      (V.build >= n && full ? '<p class="text-xs font-semibold uppercase tracking-wider text-base-content/50">Chấm cả câu · Azure</p>' + '<div class="space-y-2 rounded-box bg-base-200/60 px-4 py-3">' + colorWords(full, true) + colorKey() + mineBtns('b', lines[n - 1]) + '</div>' + scoreOf(full) + fixList(full) : '') +
+      (V.build >= n && full ? '<p class="text-[13px] font-medium text-base-content/65">Chấm cả câu · Azure</p>' + '<div class="space-y-2 rounded-box bg-base-200/60 px-4 py-3">' + colorWords(full, true) + colorKey() + mineBtns('b', lines[n - 1]) + '</div>' + scoreOf(full) + fixList(full) : '') +
       (L.links.length ? '<div class="text-sm"><p class="font-semibold">Nối âm khi ghép</p><ul class="mt-1 space-y-0.5 text-base-content/75">' + L.links.map(function (l) { return '<li><b>' + esc(l[0]) + '</b> — ' + esc(l[1]) + '</li>'; }).join('') + '</ul></div>' : '');
   }
   function stepSwap(it, L) {
@@ -635,15 +632,15 @@
     return hint('Bước 3 — Giữ khung, điền <b>từ mới</b> vào. Câu mẫu đã ẩn. Tình huống đổi qua lại giữa công việc, đời sống và đề Aptis — cùng một khung. Dùng ít nhất 2 từ trong kho bên dưới.') +
       '<p class="rounded-box bg-base-200/60 px-4 py-3 text-lg font-semibold">' + esc(it.f) + '</p>' +
       '<div class="space-y-3 rounded-box border border-primary/40 p-4">' +
-        '<div class="flex items-center justify-between gap-2"><span class="' + tc + '">' + esc(sw.tag) + '</span><span class="text-xs text-base-content/50">Tình huống ' + (si + 1) + ' / ' + L.swaps.length + '</span></div>' +
+        '<div class="flex items-center justify-between gap-2"><span class="' + tc + '">' + esc(sw.tag) + '</span><span class="text-[13px] text-base-content/65">Tình huống ' + (si + 1) + ' / ' + L.swaps.length + '</span></div>' +
         '<p class="text-lg">' + esc(sw.q) + '</p>' +
         '<div><p class="mb-1 text-sm font-semibold">Kho từ để ghép</p>' + wordTable(sw.words, res ? res.used : null) + '</div>' +
         '<div class="flex flex-wrap gap-2">' + recBtn('sw', 'data-swrec', res ? 'Nói lại' : 'Nói câu của bạn') + '<button class="btn btn-sm" data-swap>' + icon('shuffle', 'size-4') + 'Tình huống khác</button></div>' + recLine('sw', 'sw' + si) + '</div>' +
-      (res && !busy('sw') ? '<p class="text-xs font-semibold uppercase tracking-wider text-base-content/50">Câu của bạn · Azure chấm</p>' +
-        '<div class="space-y-2 rounded-box bg-base-200/60 px-4 py-3 text-sm"><p class="text-base-content/60">Máy nghe — từng từ tô màu theo điểm phát âm:</p>' + (colorWords(res.at, true) || '<p>“' + esc(res.at.h) + '”</p>') + colorKey() +
+      (res && !busy('sw') ? '<p class="text-[13px] font-medium text-base-content/65">Câu của bạn · Azure chấm</p>' +
+        '<div class="space-y-2 rounded-box bg-base-200/60 px-4 py-3 text-sm"><p class="text-base-content/65">Máy nghe — từng từ tô màu theo điểm phát âm:</p>' + (colorWords(res.at, true) || '<p>“' + esc(res.at.h) + '”</p>') + colorKey() +
           '<p class="font-semibold ' + (res.frame && res.used.length >= 2 ? 'text-success' : 'text-warning') + '">' + (res.frame ? '✓ Đúng khung' : '✗ Chưa nghe thấy khung “' + esc(lead) + '”') +
             ' · dùng ' + res.used.length + '/' + sw.words.length + ' từ mới' + (res.used.length >= 2 ? '' : ' (cần ít nhất 2)') + '</p>' + scoreOf(res.at) + fixList(res.at) + '</div>' : '') +
-      '<details class="text-sm"><summary class="cursor-pointer text-base-content/60">Xem một câu ví dụ (câu mẫu, không phải câu của bạn)</summary><p class="mt-1 rounded-box bg-base-200/60 px-3 py-2">' + esc(sw.heard) + '</p></details>';
+      '<details class="text-sm"><summary class="cursor-pointer text-base-content/65">Xem một câu ví dụ (câu mẫu, không phải câu của bạn)</summary><p class="mt-1 rounded-box bg-base-200/60 px-3 py-2">' + esc(sw.heard) + '</p></details>';
   }
   /* Ảnh đề Speaking: nạp data/speaking-deck.js khi cần (file lớn, chỉ tải ở bước này) */
   var deckLoading = false;
@@ -651,7 +648,7 @@
     var D = window.SPEAKING_DATA;
     if (!D) {
       if (!deckLoading) { deckLoading = true; var sc = document.createElement('script'); sc.src = 'data/speaking-deck.js'; sc.onload = function () { if (V.screen === 'loop' && V.step === LAST) draw(); }; document.head.appendChild(sc); }
-      return '<div class="grid gap-3 sm:grid-cols-2"><div class="grid aspect-video place-items-center rounded-box bg-base-200 text-sm text-base-content/50">Đang tải ảnh…</div></div>';
+      return '<div class="grid gap-3 sm:grid-cols-2"><div class="grid aspect-video place-items-center rounded-box bg-base-200 text-sm text-base-content/65">Đang tải ảnh…</div></div>';
     }
     var qd = D.DECK[f.deck].questions[f.qi];
     return '<div class="grid gap-3 sm:grid-cols-2">' + [qd.img, qd.img2].filter(Boolean).map(function (src, i) {
@@ -664,7 +661,7 @@
       return '<div><p class="mb-1 text-sm font-semibold">' + esc(g[0]) + '</p><div class="divide-y divide-base-200 rounded-box border border-base-300 bg-base-100">' + g[1].map(function (w) {
         var on = used.indexOf(w[0]) >= 0;
         return '<div class="flex items-center gap-2 px-2 py-1.5"><button class="btn btn-ghost btn-xs btn-square" data-say="' + esc(w[0]) + '" aria-label="Nghe ' + esc(w[0]) + '">' + icon('listening', 'size-3.5') + '</button>' +
-          '<span class="min-w-0 flex-1 text-sm"><b>' + esc(w[0]) + '</b> <span class="text-base-content/55">' + esc(w[1]) + '</span><span class="block text-xs text-base-content/60">' + esc(w[2]) + (w[3] ? ' · <span class="text-primary">có trong bài mẫu</span>' : '') + '</span></span>' +
+          '<span class="min-w-0 flex-1 text-sm"><b>' + esc(w[0]) + '</b> <span class="text-base-content/65">' + esc(w[1]) + '</span><span class="block text-[13px] text-base-content/65">' + esc(w[2]) + (w[3] ? ' · <span class="text-primary">có trong bài mẫu</span>' : '') + '</span></span>' +
           (on ? '<span class="badge badge-success badge-xs">✓</span>' : '') + '</div>';
       }).join('') + '</div></div>';
     }).join('') + '</div>';
@@ -677,22 +674,22 @@
     var hintBtn = function (lv, label) { return '<button class="btn btn-sm ' + (V.hint >= lv ? 'btn-info btn-soft' : 'btn-outline border-base-300') + '" data-hint="' + lv + '">' + label + '</button>'; };
     return hint(wr ? 'Bước 4 — Đọc đề Writing thật. Nói câu trả lời thành tiếng trước (luyện phản xạ), rồi viết ra; <b>bắt buộc</b> dùng các khung bên dưới. Bí ý hay bí từ thì mở gợi ý — mở càng ít càng tốt.'
         : 'Bước 4 — ' + (f.img ? 'Nhìn tranh, ' : '') + 'trả lời câu hỏi thật trong đề (' + esc(f.time) + ') và <b>bắt buộc</b> dùng các khung bên dưới. Bí ý hay bí từ thì mở gợi ý — mở càng ít càng tốt; lần ôn sau app gợi ý ít dần.') +
-      '<div class="flex flex-wrap items-center gap-2"><span class="badge badge-primary badge-soft">' + esc(f.tag) + '</span>' + (f.main ? '<span class="text-xs text-base-content/55">câu hỏi gốc của câu mẫu</span>' : '<span class="text-xs text-base-content/55">đề khác — bài mẫu của bạn cũng dùng khung này</span>') +
+      '<div class="flex flex-wrap items-center gap-2"><span class="badge badge-primary badge-soft">' + esc(f.tag) + '</span>' + (f.main ? '<span class="text-[13px] text-base-content/65">câu hỏi gốc của câu mẫu</span>' : '<span class="text-[13px] text-base-content/65">đề khác — bài mẫu của bạn cũng dùng khung này</span>') +
         (L.free.length > 1 ? '<button class="btn btn-ghost btn-xs ml-auto" data-fq>' + icon('shuffle', 'size-3.5') + 'Đề khác (' + (V.fq % L.free.length + 1) + '/' + L.free.length + ')</button>' : '') + '</div>' +
       (!wr && f.img ? deckPics(f) : '') +
-      (wr ? '<div class="space-y-1 rounded-box bg-base-200/60 px-4 py-3">' + (f.scenario ? '<p class="text-sm text-base-content/70">' + esc(f.scenario) + '</p>' : '') + (f.who ? '<p class="text-xs font-semibold text-base-content/55">' + esc(f.who) + '</p>' : '') + '<p class="text-lg">' + esc(f.q) + '</p>' + (f.meta ? '<p class="text-xs text-base-content/55">' + esc(f.meta) + '</p>' : '') + '</div>'
+      (wr ? '<div class="space-y-1 rounded-box bg-base-200/60 px-4 py-3">' + (f.scenario ? '<p class="text-sm text-base-content/70">' + esc(f.scenario) + '</p>' : '') + (f.who ? '<p class="text-[13px] font-semibold text-base-content/65">' + esc(f.who) + '</p>' : '') + '<p class="text-lg">' + esc(f.q) + '</p>' + (f.meta ? '<p class="text-[13px] text-base-content/65">' + esc(f.meta) + '</p>' : '') + '</div>'
         : '<div><p class="text-lg">' + esc(f.q) + '</p>' + (f.follow ? '<p class="text-sm text-base-content/65">Câu hỏi tiếp: ' + esc(f.follow) + '</p>' : '') + '</div>') +
-      '<div class="flex flex-wrap items-center gap-2"><span class="text-sm text-base-content/60">Phải dùng:</span>' + f.need.map(function (id, i) {
+      '<div class="flex flex-wrap items-center gap-2"><span class="text-sm text-base-content/65">Phải dùng:</span>' + f.need.map(function (id, i) {
         var ok = res && res.frames[i];
         return '<span class="' + (ok ? 'badge badge-success' : 'badge badge-outline border-base-300') + '">' + (ok ? '✓ ' : '') + esc(frameLead(id)) + '</span>';
       }).join('') + '</div>' +
       '<div class="space-y-3 rounded-box border border-info/30 bg-info/5 p-4"><div class="flex flex-wrap items-center gap-2"><span class="text-sm font-semibold">Cần gợi ý?</span>' +
         hintBtn(1, '1 · Gợi ý ý') + hintBtn(2, f.img ? '2 · Gợi ý từ cho tranh' : '2 · Gợi ý từ') + (V.hint ? '<button class="btn btn-ghost btn-sm" data-hint="0">Ẩn gợi ý</button>' : '') + '</div>' +
-        (V.hint >= 1 ? '<p class="text-xs text-base-content/55">Thứ tự khung trong bài mẫu của bạn cho đề này:</p><ol class="space-y-1 text-sm">' + f.outline.map(function (id, i) { var x = FBY[id]; return x ? '<li><b>' + (i + 1) + '. ' + esc(x.vi) + ':</b> <span class="text-base-content/75">' + esc(x.b2) + '</span></li>' : ''; }).join('') + '</ol>' : '') +
+        (V.hint >= 1 ? '<p class="text-[13px] text-base-content/65">Thứ tự khung trong bài mẫu của bạn cho đề này:</p><ol class="space-y-1 text-sm">' + f.outline.map(function (id, i) { var x = FBY[id]; return x ? '<li><b>' + (i + 1) + '. ' + esc(x.vi) + ':</b> <span class="text-base-content/75">' + esc(x.b2) + '</span></li>' : ''; }).join('') + '</ol>' : '') +
         (V.hint >= 2 ? picWords(groups, used) : '') + '</div>' +
       '<div class="flex flex-wrap items-center gap-3">' + recBtn('fr', 'data-free', (res ? 'Nói lại' : wr ? 'Nói trước rồi viết' : 'Bắt đầu nói') + ' · ' + (wr ? clock(freeMax(f)) : esc(f.time))) + '</div>' + recLine('fr', 'fr' + fi) +
-      (res ? '<p class="text-xs font-semibold uppercase tracking-wider text-base-content/50">Bài nói của bạn · ' + clock(res.sec) + ' · Azure chấm</p>' +
-        '<div class="space-y-2 rounded-box bg-base-200/60 px-4 py-3 text-sm"><p class="text-base-content/60">Máy nghe — từng từ tô màu theo điểm phát âm:</p>' + (colorWords(res.at, true) || '<p>“' + esc(res.at.h) + '”</p>') + colorKey() +
+      (res ? '<p class="text-[13px] font-medium text-base-content/65">Bài nói của bạn · ' + clock(res.sec) + ' · Azure chấm</p>' +
+        '<div class="space-y-2 rounded-box bg-base-200/60 px-4 py-3 text-sm"><p class="text-base-content/65">Máy nghe — từng từ tô màu theo điểm phát âm:</p>' + (colorWords(res.at, true) || '<p>“' + esc(res.at.h) + '”</p>') + colorKey() +
           '<p class="font-semibold ' + (miss.length ? 'text-warning' : 'text-success') + '">Dùng ' + (f.need.length - miss.length) + '/' + f.need.length + ' khung · ' + used.length + ' từ gợi ý' + (res.hint ? ' · có mở gợi ý mức ' + res.hint : '') + '</p>' +
           (miss.length ? '<p>Chưa nghe thấy: <b>' + miss.map(function (id) { return esc(frameLead(id)); }).join('</b>, <b>') + '</b> — nói lại và thêm khung này vào.</p>' : '') +
           scoreOf(res.at) + fixList(res.at) +
@@ -702,13 +699,13 @@
   /* thời gian tối đa của bước 4: như đề Speaking; Writing nói ý trước khi viết — 2 phút */
   function freeMax(f) { return DS.seconds(f.time) || 120; }
   function c1Panel(it) {
-    return '<div class="card border border-secondary/40 bg-secondary/5"><div class="card-body gap-3 p-5">' +
+    return '<div class="card rounded-3xl border border-secondary/40 bg-secondary/5"><div class="card-body gap-3 p-5">' +
       '<div class="flex items-center justify-between"><p class="font-semibold">Nâng lên C1</p><span class="badge badge-ghost badge-sm">AI · cần đăng nhập</span></div>' +
       '<div class="grid gap-2 sm:grid-cols-2">' +
-        '<div class="rounded-box bg-base-100 px-3 py-2"><p class="text-xs font-semibold text-base-content/55">Câu của bạn (B2)</p><p>' + esc(it.eg) + '</p></div>' +
-        '<div class="rounded-box bg-base-100 px-3 py-2"><p class="text-xs font-semibold text-secondary">Bản C1</p><p>' + esc(it.c1eg) + '</p><div class="mt-2">' + sayBtn(it.c1eg) + '</div></div></div>' +
+        '<div class="rounded-box bg-base-100 px-3 py-2"><p class="text-[13px] font-semibold text-base-content/65">Câu của bạn (B2)</p><p>' + esc(it.eg) + '</p></div>' +
+        '<div class="rounded-box bg-base-100 px-3 py-2"><p class="text-[13px] font-semibold text-secondary">Bản C1</p><p>' + esc(it.c1eg) + '</p><div class="mt-2">' + sayBtn(it.c1eg) + '</div></div></div>' +
       '<table class="table table-sm"><thead><tr><th>Trước</th><th>Sau</th><th>Vì sao</th></tr></thead><tbody>' +
-        (it.up || []).map(function (u) { return '<tr><td class="text-base-content/60 line-through">' + esc(u[0]) + '</td><td class="font-semibold text-secondary">' + esc(u[1]) + '</td><td>' + esc(u[2]) + '</td></tr>'; }).join('') +
+        (it.up || []).map(function (u) { return '<tr><td class="text-base-content/65 line-through">' + esc(u[0]) + '</td><td class="font-semibold text-secondary">' + esc(u[1]) + '</td><td>' + esc(u[2]) + '</td></tr>'; }).join('') +
       '</tbody></table>' +
       (it.c1w && it.c1w.length ? '<p class="text-sm font-semibold">Từ C1 cần học</p>' + wordTable(it.c1w) : '') +
       '<button class="btn btn-sm btn-secondary w-fit">+ Thêm bản C1 vào kho để luyện</button></div></div>';
@@ -718,7 +715,8 @@
   function draw() {
     ATS = [];
     var html = V.screen === 'unit' ? unitView() : V.screen === 'loop' ? loopView() : V.screen === 'topic' ? topicView() : V.screen === 'egroup' ? egroupView() : home();
-    $('vocabApp').innerHTML = '<div class="space-y-6">' + html + '</div>' + (V.screen === 'loop' ? fixModal() : '');
+    var gap = V.screen === 'unit' || V.screen === 'loop' || V.screen === 'topic' || V.screen === 'egroup' ? 'space-y-6' : 'space-y-12';   // trang chính thoáng, màn luyện gọn
+    $('vocabApp').innerHTML = '<div class="' + gap + '">' + html + '</div>' + (V.screen === 'loop' ? fixModal() : '');
   }
   document.addEventListener('click', function (e) {
     var t = e.target.closest('button'); if (!t || !$('vocabApp').contains(t)) return;

@@ -72,7 +72,7 @@
     if (st.user) {
       var inner = avatar(st.user, 'size-9 text-sm') +
         '<span class="min-w-0 flex-1"><span class="block truncate font-semibold">' + esc(st.user.name || st.user.id) + '</span>' +
-        '<span class="block truncate text-xs text-base-content/55">@' + esc(st.user.id) + '</span></span>' +
+        '<span class="block truncate text-[13px] text-base-content/65">@' + esc(st.user.id) + '</span></span>' +
         '<span class="status status-success" aria-label="Đang đồng bộ"></span>';
       $('sideFoot').innerHTML = onIndex
         ? '<button data-act="settings" class="flex w-full items-center gap-3 rounded-box p-2 text-left hover:bg-base-content/5">' + inner + '</button>'

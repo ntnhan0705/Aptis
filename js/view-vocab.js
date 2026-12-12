@@ -74,9 +74,9 @@
       var n = { L: 18, R: 21, W: 23, S: 22 }[c], sk = { W: 'writing', S: 'speaking' }[c], order = sk ? E.DE_ORDER[sk] : Array.from({ length: n }, function (_, j) { return j + 1; });
       order.forEach(function (i) { var k = c + i, w = E.deWords(VOCAB, k).length; if (w) opts += '<option value="' + k + '">' + E.SKNAME[c] + ' Đề ' + E.srcLabel(k).slice(1).replace(/^p/, 'phụ ') + ' — ' + w + ' từ</option>'; });
     });
-    return '<div class="card border border-base-300 bg-base-100"><div class="card-body gap-3 p-5">' +
+    return '<div class="card rounded-3xl border border-base-300 bg-base-100"><div class="card-body gap-3 p-5">' +
       '<div class="flex flex-wrap items-end justify-between gap-2"><h2 class="text-lg font-semibold">Gói từ hôm nay — ' + pk.total + ' từ</h2>' +
-        '<span class="text-sm text-base-content/60">' + (pk.dueWords || []).length + ' đến hạn ôn · ' + pk.newWords.length + ' mới · xong ' + done + '/' + pk.total + '</span></div>' +
+        '<span class="text-sm text-base-content/65">' + (pk.dueWords || []).length + ' đến hạn ôn · ' + pk.newWords.length + ' mới · xong ' + done + '/' + pk.total + '</span></div>' +
       '<progress class="progress progress-success h-2 w-full" value="' + done + '" max="' + Math.max(1, pk.total) + '"></progress>' +
       '<p class="text-sm text-base-content/65">Lấy từ các đề hôm nay trong Lộ trình: ' + (pk.de.length ? pk.de.map(function (k) { return '<b>' + esc(E.srcLabel(k)) + '</b>'; }).join(' · ') : 'chưa có đề nào → gói ôn tổng hợp') +
         '. Từ mới đúng 2 lần (chọn nghĩa → điền câu) lên Lv1; từ đến hạn làm 1 lần — đúng lên Lv, sai về Lv0 học lại. Lv1→5 ôn lại sau 1 · 2 · 4 · 7 · 14 ngày. Cuối tuần chỉ ôn từ đến hạn.</p>' +
@@ -101,18 +101,18 @@
       return V.filt === 'all' || (V.filt === 'new' && l < 0) || (V.filt === 'weak' && l >= 0 && l <= 2) || (V.filt === 'good' && l >= 3);
     });
     var f = function (k, t) { return '<button class="' + (V.filt === k ? FILT.on : FILT.off) + '" data-filt="' + k + '">' + t + '</button>'; };
-    return '<div class="card border border-base-300 bg-base-100"><div class="card-body gap-3 p-5">' +
+    return '<div class="card rounded-3xl border border-base-300 bg-base-100"><div class="card-body gap-3 p-5">' +
       '<div class="flex flex-wrap items-center justify-between gap-2"><h2 class="text-lg font-semibold">Danh sách từ</h2>' +
         '<div class="flex flex-wrap gap-1">' + f('all', 'Tất cả') + f('new', 'Chưa học') + f('weak', 'Yếu (Lv0–2)') + f('good', 'Tốt (Lv3–5)') + '</div></div>' +
       '<div class="max-h-[32rem] overflow-y-auto">' + (list.length ? list.map(function (v) {
         var r = E.rec(p, v.en), l = E.level(p, v.en, day);
         return '<div class="flex items-center gap-3 border-b border-base-200 py-2 last:border-b-0">' +
           '<button class="btn btn-ghost btn-sm btn-square" data-say="' + esc(v.en) + '" aria-label="Nghe ' + esc(v.en) + '">' + icon('listening', 'size-4') + '</button>' +
-          '<div class="min-w-0 flex-1"><div class="flex flex-wrap items-center gap-1.5"><b>' + esc(v.en) + '</b>' + posBadge(v.pos) + '<span class="text-sm text-base-content/55">' + esc(v.ipa || '') + '</span>' + lvBadge(l) + '</div>' +
+          '<div class="min-w-0 flex-1"><div class="flex flex-wrap items-center gap-1.5"><b>' + esc(v.en) + '</b>' + posBadge(v.pos) + '<span class="text-sm text-base-content/65">' + esc(v.ipa || '') + '</span>' + lvBadge(l) + '</div>' +
             '<div class="text-sm text-base-content/70">' + esc(v.vi) + '</div>' +
-            '<div class="text-xs text-base-content/50">' + (r && r.seen ? 'đúng ' + r.correct + '/' + r.seen + ' · ' + (E.srs(r, day).box ? 'ôn ' + r.due.slice(8) + '/' + r.due.slice(5, 7) : 'đang học') : 'chưa học') +
+            '<div class="text-[13px] text-base-content/65">' + (r && r.seen ? 'đúng ' + r.correct + '/' + r.seen + ' · ' + (E.srs(r, day).box ? 'ôn ' + r.due.slice(8) + '/' + r.due.slice(5, 7) : 'đang học') : 'chưa học') +
               ' · có trong: ' + esc((v.src || []).slice(0, 5).map(E.srcLabel).join(' ') + ((v.src || []).length > 5 ? ' …' : '')) + '</div></div></div>';
-      }).join('') : '<p class="text-sm text-base-content/60">Không có từ nào trong nhóm này.</p>') + '</div></div></div>';
+      }).join('') : '<p class="text-sm text-base-content/65">Không có từ nào trong nhóm này.</p>') + '</div></div></div>';
   }
 
   function renderVocabHome(p) {
@@ -122,13 +122,13 @@
         RUN.statTile('Nhớ lâu (Lv4–5)', String(c.counts[4] + c.counts[5]), 'ôn lại sau 7–14 ngày') +
         RUN.statTile('Đang học (Lv0)', String(c.counts[0]), 'cần đúng 2 lần để lên Lv1') + '</div>' +
       packCard(p) +
-      '<details class="card border border-base-300 bg-base-100"><summary class="cursor-pointer px-5 py-4 font-semibold">Mức thuần thục — ' + VOCAB.length + ' từ</summary><div class="space-y-1.5 px-5 pb-5">' + levelBars(c.counts, c.neu, VOCAB.length, 'chưa học') + '</div></details>' +
+      '<details class="card rounded-3xl border border-base-300 bg-base-100"><summary class="cursor-pointer px-5 py-4 font-semibold">Mức thuần thục — ' + VOCAB.length + ' từ</summary><div class="space-y-1.5 px-5 pb-5">' + levelBars(c.counts, c.neu, VOCAB.length, 'chưa học') + '</div></details>' +
       wordList(p);
   }
 
   function renderGrammarHome(p) {
     var st = E.gStats(p, GRAMMAR);
-    return '<div class="card border border-base-300 bg-base-100"><div class="card-body gap-3 p-5">' +
+    return '<div class="card rounded-3xl border border-base-300 bg-base-100"><div class="card-body gap-3 p-5">' +
       '<h2 class="text-lg font-semibold">Ngữ pháp B2 trọng tâm — ' + GRAMMAR.length + ' điểm</h2>' +
       '<p class="text-sm text-base-content/65">Mỗi điểm kèm <b>câu thật lấy từ chính đề</b> bạn đang ôn — nhãn màu cho biết câu ở kỹ năng nào. Phần <b>bôi vàng</b> là cấu trúc cần nhớ. Mỗi câu luyện có cấp thuần thục riêng (Lv0–5) theo % trả lời đúng.</p>' +
       '<p class="text-sm">Đã luyện <b>' + (st.total - st.neu) + '</b>/' + st.total + ' câu · thuần thục (Lv4–5) <b>' + (st.c[4] + st.c[5]) + '</b></p>' +
@@ -137,18 +137,18 @@
         '<button class="btn" data-g="weak">' + icon('alert', 'size-4') + 'Luyện câu yếu (Lv0–2 + chưa làm)</button></div></div></div>' +
       '<div class="space-y-4">' + GRAMMAR.map(function (g, i) {
         var r = (p.grammar || {})['p' + i];
-        return '<div class="card border border-base-300 bg-base-100"><div class="card-body gap-2 p-5 [&_b]:rounded [&_b]:bg-warning/25 [&_b]:px-0.5">' +
+        return '<div class="card rounded-3xl border border-base-300 bg-base-100"><div class="card-body gap-2 p-5 [&_b]:rounded [&_b]:bg-warning/25 [&_b]:px-0.5">' +
           '<div class="flex flex-wrap items-center gap-2"><h3 class="font-semibold">' + g.h + '</h3>' + lvBadge(E.gLevel(p, i), 'chưa luyện') + '</div>' +      // nội dung soạn sẵn, có định dạng
           '<div class="text-sm leading-relaxed">' + g.rule + '</div>' +
           '<ul class="space-y-1 text-sm">' + g.egs.map(function (e) { return '<li><span class="' + (SRC[e.src] || SRC.Reading) + ' mr-1.5">' + esc(e.src) + '</span>' + e.s + '</li>'; }).join('') + '</ul>' +
           '<div class="flex flex-wrap items-center gap-3"><button class="btn btn-sm" data-g-topic="' + i + '">' + icon('target', 'size-4') + 'Luyện ' + (g.quiz ? g.quiz.length : 0) + ' câu</button>' +
-            (r ? '<span class="text-xs text-base-content/55">đã làm ' + r.seen + ' · đúng ' + Math.round(r.correct / r.seen * 100) + '%</span>' : '') + '</div></div></div>';
+            (r ? '<span class="text-[13px] text-base-content/65">đã làm ' + r.seen + ' · đúng ' + Math.round(r.correct / r.seen * 100) + '%</span>' : '') + '</div></div></div>';
       }).join('') + '</div>';
   }
 
   function renderHome(st) {
     var p = st.prog || {};
-    $('vocabApp').innerHTML = '<div class="space-y-6">' + header() + (V.tab === 'grammar' ? renderGrammarHome(p) : renderVocabHome(p)) + '</div>';
+    $('vocabApp').innerHTML = '<div class="space-y-12">' + header() + (V.tab === 'grammar' ? renderGrammarHome(p) : renderVocabHome(p)) + '</div>';
   }
 
   /* =====================================================================
@@ -191,14 +191,14 @@
   function egHtml(v) {
     var f = E.findInEg(v.eg, v.en);
     return '<p class="text-[15px]">' + (f ? esc(v.eg.slice(0, f.idx)) + '<b>' + esc(v.eg.slice(f.idx, f.idx + f.len)) + '</b>' + esc(v.eg.slice(f.idx + f.len)) : esc(v.eg)) + '</p>' +
-      (v.egVi ? '<p class="text-sm italic text-base-content/60">' + esc(v.egVi) + '</p>' : '');
+      (v.egVi ? '<p class="text-sm italic text-base-content/65">' + esc(v.egVi) + '</p>' : '');
   }
   function familyHtml(fam) {
     if (!fam) return '';
     var rows = [['n', 'Danh từ'], ['v', 'Động từ'], ['adj', 'Tính từ'], ['adv', 'Trạng từ']];
     return block('kw', 'Họ từ (cách chuyển đổi)', '<div class="grid grid-cols-2 gap-2 sm:grid-cols-4">' + rows.map(function (x) {
       var s = fam[x[0]];
-      return '<div class="rounded-field bg-base-100 px-2 py-1.5"><div class="text-[11px] text-base-content/55">' + x[1] + '</div>' + (s ? '<b>' + esc(s[0]) + '</b><div class="text-xs text-base-content/60">' + esc(s[1]) + '</div>' : '—') + '</div>';
+      return '<div class="rounded-field bg-base-100 px-2 py-1.5"><div class="text-[13px] text-base-content/65">' + x[1] + '</div>' + (s ? '<b>' + esc(s[0]) + '</b><div class="text-[13px] text-base-content/65">' + esc(s[1]) + '</div>' : '—') + '</div>';
     }).join('') + '</div>');
   }
   function feedback() {
@@ -208,7 +208,7 @@
     return '<div class="space-y-3 border-t border-base-200 pt-3">' +
       '<p class="flex items-center gap-1.5 font-semibold ' + (fb.ok ? 'text-success' : 'text-error') + '">' + icon(fb.ok ? 'check' : 'x', 'size-4') + (fb.ok ? 'Chính xác!' : 'Chưa đúng — đáp án: <b class="ml-1">' + esc(v.en) + '</b>') + '</p>' +
       '<p class="flex flex-wrap items-center gap-1.5 text-sm"><button class="btn btn-ghost btn-xs" data-say="' + esc(v.en) + '">' + icon('listening', 'size-3.5') + '</button><b>' + esc(v.en) + '</b>' + posBadge(v.pos) +
-        '<span class="text-base-content/60">' + esc(v.ipa || '') + ' · ' + esc(v.vi) + '</span>' + lvBadge(r.box) + '<span class="text-base-content/60">đúng ' + r.correct + '/' + r.seen + ' · chế độ ' + r.mode + '</span>' + moved + '</p>' +
+        '<span class="text-base-content/65">' + esc(v.ipa || '') + ' · ' + esc(v.vi) + '</span>' + lvBadge(r.box) + '<span class="text-base-content/65">đúng ' + r.correct + '/' + r.seen + ' · chế độ ' + r.mode + '</span>' + moved + '</p>' +
       egHtml(v) + familyHtml(v.family) +
       '<button class="btn btn-secondary w-full" data-v="next" id="vNext">Tiếp' + icon('chevRight', 'size-4') + '</button></div>';
   }
@@ -225,7 +225,7 @@
   function modeBody() {
     var q = V.qz, v = q.cur, f = E.findInEg(v.eg, v.en);
     if (q.mode === 1) {
-      return '<p class="text-sm text-base-content/60">Nghĩa tiếng Việt — chọn từ tiếng Anh đúng</p><p class="text-2xl font-bold">' + esc(v.vi) + '</p>' +
+      return '<p class="text-sm text-base-content/65">Nghĩa tiếng Việt — chọn từ tiếng Anh đúng</p><p class="text-2xl font-bold">' + esc(v.vi) + '</p>' +
         '<div class="grid gap-2">' + q.opts.map(function (en) {
           var right = en.toLowerCase() === v.en.toLowerCase(), st = !q.answered ? 'idle' : right ? 'ok' : en === q.typed ? 'no' : 'off';
           return '<div class="flex gap-2"><button class="' + OPT[st] + '" data-opt="' + esc(en) + '"' + (q.answered ? ' disabled' : '') + '>' + esc(en) + '</button>' +
@@ -235,10 +235,10 @@
     if (q.mode === 2) {
       var target = f ? f.matched : v.en;
       var sent = f ? esc(v.eg.slice(0, f.idx)) + (q.answered ? '<b class="' + (q.fb.ok ? 'text-success' : 'text-error') + '">' + esc(target) + '</b>' : '<span class="mx-1 inline-block min-w-16 border-b-2 border-base-content/40">&nbsp;</span>') + esc(v.eg.slice(f.idx + f.len)) : esc(v.eg);
-      return '<p class="text-sm text-base-content/60">Điền vào chỗ trống — gõ từ đúng (chọn trong các gợi ý)</p><p class="text-lg leading-relaxed">' + sent + '</p><p class="text-sm text-base-content/65">' + esc(v.vi) + '</p>' +
+      return '<p class="text-sm text-base-content/65">Điền vào chỗ trống — gõ từ đúng (chọn trong các gợi ý)</p><p class="text-lg leading-relaxed">' + sent + '</p><p class="text-sm text-base-content/65">' + esc(v.vi) + '</p>' +
         '<form class="flex gap-2" data-v-form="typed"><input id="qzIn" class="input w-full ' + (q.answered ? (q.fb.ok ? 'input-success' : 'input-error') : '') + '" placeholder="Gõ từ còn thiếu…" autocomplete="off" autocapitalize="off" spellcheck="false" value="' + esc(q.typed) + '"' + (q.answered ? ' readonly' : '') + '>' +
           '<button class="btn"' + (q.answered ? ' disabled' : '') + '>Kiểm tra</button></form>' +
-        '<p class="flex flex-wrap gap-1.5 text-sm"><span class="text-base-content/60">Gợi ý:</span>' + q.hints.map(function (en) {
+        '<p class="flex flex-wrap gap-1.5 text-sm"><span class="text-base-content/65">Gợi ý:</span>' + q.hints.map(function (en) {
           var cls = q.answered && en.toLowerCase() === v.en.toLowerCase() ? 'badge badge-success' : q.answered && E.normW(en) === E.normW(q.typed) ? 'badge badge-error' : 'badge badge-outline border-base-300';
           return '<span class="' + cls + '">' + esc(en) + '</span>';
         }).join('') + '</p>';
@@ -257,7 +257,7 @@
       if (q.answered) { var good = val.toLowerCase() === c.toLowerCase(); return '<input class="' + (good ? CELL.ok : CELL.bad) + '" value="' + esc(good ? val : c) + '" readonly>'; }
       return '<input class="' + CELL.idle + '" data-cell="' + i + '" maxlength="1" autocomplete="off" autocapitalize="off" spellcheck="false" value="' + esc(val) + '" aria-label="Chữ thứ ' + (i + 1) + '">';
     }).join('');
-    return '<p class="text-sm text-base-content/60">Nghe câu — điền các chữ còn thiếu vào ô trống</p>' +
+    return '<p class="text-sm text-base-content/65">Nghe câu — điền các chữ còn thiếu vào ô trống</p>' +
       '<button class="btn btn-secondary btn-sm w-fit" data-say="' + esc(v.eg) + '">' + icon('listening', 'size-4') + 'Nghe lại câu</button>' + hint +
       '<p class="text-sm text-base-content/65">' + esc(v.vi) + '</p>' +
       '<div class="flex flex-wrap items-center gap-1" id="qzCells">' + cells + '</div>' +
@@ -266,7 +266,7 @@
   function renderQuiz() {
     var q = V.qz, p = P(), mname = q.mode === 1 ? 'Chế độ 1 · Nghĩa → chọn từ' : q.mode === 2 ? 'Chế độ 2 · Điền câu (gõ từ)' : 'Chế độ 3 · Nghe & điền chữ';
     var packDone = q.pack ? q.pool.filter(function (x) { return E.doneToday(p, x.en, q.pack, q.pack); }).length : 0;
-    var top = '<div class="sticky top-14 z-20 -mx-4 -mt-6 border-b border-base-300 bg-base-200/95 px-4 py-3 backdrop-blur sm:-mx-6 sm:px-6 lg:top-0 lg:-mx-8 lg:-mt-8 lg:px-8">' +
+    var top = '<div class="sticky top-14 z-20 -mx-5 -mt-8 border-b border-base-300 bg-base-200/95 px-5 py-3 backdrop-blur sm:-mx-8 sm:px-8 lg:top-0 lg:-mx-14 lg:-mt-12 lg:px-14">' +
       '<div class="flex flex-wrap items-center gap-x-3 gap-y-2"><button class="btn btn-ghost btn-sm -ml-2 gap-1" data-v="exit">' + icon('back', 'size-4') + 'Thoát</button>' +
         '<span class="min-w-0 flex-1 truncate font-semibold">' + (q.pack ? 'Gói hôm nay · ' : '') + mname + '</span>' +
         '<span class="text-sm tabular-nums text-base-content/65">' + (q.pack ? 'xong ' + packDone + '/' + q.pool.length + ' · ' : '') + 'đúng ' + q.right + '/' + q.done + '</span></div>' +
@@ -275,7 +275,7 @@
       ? '<div class="text-center"><p class="text-2xl font-bold">🎉 Xong gói từ hôm nay!</p><p class="mt-2 text-base-content/70">Cả ' + q.pool.length + ' từ đã lên Lv hôm nay · đúng ' + q.right + '/' + q.done + ' câu trong buổi này. Các từ sẽ tự quay lại đúng hạn ôn; trang Lộ trình đã tự đánh dấu xong.</p>' +
         '<div class="mt-4 flex justify-center gap-2"><button class="btn" data-v="next">Ôn tiếp gói này</button><button class="btn btn-primary" data-v="exit">Xong</button></div></div>'
       : modeBody() + feedback();
-    $('vocabApp').innerHTML = top + '<div class="mx-auto mt-5 max-w-2xl"><div class="card border border-base-300 bg-base-100"><div class="card-body gap-4 p-5 sm:p-6">' + body + '</div></div></div>';
+    $('vocabApp').innerHTML = top + '<div class="mx-auto mt-5 max-w-2xl"><div class="card rounded-3xl border border-base-300 bg-base-100"><div class="card-body gap-4 p-5 sm:p-6">' + body + '</div></div></div>';
   }
   function cellsInputs() { return Array.prototype.slice.call(document.querySelectorAll('[data-cell]')); }
   function check3() {
@@ -313,7 +313,7 @@
   }
   function renderGrammarQuiz() {
     var g = V.gq, p = P();
-    var top = '<div class="sticky top-14 z-20 -mx-4 -mt-6 border-b border-base-300 bg-base-200/95 px-4 py-3 backdrop-blur sm:-mx-6 sm:px-6 lg:top-0 lg:-mx-8 lg:-mt-8 lg:px-8">' +
+    var top = '<div class="sticky top-14 z-20 -mx-5 -mt-8 border-b border-base-300 bg-base-200/95 px-5 py-3 backdrop-blur sm:-mx-8 sm:px-8 lg:top-0 lg:-mx-14 lg:-mt-12 lg:px-14">' +
       '<div class="flex flex-wrap items-center gap-x-3 gap-y-2"><button class="btn btn-ghost btn-sm -ml-2 gap-1" data-g="exit">' + icon('back', 'size-4') + 'Thoát</button>' +
         '<span class="min-w-0 flex-1 truncate font-semibold">' + g.title + '</span><span class="text-sm tabular-nums text-base-content/65">' + g.oi + '/' + g.order.length + ' · đúng ' + g.right + '/' + g.done + '</span></div>' +
       '<progress class="progress progress-primary mt-2 h-1.5 w-full" value="' + g.oi + '" max="' + g.order.length + '"></progress></div>';
@@ -324,7 +324,7 @@
         '<div class="mt-4 flex justify-center gap-2"><button class="btn btn-primary" data-g="again">' + icon('redo', 'size-4') + 'Làm lại</button><button class="btn" data-g="exit">' + icon('back', 'size-4') + 'Về danh sách</button></div></div>';
     } else {
       var q = g.cur.q, fb = g.fb;
-      body = '<p class="text-sm text-base-content/60">Chọn đáp án đúng điền vào chỗ trống</p>' +
+      body = '<p class="text-sm text-base-content/65">Chọn đáp án đúng điền vào chỗ trống</p>' +
         '<p class="text-lg leading-relaxed">' + esc(q.s).replace('___', '<span class="mx-1 inline-block min-w-16 border-b-2 border-base-content/40">&nbsp;</span>') + '</p>' +
         '<div class="grid gap-2 sm:grid-cols-2">' + g.opts.map(function (o) {
           var st = !g.answered ? 'idle' : o === q.a ? 'ok' : o === fb.chosen ? 'no' : 'off';
@@ -335,11 +335,11 @@
           '<p>' + esc(q.s.replace('___', q.a)) + '</p>' +
           (q.vi ? '<p class="text-sm text-base-content/70">' + esc(q.vi) + '</p>' : '') +
           (q.gp ? block('vi', 'Cấu trúc', '<p>' + esc(q.gp) + '</p>') : '') + (q.why ? block('ex', 'Giải thích', '<p>' + q.why + '</p>') : '') +       // lời giải soạn sẵn, có định dạng
-          '<p class="flex flex-wrap items-center gap-1.5 text-xs text-base-content/60">Câu này: ' + lvBadge(E.gqLevel(p, g.cur.pi, g.cur.qi), 'câu mới') + ' (đúng ' + fb.qr.correct + '/' + fb.qr.seen + ') · cả mục: ' + lvBadge(E.gLevel(p, g.cur.pi), 'chưa luyện') + ' ' + fb.r.correct + '/' + fb.r.seen + '</p>' +
-          '<p class="text-xs text-base-content/50">' + esc(GRAMMAR[g.cur.pi].h) + ' · nguồn ' + esc(q.src) + '</p>' +
+          '<p class="flex flex-wrap items-center gap-1.5 text-[13px] text-base-content/65">Câu này: ' + lvBadge(E.gqLevel(p, g.cur.pi, g.cur.qi), 'câu mới') + ' (đúng ' + fb.qr.correct + '/' + fb.qr.seen + ') · cả mục: ' + lvBadge(E.gLevel(p, g.cur.pi), 'chưa luyện') + ' ' + fb.r.correct + '/' + fb.r.seen + '</p>' +
+          '<p class="text-[13px] text-base-content/65">' + esc(GRAMMAR[g.cur.pi].h) + ' · nguồn ' + esc(q.src) + '</p>' +
           '<button class="btn btn-secondary w-full" id="gNext" data-g="next">Tiếp' + icon('chevRight', 'size-4') + '</button></div>' : '');
     }
-    $('vocabApp').innerHTML = top + '<div class="mx-auto mt-5 max-w-2xl"><div class="card border border-base-300 bg-base-100"><div class="card-body gap-4 p-5 sm:p-6">' + body + '</div></div></div>';
+    $('vocabApp').innerHTML = top + '<div class="mx-auto mt-5 max-w-2xl"><div class="card rounded-3xl border border-base-300 bg-base-100"><div class="card-body gap-4 p-5 sm:p-6">' + body + '</div></div></div>';
   }
 
   /* =====================================================================

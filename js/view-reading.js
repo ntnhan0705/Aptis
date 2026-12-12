@@ -53,21 +53,21 @@
     var byCode = {}; parts.forEach(function (p) { byCode[p.code] = p; });
 
     $('readingApp').innerHTML =
-      '<div class="space-y-8">' + RUN.pageHeader('reading', 'Reading', '15 đề · 4 phần · thi thật khoảng 35 phút. Làm trọn đề để lưu điểm.') +
+      '<div class="space-y-12">' + RUN.pageHeader('reading', 'Reading', '15 đề · 4 phần · thi thật khoảng 35 phút. Làm trọn đề để lưu điểm.') +
       '<div class="grid grid-cols-3 gap-2 sm:gap-3">' +
         RUN.statTile('Hiện tại', ab ? '<span class="' + LEVEL[ab.level].text + '">' + UI.abText(ab) + '</span>' : '—', ab ? UI.goalLabel(ab.level, ab) + ' · TB 3 lượt gần nhất' : 'Làm 1 đề để có điểm') +
         RUN.statTile('Đã làm', done + '/' + D.DE_ORDER_R.length + ' đề', done < D.DE_ORDER_R.length ? 'còn ' + (D.DE_ORDER_R.length - done) + ' đề chưa làm' : 'đã làm hết') +
         RUN.statTile('Part yếu', known.length ? esc(E.PART_SHORT[known[0].code]) + ' · ' + known[0].acc + '%' : '—', known.length ? 'tỉ lệ câu đúng, gộp mọi đề' : 'chưa đủ dữ liệu') +
       '</div>' +
-      '<section><div class="mb-3"><h2 class="text-lg font-semibold">Làm trọn đề</h2>' +
-        '<p class="text-sm text-base-content/60">Điểm quy ra thang Aptis 0–50 (ước tính). Thi bấm giờ: mỗi Part có quỹ thời gian riêng.</p></div>' +
+      '<section><div class="mb-5"><h2 class="text-2xl font-medium tracking-tight">Làm trọn đề</h2>' +
+        '<p class="mt-1 text-base-content/70">Điểm quy ra thang Aptis 0–50 (ước tính). Thi bấm giờ: mỗi Part có quỹ thời gian riêng.</p></div>' +
         '<div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">' +
           D.DE_ORDER_R.map(function (n) {
             return RUN.deCard({ id: n, label: deId(n - 1), rec: S['de' + n], def: DEF, weak: weakId === 'de' + n, topics: (D.DE_TOPIC_R[n] || '').split(' · ') });
           }).join('') +
         '</div></section>' +
-      '<section><div class="mb-3 flex flex-wrap items-end justify-between gap-3"><div><h2 class="text-lg font-semibold">Luyện theo Part</h2>' +
-        '<p class="text-sm text-base-content/60">Gom một Part của cả 15 đề. Chỉ luyện tập, không lưu điểm.</p></div>' + RUN.shuffleToggle(shufflePref) + '</div>' +
+      '<section><div class="mb-5 flex flex-wrap items-end justify-between gap-3"><div><h2 class="text-2xl font-medium tracking-tight">Luyện theo Part</h2>' +
+        '<p class="mt-1 text-base-content/70">Gom một Part của cả 15 đề. Chỉ luyện tập, không lưu điểm.</p></div>' + RUN.shuffleToggle(shufflePref) + '</div>' +
         '<div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">' + E.PORDER.map(function (c) {
           return RUN.partCard(c, E.PART_SHORT[c], E.PARTLABEL[c].split(' · ')[1] || '', byCode[c]);
         }).join('') + '</div></section>' +
@@ -103,7 +103,7 @@
     E.ensureOrder(it);
     var editable = !rev && !lock;
     var h = '<p class="mb-3 text-sm italic text-base-content/65">' + esc(it.title) + '</p>' + passage('Câu mẫu (0)', esc(it.sample));
-    if (editable) h += '<p class="mb-2 text-sm text-base-content/60">Kéo thả để xếp các câu đúng thứ tự (1 → ' + it.n + '). Hoặc bấm một câu rồi bấm chỗ muốn đặt nó; hay dùng nút ↑ ↓.</p>';
+    if (editable) h += '<p class="mb-2 text-sm text-base-content/65">Kéo thả để xếp các câu đúng thứ tự (1 → ' + it.n + '). Hoặc bấm một câu rồi bấm chỗ muốn đặt nó; hay dùng nút ↑ ↓.</p>';
     h += '<div class="space-y-2" id="ordlist">';
     it.orderIdx.forEach(function (sidx, slot) {
       var row = it.shown[sidx], ok = row.pos === slot + 1;

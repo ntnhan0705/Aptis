@@ -15,7 +15,7 @@
   function vocRow(v, reuse) {
     return '<div class="flex items-center gap-3 border-b border-base-200 py-2 last:border-b-0">' +
       '<button class="btn btn-ghost btn-sm btn-square" data-say="' + esc(v.en) + '" aria-label="Nghe ' + esc(v.en) + '">' + icon('listening', 'size-4') + '</button>' +
-      '<div class="min-w-0 flex-1"><div><b>' + esc(v.en) + '</b> <span class="text-sm text-base-content/55">' + esc(v.ipa || '') + '</span>' +
+      '<div class="min-w-0 flex-1"><div><b>' + esc(v.en) + '</b> <span class="text-sm text-base-content/65">' + esc(v.ipa || '') + '</span>' +
         (reuse ? ' <span class="badge badge-soft badge-xs">↻ dùng lại</span>' : '') + '</div>' +
         '<div class="text-sm text-base-content/70">' + esc(v.vi || '') + '</div></div></div>';
   }
@@ -51,10 +51,10 @@
         return i < 0 ? esc(eg) : esc(eg.slice(0, i)) + '<span class="' + cls + '">' + esc(eg.slice(i, i + v.en.length)) + '</span>' + esc(eg.slice(i + v.en.length));
       };
       var tone = function (p) { return TONE[p >= 85 ? 'good' : p >= 65 ? 'mid' : 'low']; };
-      return '<div class="card border border-base-300 bg-base-100"><div class="card-body gap-4 p-5 sm:p-6">' +
+      return '<div class="card rounded-3xl border border-base-300 bg-base-100"><div class="card-body gap-4 p-5 sm:p-6">' +
         '<div class="flex items-center justify-between"><button class="btn btn-ghost btn-sm -ml-2" data-fc="close">' + icon('back', 'size-4') + 'Bảng từ</button>' +
-          '<span class="text-sm tabular-nums text-base-content/60">Thẻ ' + (f.idx + 1) + ' / ' + f.list.length + '</span></div>' +
-        '<div class="text-center"><p class="text-2xl font-bold">' + esc(v.vi) + '</p><p class="mt-1 text-sm text-base-content/60">Nghe → gõ lại từ tiếng Anh → xem đáp án</p>' +
+          '<span class="text-sm tabular-nums text-base-content/65">Thẻ ' + (f.idx + 1) + ' / ' + f.list.length + '</span></div>' +
+        '<div class="text-center"><p class="text-2xl font-bold">' + esc(v.vi) + '</p><p class="mt-1 text-sm text-base-content/65">Nghe → gõ lại từ tiếng Anh → xem đáp án</p>' +
           '<button class="btn btn-secondary btn-sm mt-3" data-say="' + esc(v.en) + '">' + icon('listening', 'size-4') + 'Nghe từ</button></div>' +
         '<div><p class="mb-2 text-sm font-semibold">Tập viết (chính tả)</p>' +
           '<form class="flex gap-2" data-fc-form="spell"><input id="fcIn" class="' + (sp ? (sp.allOk ? SPELL.ok : SPELL.no) : SPELL.idle) + '" placeholder="Gõ từ tiếng Anh…" autocomplete="off" spellcheck="false" value="' + esc(f.typed || '') + '" aria-label="Gõ từ tiếng Anh">' +
@@ -64,14 +64,14 @@
             (sp.allOk ? '' : '<p class="mt-1">Đáp án: ' + sp.answer.map(function (x) { return '<span class="' + (x.good ? 'text-success' : 'font-semibold text-error underline') + '">' + esc(x.w) + '</span>'; }).join(' ') + '</p>' +
               '<p>Sửa: ' + sp.fixes.map(function (x) { return (x.typed ? '"' + esc(x.typed) + '"' : '(thiếu)') + ' → <b>' + esc(x.want) + '</b>'; }).join(' · ') + (sp.extra ? ' · thừa ' + sp.extra + ' từ' : '') + '</p>') +
             '</div>' : '') + '</div>' +
-        (f.show || (sp && sp.allOk) ? '<div class="rounded-box bg-base-200 px-4 py-3 text-center"><p class="text-xl font-bold">' + esc(v.en) + '</p><p class="text-sm text-base-content/60">' + esc(v.ipa || '') + '</p></div>'
+        (f.show || (sp && sp.allOk) ? '<div class="rounded-box bg-base-200 px-4 py-3 text-center"><p class="text-xl font-bold">' + esc(v.en) + '</p><p class="text-sm text-base-content/65">' + esc(v.ipa || '') + '</p></div>'
           : '<button class="btn btn-ghost btn-sm w-fit self-center" data-fc="show">' + icon('eye', 'size-4') + 'Hiện đáp án</button>') +
         '<div><p class="mb-2 text-sm font-semibold">Đọc to — đọc CẢ câu, chỉ chấm từ vựng</p>' +
           '<p class="rounded-box bg-base-200/60 px-3 py-2 text-[15px]">' + egHtml(pr ? (pr.pct >= 70 ? HL.ok : HL.miss) : HL.idle) + '</p>' +
           '<div class="mt-2 flex flex-wrap gap-2"><button class="btn btn-sm" data-say="' + esc(eg) + '">' + icon('listening', 'size-4') + 'Nghe câu</button>' +
             '<button class="btn btn-sm ' + (recOn ? 'btn-error' : 'btn-primary') + '" data-fc="rec">' + icon('speaking', 'size-4') + (recOn ? 'Dừng' : 'Thu âm') + '</button></div>' +
-          (recOn ? '<p class="mt-2 text-sm text-base-content/60">Đang nghe… đọc to cả câu ví dụ.</p>' : '') +
-          (pr ? '<p class="mt-2 text-sm"><span class="' + tone(pr.pct) + '">Từ "' + esc(v.en) + '": ' + pr.pct + '% (' + pr.ok + '/' + pr.total + ' từ khớp)</span><br><span class="text-base-content/60">Máy nghe: ' + esc(pr.heard || '(không có)') + '</span></p>' : '') +
+          (recOn ? '<p class="mt-2 text-sm text-base-content/65">Đang nghe… đọc to cả câu ví dụ.</p>' : '') +
+          (pr ? '<p class="mt-2 text-sm"><span class="' + tone(pr.pct) + '">Từ "' + esc(v.en) + '": ' + pr.pct + '% (' + pr.ok + '/' + pr.total + ' từ khớp)</span><br><span class="text-base-content/65">Máy nghe: ' + esc(pr.heard || '(không có)') + '</span></p>' : '') +
         '</div>' +
         '<div class="flex gap-3"><button class="btn flex-1" data-fc="prev"' + (f.idx === 0 ? ' disabled' : '') + '>' + icon('chevLeft', 'size-4') + 'Trước</button>' +
           '<button class="btn btn-secondary flex-1" data-fc="next">' + (last ? 'Xong ✓' : 'Tiếp' + icon('chevRight', 'size-4')) + '</button></div>' +

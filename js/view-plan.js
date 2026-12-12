@@ -43,7 +43,7 @@
         '<div class="grid gap-2 sm:grid-cols-3">' + P.LEVELS.map(function (lv) {
           return '<label class="flex cursor-pointer gap-3 rounded-box border border-base-300 p-3 has-[:checked]:border-primary has-[:checked]:bg-primary/5">' +
             '<input type="radio" name="target" value="' + lv + '" class="radio radio-primary radio-sm mt-0.5"' + (s.target === lv ? ' checked' : '') + '>' +
-            '<span><span class="block font-semibold">' + lv + '</span><span class="block text-xs text-base-content/60">' + LEVEL_HINT[lv] + '</span></span></label>';
+            '<span><span class="block font-semibold">' + lv + '</span><span class="block text-[13px] text-base-content/65">' + LEVEL_HINT[lv] + '</span></span></label>';
         }).join('') + '</div></fieldset>' +
       '<fieldset><legend class="mb-2 font-semibold">2. Khi nào bạn bắt đầu học, và khi nào thi Aptis?</legend>' +
         '<div class="grid gap-3 sm:grid-cols-2">' +
@@ -74,7 +74,7 @@
     var from = s.start < TODAY ? TODAY : s.start, n = 0, mins = 0;
     for (var d = from; d < s.exam; d = P.addDays(d, 1)) { var c = P.capacity(s, d); if (c) { n++; mins += c; } }
     box.innerHTML = 'Còn <b>' + P.daysBetween(TODAY, s.exam) + ' ngày</b> tới ngày thi · <b>' + n + ' ngày học</b> · tổng khoảng <b>' + Math.round(mins / 60) + ' giờ</b>.' +
-      (s.start < TODAY ? ' <span class="text-base-content/60">Lịch xếp từ hôm nay.</span>' : '');
+      (s.start < TODAY ? ' <span class="text-base-content/65">Lịch xếp từ hôm nay.</span>' : '');
   }
   function submitForm(e) {
     e.preventDefault();
@@ -89,16 +89,12 @@
   /* ---------- Phần đầu ---------- */
   function header(plan) {
     var s = plan && plan.settings;
-    return '<div class="flex flex-wrap items-start justify-between gap-4"><div class="flex items-start gap-4">' +
-      '<span class="grid size-12 shrink-0 place-items-center rounded-2xl border border-base-300 bg-base-100 text-primary">' + icon('map', 'size-6') + '</span>' +
-      '<div><p class="text-xs font-semibold uppercase tracking-[0.14em] text-base-content/55">Kế hoạch</p>' +
-      '<h1 class="text-3xl font-bold tracking-tight">Lộ trình ôn thi</h1>' +
-      '<p class="mt-1 text-base-content/65">' + (s ? 'Mục tiêu <b>' + s.target + '</b> · thi ' + fmtLong(s.exam) + ' · ' + h(s.wdMin) + ' ngày thường, ' + h(s.weMin) + ' cuối tuần' +
+    var lead = s ? 'Mục tiêu <b>' + s.target + '</b> · thi ' + fmtLong(s.exam) + ' · ' + h(s.wdMin) + ' ngày thường, ' + h(s.weMin) + ' cuối tuần' +
         (s.rest.length ? ' · nghỉ ' + s.rest.map(function (d) { return DOW[d]; }).join(', ') : '')
-        : 'Trả lời 3 câu hỏi — app xếp lịch học từng ngày tới ngày thi, dựa trên điểm hiện tại của bạn.') + '</p></div></div>' +
-      (s ? '<div class="flex flex-wrap gap-2"><button class="btn btn-sm" data-pl="edit">' + icon('settings', 'size-4') + 'Sửa lộ trình</button>' +
-        '<button class="btn btn-sm" data-pl="rebuild">' + icon('redo', 'size-4') + 'Xếp lại lịch từ hôm nay</button></div>' : '') +
-      '</div>';
+      : 'Trả lời 3 câu hỏi — app xếp lịch học từng ngày tới ngày thi, dựa trên điểm hiện tại của bạn.';
+    var aside = s ? '<div class="flex flex-wrap gap-1"><button class="ov-btn ov-btn--text" data-pl="edit">' + icon('settings', 'size-4') + 'Sửa lộ trình</button>' +
+        '<button class="ov-btn ov-btn--text" data-pl="rebuild">' + icon('redo', 'size-4') + 'Xếp lại lịch từ hôm nay</button></div>' : '';
+    return UI.pageHead('Kế hoạch', 'Lộ trình ôn thi', lead, aside);
   }
 
   /* ---------- Việc trong ngày ---------- */
@@ -107,8 +103,8 @@
     var mark = x.done ? '<span class="grid size-6 shrink-0 place-items-center rounded-full bg-success text-success-content">' + icon('check', 'size-3.5') + '</span>'
       : '<span class="size-6 shrink-0 rounded-full border-2 ' + (late ? 'border-error' : 'border-base-300') + '"></span>';
     return '<li class="flex items-center gap-3 py-2">' + mark +
-      '<div class="min-w-0 flex-1"><a href="' + P.href(t) + '" class="font-medium hover:text-primary' + (x.done ? ' text-base-content/55 line-through' : '') + '">' + esc(P.label(t)) + '</a>' +
-        '<div class="flex flex-wrap items-center gap-x-2 text-xs text-base-content/60"><span class="badge badge-soft badge-xs ' + k[1] + '">' + k[0] + '</span>' +
+      '<div class="min-w-0 flex-1"><a href="' + P.href(t) + '" class="font-medium hover:text-primary' + (x.done ? ' text-base-content/65 line-through' : '') + '">' + esc(P.label(t)) + '</a>' +
+        '<div class="flex flex-wrap items-center gap-x-2 text-[13px] text-base-content/65"><span class="badge badge-soft badge-xs ' + k[1] + '">' + k[0] + '</span>' +
         '<span>' + t.min + ' phút</span>' + (t.note ? '<span>· ' + esc(t.note) + '</span>' : '') + (late ? '<span class="text-error">· trễ từ ' + P.fmt(x.date) + '</span>' : '') + '</div></div>' +
       (!x.done && !compact ? '<a href="' + P.href(t) + '" class="btn btn-primary btn-sm">' + icon('play', 'size-3.5') + 'Làm</a>' : '') + '</li>';
   }
@@ -120,12 +116,12 @@
     else if (!list.length) body = '<p class="text-base-content/70">Hôm nay là ngày nghỉ. ' + (sum.late.length ? 'Nếu rảnh, làm bù một việc trễ bên dưới.' : 'Nghỉ ngơi cho tốt!') + '</p>';
     else body = '<ul class="divide-y divide-base-200">' + list.map(function (x) { return taskRow(x); }).join('') + '</ul>';
     var lateList = sum.late.slice(0, 5);
-    return '<div class="card border border-base-300 bg-base-100"><div class="card-body gap-3 p-5">' +
+    return '<div class="card rounded-3xl border border-base-300 bg-base-100"><div class="card-body gap-3 p-5">' +
       '<div class="flex items-center justify-between gap-2"><h2 class="text-lg font-semibold">Hôm nay · ' + fmtLong(TODAY) + '</h2>' +
-        (list.length ? '<span class="text-sm text-base-content/60">' + list.filter(function (x) { return x.done; }).length + '/' + list.length + ' việc · ' + h(mins) + '</span>' : '') + '</div>' +
+        (list.length ? '<span class="text-sm text-base-content/65">' + list.filter(function (x) { return x.done; }).length + '/' + list.length + ' việc · ' + h(mins) + '</span>' : '') + '</div>' +
       body +
       (lateList.length ? '<div class="mt-2 rounded-box border border-error/30 bg-error/5 px-4 py-2"><p class="pt-1 text-sm font-semibold text-error">Việc trễ (' + sum.late.length + ')</p><ul class="divide-y divide-base-200">' +
-        lateList.map(function (x) { return taskRow(x, false); }).join('') + '</ul>' + (sum.late.length > 5 ? '<p class="pb-1 text-xs text-base-content/60">… và ' + (sum.late.length - 5) + ' việc khác.</p>' : '') + '</div>' : '') +
+        lateList.map(function (x) { return taskRow(x, false); }).join('') + '</ul>' + (sum.late.length > 5 ? '<p class="pb-1 text-[13px] text-base-content/65">… và ' + (sum.late.length - 5) + ' việc khác.</p>' : '') + '</div>' : '') +
       '</div></div>';
   }
   function next7(plan, sum) {
@@ -136,36 +132,36 @@
       rows += '<li class="flex gap-3 py-2"><span class="w-16 shrink-0 text-sm font-semibold">' + DOW[P.dow(d)] + ' ' + P.fmt(d) + '</span>' +
         '<span class="flex flex-1 flex-wrap gap-1">' + (xs.length ? xs.map(function (x) {
           return '<a href="' + P.href(x.t) + '" title="' + esc(P.label(x.t)) + ' · ' + x.t.min + ' phút" class="badge badge-sm ' + (x.done ? 'badge-success' : x.t.kind === 'mock' ? 'badge-warning' : 'badge-outline border-base-300') + '">' + P.shortCode(x.t) + '</a>';
-        }).join('') : '<span class="text-sm text-base-content/50">nghỉ</span>') + '</span>' +
-        '<span class="text-xs tabular-nums text-base-content/55">' + (xs.length ? h(xs.reduce(function (a, x) { return a + x.t.min; }, 0)) : '') + '</span></li>';
+        }).join('') : '<span class="text-sm text-base-content/65">nghỉ</span>') + '</span>' +
+        '<span class="text-[13px] tabular-nums text-base-content/65">' + (xs.length ? h(xs.reduce(function (a, x) { return a + x.t.min; }, 0)) : '') + '</span></li>';
     }
     if (!rows) return '';
-    return '<div class="card border border-base-300 bg-base-100"><div class="card-body gap-1 p-5"><h2 class="text-lg font-semibold">7 ngày tới</h2>' +
+    return '<div class="card rounded-3xl border border-base-300 bg-base-100"><div class="card-body gap-1 p-5"><h2 class="text-lg font-semibold">7 ngày tới</h2>' +
       '<ul class="divide-y divide-base-200">' + rows + '</ul>' +
-      '<p class="mt-1 text-xs text-base-content/55">V từ vựng · F Frame Drills · L/R/W/S/G + số đề (giống số trên từng trang) · màu vàng = thi bấm giờ. Bấm để mở đề.</p></div></div>';
+      '<p class="mt-1 text-[13px] text-base-content/65">V từ vựng · F Frame Drills · L/R/W/S/G + số đề (giống số trên từng trang) · màu vàng = thi bấm giờ. Bấm để mở đề.</p></div></div>';
   }
   function adviceCard(items) {
-    return '<div class="card border border-base-300 bg-base-100"><div class="card-body gap-3 p-5"><h2 class="text-lg font-semibold">Lời khuyên</h2>' +
+    return '<div class="card rounded-3xl border border-base-300 bg-base-100"><div class="card-body gap-3 p-5"><h2 class="text-lg font-semibold">Lời khuyên</h2>' +
       '<ul class="space-y-2.5">' + items.map(function (a) {
         var t = TONE[a.tone] || TONE.info;
         return '<li class="flex gap-2.5 text-sm leading-relaxed">' + icon(t[0], 'size-4 mt-0.5 shrink-0 ' + t[1]) + '<span>' + esc(a.text) + '</span></li>';
       }).join('') + '</ul>' +
-      '<p class="text-xs text-base-content/55">Theo quy tắc của app, dựa trên điểm hiện tại. Điểm quy ra thang Aptis 0–50 là ước tính.</p></div></div>';
+      '<p class="text-[13px] text-base-content/65">Theo quy tắc của app, dựa trên điểm hiện tại. Điểm quy ra thang Aptis 0–50 là ước tính.</p></div></div>';
   }
 
   /* ---------- Theo kỹ năng ---------- */
   function skillCards(plan, sum, prog) {
     var info = P.skillInfo(prog, plan.settings);
-    return '<section><h2 class="mb-3 text-lg font-semibold">Theo kỹ năng</h2><div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">' + info.map(function (x) {
+    return '<section><h2 class="mb-5 text-2xl font-medium tracking-tight">Theo kỹ năng</h2><div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">' + info.map(function (x) {
       var p = sum.perSkill[x.key], pct = x.cur == null ? 0 : Math.min(100, Math.round(x.cur / 50 * 100)), cutPct = Math.round(x.cut / 50 * 100);
-      var tone = x.cur == null ? 'text-base-content/55' : x.gap <= 0 ? 'text-success' : 'text-warning';
+      var tone = x.cur == null ? 'text-base-content/65' : x.gap <= 0 ? 'text-success' : 'text-warning';
       return '<div class="rounded-box border border-base-300 bg-base-100 p-4"><div class="flex items-center gap-2 font-semibold">' + icon(x.key, 'size-4 text-primary') + esc(x.name) + '</div>' +
         '<div class="mt-2 text-xl font-bold ' + tone + '">' + (x.cur == null ? '—' : x.cur + '/50' + (x.cefr ? ' · ' + x.cefr : '')) + '</div>' +
         '<div class="relative mt-2 h-2 rounded-full bg-base-200"><div class="h-2 rounded-full bg-primary" style="width:' + pct + '%"></div>' +
           '<div class="absolute -top-1 h-4 w-0.5 bg-base-content" style="left:' + cutPct + '%" title="Mốc ' + plan.settings.target + '"></div></div>' +
-        '<div class="mt-1 text-xs text-base-content/60">Mốc ' + plan.settings.target + ': ' + x.cut + '/50' + (x.gap > 0 ? ' · còn thiếu ' + x.gap : x.gap != null ? ' · đã đạt' : ' · chưa có điểm') + '</div>' +
+        '<div class="mt-1 text-[13px] text-base-content/65">Mốc ' + plan.settings.target + ': ' + x.cut + '/50' + (x.gap > 0 ? ' · còn thiếu ' + x.gap : x.gap != null ? ' · đã đạt' : ' · chưa có điểm') + '</div>' +
         '<div class="mt-3 text-sm">' + p.done + '/' + p.total + ' buổi trong lịch</div>' +
-        '<div class="text-xs text-base-content/60">' + x.min + ' phút/đề (giờ thi thật) · ' + x.fresh + ' đề chưa làm</div></div>';
+        '<div class="text-[13px] text-base-content/65">' + x.min + ' phút/đề (giờ thi thật) · ' + x.fresh + ' đề chưa làm</div></div>';
     }).join('') + '</div></section>';
   }
 
@@ -180,20 +176,20 @@
       var xs = by[d] || [], inPlan = d >= first && d <= s.exam, doneN = xs.filter(function (x) { return x.done; }).length;
       var cls = !inPlan ? 'bg-base-200/40 text-base-content/35'
         : d === s.exam ? 'bg-primary text-primary-content'
-        : !xs.length ? 'bg-base-100 text-base-content/45'
+        : !xs.length ? 'bg-base-100 text-base-content/65'
         : doneN === xs.length ? 'bg-success/15'
         : d < TODAY ? 'bg-error/10'
         : 'bg-base-100';
       cells += '<div class="min-h-20 rounded-field border p-1.5 ' + (d === TODAY ? 'border-primary ring-1 ring-primary ' : 'border-base-300 ') + cls + '">' +
-        '<div class="text-xs font-semibold">' + (+d.slice(8)) + (d.slice(8) === '01' ? '/' + (+d.slice(5, 7)) : '') + (d === s.exam ? ' · Thi' : '') + '</div>' +
+        '<div class="text-[13px] font-semibold">' + (+d.slice(8)) + (d.slice(8) === '01' ? '/' + (+d.slice(5, 7)) : '') + (d === s.exam ? ' · Thi' : '') + '</div>' +
         (inPlan && xs.length ? '<div class="mt-1 flex flex-wrap gap-0.5">' + xs.map(function (x) {
           return '<a href="' + P.href(x.t) + '" title="' + esc(P.label(x.t)) + ' · ' + x.t.min + ' phút' + (x.done ? ' · xong' : '') + '" class="rounded px-1 text-[10px] font-semibold leading-4 ' +
             (x.done ? 'bg-success text-success-content' : x.t.kind === 'mock' ? 'bg-warning/30' : 'bg-base-200') + '">' + P.shortCode(x.t) + '</a>';
         }).join('') + '</div>' : '') + '</div>';
     }
-    return '<section><h2 class="mb-1 text-lg font-semibold">Toàn bộ lịch</h2>' +
-      '<p class="mb-3 text-sm text-base-content/60">Xanh = xong cả ngày · đỏ nhạt = ngày đã qua còn việc · viền cam = hôm nay · bấm ký hiệu để mở đề.</p>' +
-      '<div class="overflow-x-auto"><div class="min-w-[40rem]"><div class="mb-1 grid grid-cols-7 gap-1 text-center text-xs font-semibold text-base-content/55">' +
+    return '<section><h2 class="mb-5 text-2xl font-medium tracking-tight">Toàn bộ lịch</h2>' +
+      '<p class="mb-3 text-sm text-base-content/65">Xanh = xong cả ngày · đỏ nhạt = ngày đã qua còn việc · viền cam = hôm nay · bấm ký hiệu để mở đề.</p>' +
+      '<div class="overflow-x-auto"><div class="min-w-[40rem]"><div class="mb-1 grid grid-cols-7 gap-1 text-center text-[13px] font-semibold text-base-content/65">' +
       DOW_ORDER.map(function (x) { return '<div>' + DOW[x] + '</div>'; }).join('') + '</div><div class="grid grid-cols-7 gap-1">' + cells + '</div></div></div></section>';
   }
 
@@ -201,22 +197,22 @@
   function coachCard(plan, st) {
     var reports = plan.coach || [], last = reports[reports.length - 1];
     var top = !st.user
-      ? '<div class="flex flex-wrap items-center gap-3">' + RUN.aiLoginBtn('btn-primary btn-outline') + '<span class="text-sm text-base-content/60">AI coach chỉ dành cho tài khoản đã đăng nhập.</span></div>'
+      ? '<div class="flex flex-wrap items-center gap-3">' + RUN.aiLoginBtn('btn-primary btn-outline') + '<span class="text-sm text-base-content/65">AI coach chỉ dành cho tài khoản đã đăng nhập.</span></div>'
       : '<div class="flex flex-wrap items-center gap-3"><button class="btn btn-primary" data-pl="coach"' + (V.coachBusy ? ' disabled' : '') + '>' +
         (V.coachBusy ? '<span class="loading loading-spinner loading-sm"></span>AI đang phân tích…' : icon('checks', 'size-4') + 'Phân tích tiến độ') + '</button>' +
-        '<span class="text-sm text-base-content/60">' + (last ? 'Lần gần nhất: ' + new Date(last.at).toLocaleString('vi-VN') : 'Chưa chạy lần nào') + '</span></div>';
-    return '<section class="card border border-base-300 bg-base-100"><div class="card-body gap-4 p-5">' +
-      '<div><h2 class="text-lg font-semibold">AI coach</h2><p class="text-sm text-base-content/60">AI đọc số liệu tiến độ (không đọc bài làm), nhận xét so với mục tiêu và nêu 3 việc nên ưu tiên trong 7 ngày tới. Lịch hằng ngày vẫn do app xếp.</p></div>' +
+        '<span class="text-sm text-base-content/65">' + (last ? 'Lần gần nhất: ' + new Date(last.at).toLocaleString('vi-VN') : 'Chưa chạy lần nào') + '</span></div>';
+    return '<section class="card rounded-3xl border border-base-300 bg-base-100"><div class="card-body gap-4 p-5">' +
+      '<div><h2 class="text-lg font-semibold">AI coach</h2><p class="text-sm text-base-content/65">AI đọc số liệu tiến độ (không đọc bài làm), nhận xét so với mục tiêu và nêu 3 việc nên ưu tiên trong 7 ngày tới. Lịch hằng ngày vẫn do app xếp.</p></div>' +
       top + (V.coachErr ? RUN.aiErrHtml(V.coachErr.msg, V.coachErr.login) : '') +
       (last ? reportHtml(last) : '') +
       (reports.length > 1 ? '<details class="rounded-box border border-base-300 px-4 py-2"><summary class="cursor-pointer text-sm font-semibold">Các lần trước (' + (reports.length - 1) + ')</summary>' +
-        reports.slice(0, -1).reverse().map(function (r) { return '<div class="mt-3 border-t border-base-200 pt-3"><p class="mb-2 text-xs text-base-content/55">' + new Date(r.at).toLocaleString('vi-VN') + '</p>' + reportHtml(r) + '</div>'; }).join('') + '</details>' : '') +
+        reports.slice(0, -1).reverse().map(function (r) { return '<div class="mt-3 border-t border-base-200 pt-3"><p class="mb-2 text-[13px] text-base-content/65">' + new Date(r.at).toLocaleString('vi-VN') + '</p>' + reportHtml(r) + '</div>'; }).join('') + '</details>' : '') +
       '</div></section>';
   }
   function reportHtml(r) {
     var L = r.levels || {};
     return '<div class="space-y-3"><div class="grid grid-cols-2 gap-2 sm:grid-cols-4">' + ['listening', 'reading', 'writing', 'speaking'].map(function (k) {
-        return '<div class="rounded-box bg-base-200 px-3 py-2"><div class="text-xs text-base-content/60">' + P.NAME[k] + '</div><div class="font-semibold">' + esc(L[k] || '—') + '</div></div>';
+        return '<div class="rounded-box bg-base-200 px-3 py-2"><div class="text-[13px] text-base-content/65">' + P.NAME[k] + '</div><div class="font-semibold">' + esc(L[k] || '—') + '</div></div>';
       }).join('') + '</div>' +
       '<p class="text-sm leading-relaxed">' + esc(r.overall || '') + '</p>' +
       '<ol class="space-y-2">' + (r.priorities || []).map(function (p, i) {
@@ -246,9 +242,9 @@
     var plan = cur(st), app = $('planApp');
     if (!plan) {
       if ($('planForm') && !$('planEdit').open) return;        // đang điền — không vẽ lại làm mất dữ liệu đã nhập
-      app.innerHTML = '<div class="space-y-6">' + header(null) +
-        '<div class="card border border-base-300 bg-base-100"><div class="card-body p-5 sm:p-6">' + formHtml(P.defaults(TODAY), false) + '</div></div>' +
-        (st.user ? '' : '<p class="text-sm text-base-content/60">Lộ trình lưu trên máy này. <a class="link" href="index.html#dang-nhap">Đăng nhập</a> để lưu vào tài khoản và dùng trên mọi thiết bị.</p>') + '</div>';
+      app.innerHTML = '<div class="space-y-12">' + header(null) +
+        '<div class="card rounded-3xl border border-base-300 bg-base-100"><div class="card-body p-5 sm:p-6">' + formHtml(P.defaults(TODAY), false) + '</div></div>' +
+        (st.user ? '' : '<p class="text-sm text-base-content/65">Lộ trình lưu trên máy này. <a class="link" href="index.html#dang-nhap">Đăng nhập</a> để lưu vào tài khoản và dùng trên mọi thiết bị.</p>') + '</div>';
       preview();
       return;
     }
@@ -256,7 +252,7 @@
     var stt = P.status(plan, st.prog, TODAY), sum = P.summary(plan, stt, TODAY);
     var todayDone = sum.today.filter(function (x) { return x.done; }).length;
     var pace = sum.late.length ? '<span class="text-error">Trễ ' + sum.late.length + ' việc</span>' : sum.ahead ? '<span class="text-success">Vượt ' + sum.ahead + ' việc</span>' : '<span class="text-success">Đúng lịch</span>';
-    app.innerHTML = '<div class="space-y-6">' + header(plan) +
+    app.innerHTML = '<div class="space-y-12">' + header(plan) +
       '<div class="grid grid-cols-2 gap-3 lg:grid-cols-4">' +
         RUN.statTile('Còn lại', sum.daysLeft + ' ngày', 'thi ' + fmtLong(plan.settings.exam)) +
         RUN.statTile('Hôm nay', sum.today.length ? todayDone + '/' + sum.today.length + ' việc' : 'nghỉ', sum.today.length ? h(sum.today.reduce(function (a, x) { return a + x.t.min; }, 0)) : '') +
@@ -266,7 +262,7 @@
       '<div class="grid gap-6 lg:grid-cols-5"><div class="space-y-6 lg:col-span-3">' + todayCard(plan, sum) + next7(plan, sum) + '</div>' +
         '<div class="lg:col-span-2">' + adviceCard(P.advice(plan, st.prog, TODAY, sum)) + '</div></div>' +
       skillCards(plan, sum, st.prog) + calendar(plan, sum) + coachCard(plan, st) +
-      '<p class="text-xs text-base-content/55">Việc chỉ được tính xong khi bạn nộp bài trong trang kỹ năng (từ vựng: ôn ≥ 20 lượt trong ngày; Speaking: 1 lần thi cả đề hoặc 3 lần AI chấm câu nói). Làm bù hoặc làm trước tối đa 6 ngày đều được tính.</p>' +
+      '<p class="text-[13px] text-base-content/65">Việc chỉ được tính xong khi bạn nộp bài trong trang kỹ năng (từ vựng: ôn ≥ 20 lượt trong ngày; Speaking: 1 lần thi cả đề hoặc 3 lần AI chấm câu nói). Làm bù hoặc làm trước tối đa 6 ngày đều được tính.</p>' +
       '</div>';
   }
 
